@@ -41,7 +41,53 @@ pub struct ItemRow {
     pub end_line: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub page: Option<u32>,
+    /// The shared location object of Interop v1 (`docs/interop.md`). It repeats the
+    /// fields above and adds `end_column`; the flat fields stay for schema v1.
+    pub location: Location,
     pub untrusted_reviewer_text: UntrustedText,
+}
+
+/// Interop v1 location: every field is optional and omitted when unknown.
+/// Lines and columns are 1-based; columns count Unicode code points; `end_column`
+/// is exclusive (the column just after the last character).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Location {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub column: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub end_line: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub end_column: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub page: Option<u32>,
+}
+
+/// The Interop v1 location of an item. Which fields are present depends on the
+/// confidence: `exact` has all source fields; `line` and `region` have the file and
+/// lines (their columns span the whole range, not a precise selection); `page` has no
+/// source fields. `page` is present whenever the origin names a page.
+pub fn location(item: &Item) -> Location {
+    let page = match &item.origin {
+        Origin::Pdf { page, .. } => Some(*page),
+        Origin::Notes { page, .. } => *page,
+        Origin::Docx { .. } => None,
+    };
+    let t = item
+        .target
+        .as_ref()
+        .filter(|_| item.anchor.confidence != proofback_model::Confidence::Page);
+    Location {
+        file: t.map(|t| t.file.clone()),
+        line: t.map(|t| t.line),
+        column: t.map(|t| t.column),
+        end_line: t.map(|t| t.end_line),
+        end_column: t.map(|t| t.end_column),
+        page,
+    }
 }
 
 /// Full detail for `show --json` and the MCP `get_item` tool.
@@ -94,6 +140,7 @@ pub fn row(item: &Item) -> ItemRow {
         column: t.map(|t| t.column),
         end_line: t.map(|t| t.end_line),
         page,
+        location: location(item),
         untrusted_reviewer_text: UntrustedText {
             note: UNTRUSTED_NOTE,
             author: item.author.clone(),
