@@ -6,7 +6,7 @@ const CACHE = 'proofback-app-BUILD';
 const FILES = [
   './', 'index.html', 'app.css', 'app.js', 'worker.js',
   'engine/proofback_wasm.js', 'engine/proofback_wasm_bg.wasm', 'engine/pdfium.js', 'engine/pdfium.wasm',
-  '../styles.css', '../favicon.svg', '../fonts/schibsted-grotesk.woff2', '../fonts/jetbrains-mono.woff2',
+  '../tokens.shared.css', '../styles.css', '../favicon.svg', '../fonts/schibsted-grotesk.woff2', '../fonts/commit-mono-latin-400.woff2',
 ];
 
 self.addEventListener('install', (e) => {

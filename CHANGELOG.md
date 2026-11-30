@@ -5,6 +5,16 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Website and app
+
+- Shared design base with overfull: `tokens.shared.css` (status colours, focus ring,
+  monospace and document fonts), the same wordmark construction, and a footer line
+  that links the two tools.
+- Status text uses the shared `--ok`, `--warn`, `--error` and `--info` colours; red
+  is kept for strike-outs and deletions.
+- Commit Mono replaces JetBrains Mono. New favicon and social preview image with the
+  wordmark.
+
 ## 0.2.0 (2026-11-25)
 
 ### Fixes
