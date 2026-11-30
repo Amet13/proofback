@@ -129,7 +129,18 @@ cd tools && npm ci && npx playwright install chromium && npm run check
 ## Related
 
 [overfull](https://github.com/Amet13/overfull) checks a paper **before** you submit
-it. proofback starts **after** someone has read it.
+it. proofback starts **after** someone has read it. Together they close the loop:
+
+1. **Before you submit**: `overfull check` finds broken references, PDF problems and
+   venue rule violations.
+2. **After they read it**: `proofback import` puts every mark on its source line;
+   you work through the items with `apply`, `resolve` and `sync`.
+3. **Before you resubmit**: `overfull check` again, `overfull diff` for a PDF with
+   the changes highlighted, and `proofback letter --diff-pdf` for the response.
+
+proofback never runs overfull. When the project has `overfull.yml`, `apply` and
+`sync` end with a one-line reminder (`hints = false` in the config turns it off). See
+[`docs/agents.md`](docs/agents.md#with-overfull).
 
 ## License
 

@@ -11,3 +11,8 @@ in `.proofback/`. When asked to address review comments:
 - Reply to comments and questions with `proofback resolve <id> --reply "..."`; mark
   `done` only when addressed. Never use `--force`.
 - Run `proofback sync` after editing.
+- If the `overfull` command is available: add each new reference only with
+  `overfull cite`, never as hand-written BibTeX; after the last item of a round run
+  `overfull check --json` and report each error; offer a changes PDF with
+  `overfull diff --base <commit>`, then `proofback letter --diff-pdf <file>`. If
+  `overfull` is not available, skip these steps and say so once.
