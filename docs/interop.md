@@ -131,9 +131,9 @@ Current output of each tool compared with this specification.
 | P1 | Items had flat location fields and no `end_column` | Additive | Fixed: each item has a `location` object with all six fields |
 | P2 | `--json` objects had no `tool`, `version`, `schema_version` | Additive | Fixed for `import`, `list`, `show`, `resolve`, `sync` and `stats` |
 | P3 | SARIF `artifactLocation` had no `uriBaseId` | Additive | Fixed: `%SRCROOT%` |
-| P4 | `doctor --json` prints an array, so it cannot carry the top-level fields | Needs schema v2 | Follow-up issue |
-| P5 | `doctor` exits `3` when a check fails; the shared meaning of "needs action" is `1` | Changes an exit code | Follow-up issue (with P4) |
-| P6 | The flat location fields duplicate `location` | Removal needs schema v2 | Follow-up issue |
+| P4 | `doctor --json` prints an array, so it cannot carry the top-level fields | Needs schema v2 | Follow-up: #25 |
+| P5 | `doctor` exits `3` when a check fails; the shared meaning of "needs action" is `1` | Changes an exit code | Follow-up: #25 |
+| P6 | The flat location fields duplicate `location` | Removal needs schema v2 | Follow-up: #26 |
 | P7 | SARIF rule ids carry the `proofback/` prefix | Allowed by §4 | No change |
 | P8 | MCP tool results have the `location` object but not the top-level fields | MCP is outside `--json` | No change; MCP results are described by the MCP tool schemas |
 
