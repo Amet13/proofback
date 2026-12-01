@@ -377,7 +377,7 @@ it in `$schema` and carries `schema_version`.
 | `apply [ids]` | Write those edits (refuses if the anchored text changed since import) |
 | `sync` | Re-anchor items to the current source |
 | `answer -o <pdf>` | Reviewer's PDF with a reply annotation on every note |
-| `letter` | Response letter as LaTeX or Markdown |
+| `letter` | Response letter as LaTeX or Markdown; `--diff-pdf <file>` names a PDF with the changes highlighted (made by `overfull diff`) |
 | `inline` | Optional `% proofback pb_xxx:` comments or `\todo{}` in the source |
 | `sarif` | SARIF for GitHub code scanning |
 | `stats` | Counts by round, status, file and reviewer |
