@@ -3,15 +3,6 @@
 <p align="center"><strong>Every margin note, back in your source.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Amet13/proofback/actions/workflows/rust.yml"><img alt="Rust CI" src="https://github.com/Amet13/proofback/actions/workflows/rust.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/Amet13/proofback/actions/workflows/pages.yml"><img alt="Website" src="https://github.com/Amet13/proofback/actions/workflows/pages.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/Amet13/proofback/actions/workflows/fuzz.yml"><img alt="Fuzz" src="https://github.com/Amet13/proofback/actions/workflows/fuzz.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/Amet13/proofback/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Amet13/proofback?sort=semver"></a>
-  <a href="#license"><img alt="License: MIT or Apache-2.0" src="https://img.shields.io/badge/license-MIT%20or%20Apache--2.0-blue"></a>
-  <a href="#install"><img alt="Rust 1.92 or later" src="https://img.shields.io/badge/rust-1.92%2B-orange"></a>
-</p>
-
-<p align="center">
   <a href="https://amet13.github.io/proofback/">Website</a> ·
   <a href="https://amet13.github.io/proofback/app/">Browser app</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
