@@ -14,6 +14,17 @@ the JSON schema is versioned separately (`schema_version` in round files).
 - `cargo xtask real-check <dir>` checks a donation: manifest, PDF, truth file, and no
   author names left in the metadata or the annotations.
 
+### Interop with overfull
+
+- `docs/interop.md` (Interop v1) defines the location object, the exit codes, the SARIF
+  conventions and the top-level JSON fields that proofback and overfull share.
+- Each item in `import`, `list`, `show` and `resolve` JSON has a `location` object
+  (`file`, `line`, `column`, `end_line`, `end_column`, `page`). The existing flat
+  fields stay.
+- JSON objects from `import`, `list`, `show`, `resolve`, `sync` and `stats` carry
+  `tool`, `version` and `schema_version`.
+- SARIF locations carry `uriBaseId: %SRCROOT%`.
+
 ### Documentation
 
 - README: one table of supported inputs (annotated PDF, email notes, Word, Typst) with the

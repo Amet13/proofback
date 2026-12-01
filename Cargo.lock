@@ -2791,6 +2791,7 @@ dependencies = [
  "proofback-typst",
  "ratatui",
  "rlimit",
+ "serde",
  "serde_json",
  "tempfile",
 ]

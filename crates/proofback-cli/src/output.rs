@@ -2,7 +2,27 @@
 
 use std::io::IsTerminal;
 
-use proofback_model::{Confidence, Item, Origin, Status};
+use proofback_model::{Confidence, Item, Origin, SCHEMA_VERSION, Status};
+
+/// Add the top-level fields every `--json` object carries (Interop v1, `docs/interop.md`):
+/// `tool`, `version` and `schema_version`. Existing fields are kept as they are.
+pub fn envelope(value: serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Object(mut map) => {
+            map.insert("tool".into(), "proofback".into());
+            map.insert("version".into(), env!("CARGO_PKG_VERSION").into());
+            map.insert("schema_version".into(), SCHEMA_VERSION.into());
+            serde_json::Value::Object(map)
+        }
+        other => other,
+    }
+}
+
+/// Print a `--json` result: pretty-printed, with the [`envelope`] fields.
+pub fn print_json<T: serde::Serialize>(value: &T) {
+    let v = envelope(serde_json::to_value(value).expect("json"));
+    println!("{}", serde_json::to_string_pretty(&v).expect("json"));
+}
 
 /// Whether to use colour on stdout.
 pub fn color_enabled(choice: &str) -> bool {
