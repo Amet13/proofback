@@ -44,8 +44,25 @@ with `--json`:
    the user before editing.
 7. Run `sync` after editing so remaining items follow the changes.
 
+## With overfull
+
+[overfull](https://github.com/Amet13/overfull) checks a paper before it is sent.
+proofback never runs it; you do, when it is installed. Check once with
+`overfull --version`.
+
+- **New references**: add each one with `overfull cite <doi | arXiv:id | "title">`.
+  Do not write BibTeX entries by hand.
+- **After the last item of a round**: run `overfull check --json` and report each
+  error to the author.
+- **Changes PDF**: offer to make a PDF with the changes highlighted,
+  `overfull diff --base <commit>` (the round's `round.source.commit` is the reviewed
+  draft), then name it in the letter: `proofback letter --diff-pdf <file>`.
+- **No overfull**: if the command is not available, skip these steps and say so to
+  the author once.
+
 ## Finishing
 
 Summarise what you changed, what you replied, and what is left for the author
 (`discuss` items, figures, anything you were unsure about). Suggest
-`proofback answer -o answered.pdf` or `proofback letter` to send replies back.
+`proofback answer -o answered.pdf` or `proofback letter` to send replies back
+(`proofback letter --diff-pdf <file>` when you made a changes PDF with overfull).

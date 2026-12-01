@@ -69,6 +69,32 @@ Cursor (`.cursor/mcp.json`):
 | `integrations/cursor/proofback.mdc` | Cursor project rule |
 | `integrations/AGENTS.snippet.md` | Paste into your project's `AGENTS.md` |
 
+## With overfull
+
+[overfull](https://github.com/Amet13/overfull) checks a paper before it is sent;
+proofback starts after a reviewer read it. They share conventions, not code:
+proofback never runs overfull (plan §8, decision D-01).
+The handoffs:
+
+| Step | What happens |
+|---|---|
+| `proofback apply`, `proofback sync` | When they change at least one item and the project has `overfull.yml`, the human output ends with `Next: run "overfull check" before you send the new draft.` Never with `--json` or `--quiet`; `hints = false` in `.proofback/config.toml` turns it off. |
+| New references | Add each with `overfull cite`, not by hand. |
+| End of a round | `overfull check --json`; report each error. |
+| Changes PDF | `overfull diff --base <commit>` makes it. The base is the reviewed draft: `round.source.commit` in `.proofback/rounds/<round>.json`. Then `proofback letter --diff-pdf <file>` names it in the letter. |
+
+`--diff-pdf` must name an existing file inside the project root; otherwise
+`letter` exits with code 3. Without `--diff-pdf`, in a project with `overfull.yml`,
+`letter` prints the `overfull diff` command with the round's commit on stderr.
+
+```bash
+overfull diff --base "$(jq -r .round.source.commit .proofback/rounds/r1.json)"
+proofback letter --format latex --diff-pdf diff.pdf > response.tex
+```
+
+The agent kit carries the same steps and tells the agent to skip them, and say so
+once, when `overfull` is not installed.
+
 ## Optional built-in suggestions
 
 See `proofback suggest --help`. Off by default; see the plan, section 8.

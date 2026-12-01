@@ -16,6 +16,17 @@ the JSON schema is versioned separately (`schema_version` in round files).
   the text-only rates and how to get the file (also from Overleaf). `proofback
   doctor` prints the same advice.
 
+### Handoffs to overfull
+
+- `apply` and `sync` end with `Next: run "overfull check" before you send the new
+  draft.` when they changed at least one item and the project has `overfull.yml`.
+  Hidden with `--json`, `--quiet` or `hints = false` in `.proofback/config.toml`.
+- `letter --diff-pdf <file>` names a PDF with the changes highlighted (for example
+  from `overfull diff`). The file must exist inside the project (exit code 3
+  otherwise).
+- The agent kit tells agents to use `overfull cite`, `overfull check --json` and
+  `overfull diff` when overfull is installed, and to skip them otherwise.
+
 ### Interop with overfull
 
 - `docs/interop.md` (Interop v1) defines the location object, the exit codes, the SARIF
