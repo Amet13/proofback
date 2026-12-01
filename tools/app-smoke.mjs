@@ -6,6 +6,8 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { cp, mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -94,7 +96,11 @@ const textOnly = await browser.newPage({ viewport: { width: 1440, height: 900 } 
 textOnly.on('pageerror', (e) => errors.push(e.message));
 await textOnly.goto(base + 'app/', { waitUntil: 'networkidle' });
 await textOnly.setInputFiles('#pdf-input', join(sample, 'review.pdf'));
-await textOnly.setInputFiles('#dir-input', join(repo, 'fixtures/thesis-long'));
+// The fixture folder holds main.synctex.gz, which the app picks up: use a copy of
+// the sources alone.
+const bare = await mkdtemp(join(tmpdir(), 'pb-sources-'));
+await cp(join(repo, 'fixtures/thesis-long'), bare, { recursive: true, filter: (f) => !/\.(synctex\.gz|pdf)$/.test(f) });
+await textOnly.setInputFiles('#dir-input', bare);
 const hiddenBefore = !(await textOnly.isVisible('#synctex-notice'));
 await textOnly.click('#import-btn');
 await textOnly.waitForSelector('#review:not([hidden])', { timeout: 120000 });
