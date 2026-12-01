@@ -294,6 +294,12 @@ jobs:
         run: python3 packaging/homebrew/generate.py "$VERSION" dist > dist/proofback.rb
       - name: Keep the release notes out of the upload
         run: mkdir -p notes && mv dist/release-notes.md notes/
+      # proofback-node.tgz and its load()/locate() API are a contract with other
+      # projects (overfull pins the file by URL); docs/releasing.md.
+      - name: Check the release-file contract
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: python3 packaging/check-release-files.py dist "$VERSION"
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           files: |

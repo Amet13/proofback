@@ -15,3 +15,7 @@ alwaysApply: false
   hand; after the last item of a round run `overfull check --json` and report each
   error; offer `overfull diff --base <commit>` and then `proofback letter --diff-pdf <file>`.
   If it is not available, skip these steps and say so once.
+- Before a source upload (arXiv or a venue that takes sources), run `overfull check
+  --profile arxiv` (or the venue's profile) and leave out every path its
+  `review-records-in-source` rule reports, such as `.proofback/` and `*-answered.pdf`;
+  for peer review, import with `--anonymize-authors`.

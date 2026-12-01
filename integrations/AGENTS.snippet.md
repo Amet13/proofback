@@ -16,3 +16,8 @@ in `.proofback/`. When asked to address review comments:
   `overfull check --json` and report each error; offer a changes PDF with
   `overfull diff --base <commit>`, then `proofback letter --diff-pdf <file>`. If
   `overfull` is not available, skip these steps and say so once.
+- Before uploading a source package (arXiv or a venue that takes sources), run
+  `overfull check --profile arxiv` (or the venue's profile) and leave out every path
+  its `review-records-in-source` rule reports, such as `.proofback/` and the
+  `*-answered.pdf` from `proofback answer`. For peer review, import with
+  `--anonymize-authors`.

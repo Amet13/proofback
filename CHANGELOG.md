@@ -5,6 +5,18 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Interop with overfull
+
+- `docs/interop.md` §6 records that overfull 3.3.0 fixed its differences O1 and O2,
+  and adds O5; the file stays byte-identical in both repositories.
+- The agent guide and the agent kit tell agents to run `overfull check --profile arxiv`
+  (or the venue's profile) before a source upload and to leave out what its
+  `review-records-in-source` rule reports, such as `.proofback/` and `*-answered.pdf`;
+  and to import peer reviews with `--anonymize-authors`.
+- Release files: `proofback-node.tgz` and its `load()` and `locate()` API are now a
+  documented contract (overfull pins the file by URL), and the release workflow checks
+  them before publishing (`packaging/check-release-files.py`).
+
 ## 0.3.0 (2026-12-01)
 
 ### Breaking changes

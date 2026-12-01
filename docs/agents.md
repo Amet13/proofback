@@ -82,6 +82,7 @@ The handoffs:
 | New references | Add each with `overfull cite`, not by hand. |
 | End of a round | `overfull check --json`; report each error. |
 | Changes PDF | `overfull diff --base <commit>` makes it. The base is the reviewed draft: `round.source.commit` in `.proofback/rounds/<round>.json`. Then `proofback letter --diff-pdf <file>` names it in the letter. |
+| Before uploading a source package | Run `overfull check --profile arxiv` (or the venue's profile) and leave out every path its `review-records-in-source` rule reports: `.proofback/`, the `*-answered.pdf` that `proofback answer` writes, and review notes. For peer review, import with `--anonymize-authors`: without it, overfull reports `.proofback/` as an error under anonymous profiles. |
 
 `--diff-pdf` must name an existing file inside the project root; otherwise
 `letter` exits with code 3. Without `--diff-pdf`, in a project with `overfull.yml`,
