@@ -98,6 +98,11 @@ Measured in CI on every pull request (details in [`docs/PLAN.md`](docs/PLAN.md#2
 | Annotated PDF, text only | 43.3% (95.3% correct line) | 0% |
 | Word round trip | 100% | 0% |
 | Typst | 100% | 0% |
+| Real-world PDFs (0 items) | no data yet | no data yet |
+
+The synthetic corpus has 256 annotations on 3 pdfLaTeX projects and 1 Typst project.
+The real-world set collects PDFs annotated in real applications; see
+[`fixtures/real/`](fixtures/real/README.md) to donate one.
 
 A 322-page thesis with 500 notes imports in about 0.3 s.
 

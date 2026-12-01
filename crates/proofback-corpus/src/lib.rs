@@ -8,6 +8,8 @@
 //! Ground truth is only taken from spans that occur exactly once in both the PDF
 //! text and the normalised source, so it is unambiguous.
 
+pub mod real;
+
 use std::collections::HashMap;
 use std::ops::Range;
 use std::path::{Path, PathBuf};

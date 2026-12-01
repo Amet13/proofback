@@ -2,11 +2,23 @@
 //! - wrong-anchor rate under 1% (with and without SyncTeX);
 //! - exact-range recall of at least 90% with SyncTeX.
 //!
+//! And on the real-world set in `fixtures/real/` (PDFs annotated in real
+//! applications), reported separately:
+//! - wrong-anchor rate under 1% (with and without SyncTeX);
+//! - exact-range recall of at least [`REAL_EXACT_GATE`] with SyncTeX, once the set has
+//!   [`REAL_EXACT_MIN_ITEMS`] items.
+//!
 //! Needs PDFium; skipped when it is missing unless `PROOFBACK_REQUIRE_PDFIUM=1`.
 
 use std::path::Path;
 
+use proofback_corpus::real::{evaluate_real, load_all, table};
 use proofback_corpus::{Fixture, Metrics, evaluate, generate};
+
+/// Exact-range recall the real-world set must reach with SyncTeX.
+const REAL_EXACT_GATE: f64 = 0.90;
+/// The exact-range gate applies from this many real-world items.
+const REAL_EXACT_MIN_ITEMS: usize = 100;
 
 fn pdfium() -> Option<pdfium_render::prelude::Pdfium> {
     match proofback_pdf::load_pdfium(None) {
@@ -88,4 +100,42 @@ fn accuracy_gates() {
         "exact recall with SyncTeX {:.3}",
         with.exact_recall()
     );
+}
+
+#[test]
+fn real_world_set() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
+    let set = load_all(&fixtures.join("real")).unwrap();
+    let items: usize = set.iter().map(|r| r.truth.len()).sum();
+    if items == 0 {
+        eprintln!("real-world set: no data");
+        return;
+    }
+    let Some(pdfium) = pdfium() else { return };
+    let with = evaluate_real(&set, &fixtures, &pdfium, true).unwrap();
+    let without = evaluate_real(&set, &fixtures, &pdfium, false).unwrap();
+    eprintln!(
+        "real-world set: {} PDFs, {items} items\nWITH SYNCTEX\n{}\nTEXT ONLY\n{}\nkind correct {}/{items}",
+        set.len(),
+        table(&with),
+        table(&without),
+        with.kind_correct
+    );
+    assert!(
+        with.all.wrong_rate() < 0.01,
+        "real-world wrong-anchor rate with SyncTeX {:.3}",
+        with.all.wrong_rate()
+    );
+    assert!(
+        without.all.wrong_rate() < 0.01,
+        "real-world wrong-anchor rate text-only {:.3}",
+        without.all.wrong_rate()
+    );
+    if items >= REAL_EXACT_MIN_ITEMS {
+        assert!(
+            with.all.exact_recall() >= REAL_EXACT_GATE,
+            "real-world exact recall with SyncTeX {:.3}",
+            with.all.exact_recall()
+        );
+    }
 }

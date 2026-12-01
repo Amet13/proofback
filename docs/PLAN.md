@@ -494,15 +494,23 @@ How:
 
 ## 12. Quality and accuracy (D-10)
 
-- **Golden corpus** in `fixtures/`: about 15 projects (article, two-column paper,
-  150-page thesis with an `\input` tree, beamer, maths-heavy, tables and figures,
-  XeLaTeX with Greek and Arabic, LuaLaTeX CJK, biblatex, custom macros), built in CI
-  with pinned TeX Live images from 2023 to 2026.
+- **Golden corpus** in `fixtures/`: 3 pdfLaTeX projects (`article-twocolumn`,
+  `thesis-basic`, `thesis-long` with an `\input` tree) and 1 Typst project
+  (`typst-paper`), built with `cargo xtask fixtures` (see §21.2). The target remains
+  about 15 projects (beamer, maths-heavy, tables and figures, XeLaTeX with Greek and
+  Arabic, LuaLaTeX CJK, biblatex, custom macros), built in CI with pinned TeX Live
+  images; projects are added as they come.
 - **Synthetic ground truth.** A generator uses SyncTeX forward search to place every
   annotation type on known source ranges and writes it the way Acrobat, Preview,
   Okular, Zotero and PDF Expert do (each has quirks: quad order, missing `/Contents`,
   flattened replies).
-- **Real-world set.** Donated, anonymised review PDFs, opt-in, under CC BY 4.0.
+- **Real-world set** in `fixtures/real/`: PDFs annotated in real applications on the
+  built fixture PDFs, opt-in, anonymised, under CC BY 4.0, each with a manifest
+  (application, version, OS, project, commit) and a ground-truth file. Rules and
+  format in `fixtures/real/README.md`; `cargo xtask real-check <dir>` checks a
+  donation. The test reports its metrics separately, per application, and gates the
+  wrong-anchor rate under 1%; the exact-range gate (90% with SyncTeX) applies from 100
+  items. Currently empty: 0 items.
 - **Metrics**, per annotation type, layout and mode:
   - exact-range precision and recall,
   - correct-line rate,
@@ -695,6 +703,7 @@ suites, run in CI on every pull request.
 | Notes in an email | 150 | 100 exact, 50 region | 0 | wrong under 1% |
 | Word round trip | 60 | 60 | 0 | exact at least 90% |
 | Typst | 120 | 120 | 0 | same as LaTeX |
+| Real-world PDFs | 0 | no data yet | | wrong under 1%; exact at least 90% from 100 items |
 | Browser and npm against native | 40 | identical | | identical |
 
 Performance on the reference input (322 pages, 500 notes): cold import 336 ms, warm
@@ -721,7 +730,7 @@ fetched when the first import starts and then cached: the core is 670 KB and pdf
 | Word export | make4ht or pandoc | Built-in writer or pandoc | No TeX tool needed at export time |
 | Browser folders | File System Access API with fallback | `webkitdirectory` everywhere, plus zip | One path that works in every browser |
 | Typst | `typst-ide` jump API | Embedded compiler with a glyph to source span index | Character-level precision, no extra dependency |
-| Corpus | about 15 TeX Live projects | 3 pdflatex fixtures plus 1 Typst project with synthetic annotations | Grows with donated real-world reviews |
+| Corpus | about 15 TeX Live projects | 3 pdfLaTeX fixtures plus 1 Typst project with synthetic annotations; the real-world set (`fixtures/real/`) is empty | Grows toward the target in §12 and with donated real-world reviews |
 
 ### 21.3 Additional audit findings during implementation
 

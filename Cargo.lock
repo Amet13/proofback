@@ -2799,6 +2799,7 @@ dependencies = [
 name = "proofback-corpus"
 version = "0.2.0"
 dependencies = [
+ "lopdf",
  "pdfium-render",
  "proofback-anchor",
  "proofback-model",
@@ -2808,6 +2809,9 @@ dependencies = [
  "proofback-synctex",
  "proofback-tex",
  "serde",
+ "serde_json",
+ "tempfile",
+ "toml 1.2.3+spec-1.1.0",
 ]
 
 [[package]]
