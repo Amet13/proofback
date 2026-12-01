@@ -68,6 +68,27 @@ of release files with:
 python3 packaging/check-release-files.py <folder> <version>
 ```
 
+## Continuous integration
+
+`.github/workflows/rust.yml` runs only the jobs a commit needs. Its first job,
+`changes`, runs `.github/scripts/ci-changes.sh` on the commit's changed files:
+
+| Job | Runs when these change |
+|---|---|
+| lint, test (Linux, macOS, Windows), msrv, wasm | Rust code, fixtures, `xtask`, Cargo files, `site/schema`, the Action script, `.github/tests`, Dependabot config |
+| deny | Cargo manifests, `Cargo.lock`, `deny.toml` |
+| fuzz (deterministic) | `fuzz/`, the parser crates (`synctex`, `tex`, `pdf`, `model`), `Cargo.lock` |
+| perf | Rust code, `xtask`, the fixture generator, Cargo files |
+| fixtures (TeX Live rebuild) | `fixtures/`, `xtask/` |
+| vscode | `integrations/vscode/` |
+
+A change to documentation alone runs none of them. A change to the workflow or the
+script, a manual run, and the weekly run on Monday run everything; the weekly run
+catches TeX Live drift in the fixtures and new advisories in `cargo deny`. Nightly
+random fuzzing stays in `fuzz.yml`. Rust build caches are saved only from `main`,
+so pull requests start from a warm cache, and a newer commit cancels the older run
+on the same branch. `.github/tests/test_ci_changes.py` checks the selection.
+
 ## Dependency updates
 
 Dependabot opens one pull request a week, on Monday, for every ecosystem together:
