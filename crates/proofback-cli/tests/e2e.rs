@@ -612,6 +612,177 @@ fn interop_v1_location_and_envelope() {
     }
 }
 
+const OVERFULL_HINT: &str = "Next: run \"overfull check\" before you send the new draft.";
+
+/// Import a round and return the id of an exact `replace` item.
+fn imported(d: &Path) -> String {
+    assert_eq!(run(d, &["init"]).0, 0);
+    let (code, _, err) = run(
+        d,
+        &[
+            "import",
+            "review-ch3.pdf",
+            "--synctex",
+            "main.synctex.gz",
+            "--round",
+            "r1",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    let (_, out, _) = run(d, &["list", "--json", "--kind", "replace"]);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    v["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|i| i["confidence"] == "exact")
+        .map(|i| i["id"].as_str().unwrap().to_owned())
+        .next()
+        .expect("an exact replace item")
+}
+
+#[test]
+fn overfull_hint_after_apply_and_sync() {
+    let Some((dir, _review)) = setup() else {
+        return;
+    };
+    let d = dir.path();
+    let ids: Vec<String> = {
+        let first = imported(d);
+        let (_, out, _) = run(d, &["list", "--json"]);
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        let mut ids: Vec<String> = v["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|i| {
+                ["replace", "delete", "insert"].contains(&i["kind"].as_str().unwrap())
+                    && i["confidence"] == "exact"
+            })
+            .map(|i| i["id"].as_str().unwrap().to_owned())
+            .collect();
+        ids.retain(|i| *i != first);
+        ids.insert(0, first);
+        ids
+    };
+    assert!(ids.len() >= 4, "{ids:?}");
+
+    // Without overfull.yml: no hint.
+    let (code, out, err) = run(d, &["apply", &ids[0]]);
+    assert_eq!(code, 0, "{err}");
+    assert!(
+        out.contains("Applied 1 edit(s)") && !out.contains(OVERFULL_HINT),
+        "{out}"
+    );
+
+    std::fs::write(d.join("overfull.yml"), "profile: thesis\n").unwrap();
+    let (code, out, err) = run(d, &["apply", &ids[1]]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.trim_end().ends_with(OVERFULL_HINT), "{out}");
+
+    // --quiet hides it.
+    let (code, out, _) = run(d, &["--quiet", "apply", &ids[2]]);
+    assert_eq!(code, 0);
+    assert!(out.is_empty(), "{out}");
+
+    // sync after the edits changes items: hint, but not with --json or --quiet.
+    let (code, out, _) = run(d, &["sync", "--json", "--dry-run"]);
+    assert_eq!(code, 0);
+    assert!(!out.contains(OVERFULL_HINT), "{out}");
+    let (code, out, _) = run(d, &["--quiet", "sync"]);
+    assert_eq!(code, 0);
+    assert!(out.is_empty(), "{out}");
+    let (code, out, _) = run(d, &["apply", &ids[3]]);
+    assert_eq!(code, 0);
+    assert!(out.contains(OVERFULL_HINT), "{out}");
+    let (code, out, _) = run(d, &["sync", "--json"]);
+    assert_eq!(code, 0);
+    assert!(!out.contains(OVERFULL_HINT), "{out}");
+    serde_json::from_str::<serde_json::Value>(&out).expect("pure JSON");
+    // Once the anchors settle (a `changed` item reads as `anchored` on the next
+    // sync), a sync that changes nothing prints no hint.
+    run(d, &["sync"]);
+    let (_, out, _) = run(d, &["sync"]);
+    assert!(!out.contains(OVERFULL_HINT), "{out}");
+
+    // hints = false turns it off.
+    let cfg = d.join(".proofback/config.toml");
+    let text = std::fs::read_to_string(&cfg).unwrap();
+    assert!(text.contains("hints = true"), "{text}");
+    std::fs::write(&cfg, text.replace("hints = true", "hints = false")).unwrap();
+    std::fs::write(
+        d.join("main.tex"),
+        std::fs::read_to_string(d.join("main.tex")).unwrap() + "\n",
+    )
+    .unwrap();
+    if let Some(id) = ids.get(4) {
+        let (code, out, _) = run(d, &["apply", id]);
+        assert_eq!(code, 0);
+        assert!(
+            out.contains("Applied") && !out.contains(OVERFULL_HINT),
+            "{out}"
+        );
+    }
+}
+
+#[test]
+fn letter_names_the_changes_pdf() {
+    let Some((dir, _review)) = setup() else {
+        return;
+    };
+    let d = dir.path();
+    imported(d);
+    std::fs::create_dir_all(d.join("build")).unwrap();
+    std::fs::write(d.join("build/diff.pdf"), b"%PDF-1.7\n").unwrap();
+
+    let (code, out, err) = run(d, &["letter", "--diff-pdf", "build/diff.pdf"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(
+        out.contains("The PDF with highlighted changes is `build/diff.pdf`."),
+        "{out}"
+    );
+    let (code, out, err) = run(
+        d,
+        &[
+            "letter",
+            "--format",
+            "latex",
+            "--diff-pdf",
+            "build/diff.pdf",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("\\texttt{build/diff.pdf}"), "{out}");
+
+    // Absent file.
+    let (code, out, err) = run(d, &["letter", "--diff-pdf", "build/missing.pdf"]);
+    assert_eq!(code, 3, "{out}");
+    assert!(err.contains("not an existing file"), "{err}");
+
+    // Outside the project.
+    let outside = tempfile::NamedTempFile::new().unwrap();
+    let (code, _, err) = run(
+        d,
+        &["letter", "--diff-pdf", outside.path().to_str().unwrap()],
+    );
+    assert_eq!(code, 3);
+    assert!(err.contains("outside the project"), "{err}");
+    let (code, _, err) = run(d, &["letter", "--diff-pdf", "../x.pdf"]);
+    assert_eq!(code, 3, "{err}");
+
+    // Without --diff-pdf the letter has no such sentence; the tip goes to stderr only
+    // in projects that use overfull.
+    let (_, out, err) = run(d, &["letter"]);
+    assert!(
+        !out.contains("highlighted changes") && !err.contains("overfull diff"),
+        "{err}"
+    );
+    std::fs::write(d.join("overfull.yml"), "profile: thesis\n").unwrap();
+    let (_, out, err) = run(d, &["letter"]);
+    assert!(!out.contains("overfull"), "{out}");
+    assert!(err.contains("overfull diff --base"), "{err}");
+}
+
 /// What `import` does with each PDF annotation subtype. README.md and PLAN §4.3
 /// carry the same table; `subtype_table_matches_readme` keeps them in step.
 const SUBTYPES: &[(&str, &str)] = &[
