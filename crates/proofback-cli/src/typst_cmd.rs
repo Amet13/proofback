@@ -55,13 +55,7 @@ pub fn import_pdf(
     p.save_round(&rf)?;
     if a.json {
         let rows: Vec<_> = rf.items.iter().map(row).collect();
-        println!(
-            "{}",
-            serde_json::to_string_pretty(
-                &serde_json::json!({ "round": round_name, "items": rows })
-            )
-            .expect("json")
-        );
+        crate::output::print_json(&serde_json::json!({ "round": round_name, "items": rows }));
     } else if !quiet {
         println!(
             "Imported {} item(s) into round {} (Typst glyph index).",

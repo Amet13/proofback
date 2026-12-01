@@ -315,13 +315,7 @@ fn cmd_import(p: &Project, a: &ImportArgs, quiet: bool, style: &Style) -> Result
 
     if a.json {
         let rows: Vec<_> = rf.items.iter().map(row).collect();
-        println!(
-            "{}",
-            serde_json::to_string_pretty(
-                &serde_json::json!({ "round": round_name, "items": rows })
-            )
-            .expect("json")
-        );
+        crate::output::print_json(&serde_json::json!({ "round": round_name, "items": rows }));
     } else if !quiet {
         let mut by_conf: BTreeMap<Confidence, usize> = BTreeMap::new();
         for it in &rf.items {
@@ -387,10 +381,7 @@ fn cmd_list(p: &Project, a: &ListArgs, style: &Style) -> Result<u8> {
     sort_items(&mut items);
     if a.json {
         let rows: Vec<_> = items.iter().map(|i| row(i)).collect();
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&serde_json::json!({ "items": rows })).expect("json")
-        );
+        crate::output::print_json(&serde_json::json!({ "items": rows }));
     } else if a.md {
         print!("{}", markdown_checklist(&items));
     } else if items.is_empty() {
@@ -410,7 +401,7 @@ fn cmd_show(p: &Project, id: &str, json: bool, context: u32, style: &Style) -> R
     let (sources, _) = p.load_sources()?;
     let d = detail(item, &sources, context);
     if json {
-        println!("{}", serde_json::to_string_pretty(&d).expect("json"));
+        crate::output::print_json(&d);
         return Ok(0);
     }
     println!(
@@ -491,10 +482,7 @@ fn cmd_resolve(
     let snapshot = it.clone();
     p.save_round(&rounds[ri])?;
     if json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&row(&snapshot)).expect("json")
-        );
+        crate::output::print_json(&row(&snapshot));
     } else if !quiet {
         println!("{} is now {}.", item_id, snapshot.status.as_str());
     }
@@ -597,9 +585,8 @@ fn cmd_sync(p: &Project, json: bool, dry_run: bool, quiet: bool) -> Result<u8> {
         }
     }
     if json {
-        println!(
-            "{}",
-            serde_json::json!({"anchored": total.anchored, "moved": total.moved, "changed": total.changed, "lost": total.lost})
+        crate::output::print_json(
+            &serde_json::json!({"anchored": total.anchored, "moved": total.moved, "changed": total.changed, "lost": total.lost}),
         );
     } else if !quiet {
         println!(
@@ -771,10 +758,8 @@ fn cmd_stats(p: &Project, json: bool) -> Result<u8> {
             .iter()
             .map(|(k, (t, o))| (*k, serde_json::json!({"total": t, "open": o})))
             .collect();
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&serde_json::json!({"rounds": rounds_json, "status": by_status, "files": by_file, "reviewers": by_author}))
-                .expect("json")
+        crate::output::print_json(
+            &serde_json::json!({"rounds": rounds_json, "status": by_status, "files": by_file, "reviewers": by_author}),
         );
         return Ok(0);
     }

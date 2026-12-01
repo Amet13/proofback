@@ -400,6 +400,10 @@ encoding, path outside project).
 
 `--json` output is stable within a schema version and documented per command.
 
+The location object, the top-level `--json` fields (`tool`, `version`,
+`schema_version`), the shared exit codes `0` to `2` and the SARIF conventions are
+shared with overfull and specified in [`interop.md`](interop.md) (Interop v1).
+
 ---
 
 ## 8. AI and agents (D-09)
