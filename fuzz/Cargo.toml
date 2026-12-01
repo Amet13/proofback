@@ -9,6 +9,8 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+lopdf = { version = "0.47.0", default-features = false }
+proofback-pdf = { path = "../crates/proofback-pdf" }
 proofback-synctex = { path = "../crates/proofback-synctex" }
 proofback-tex = { path = "../crates/proofback-tex" }
 
@@ -22,6 +24,13 @@ bench = false
 [[bin]]
 name = "tex_normalize"
 path = "fuzz_targets/tex_normalize.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pdf_annots"
+path = "fuzz_targets/pdf_annots.rs"
 test = false
 doc = false
 bench = false

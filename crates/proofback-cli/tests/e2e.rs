@@ -444,3 +444,226 @@ fn typst_project_import_uses_the_glyph_index() {
     assert_eq!(code, 0);
     assert!(diff.contains("+Every sensor supports"), "{diff}");
 }
+
+/// What `import` does with each PDF annotation subtype. README.md and PLAN §4.3
+/// carry the same table; `subtype_table_matches_readme` keeps them in step.
+const SUBTYPES: &[(&str, &str)] = &[
+    ("Highlight", "item"),
+    ("StrikeOut", "item"),
+    ("Underline", "item"),
+    ("Squiggly", "item"),
+    ("Caret", "item"),
+    ("Text", "item"),
+    ("FreeText", "item"),
+    ("Ink", "item"),
+    ("Square", "item"),
+    ("Circle", "item"),
+    ("Line", "item"),
+    ("Polygon", "item"),
+    ("Stamp", "item"),
+    ("FileAttachment", "item"),
+    ("Sound", "item"),
+    ("Link", "skipped"),
+    ("Widget", "skipped"),
+    ("Watermark", "skipped"),
+];
+
+/// Annotations other than popups, counted straight from the PDF objects.
+fn count_annotations(pdf: &[u8]) -> usize {
+    let doc = lopdf::Document::load_mem(pdf).unwrap();
+    let mut n = 0;
+    for (_, page) in doc.get_pages() {
+        let page = doc.get_dictionary(page).unwrap();
+        let Ok(annots) = page.get(b"Annots") else {
+            continue;
+        };
+        let annots = match annots {
+            lopdf::Object::Reference(id) => doc.get_object(*id).unwrap().as_array().unwrap(),
+            o => o.as_array().unwrap(),
+        };
+        for a in annots {
+            let d = doc.get_dictionary(a.as_reference().unwrap()).unwrap();
+            if d.get(b"Subtype").and_then(lopdf::Object::as_name).unwrap() != b"Popup" {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
+#[test]
+fn every_subtype_is_imported_or_reported() {
+    let Some((dir, _review)) = setup() else {
+        return;
+    };
+    let d = dir.path();
+    let pdfium = proofback_pdf::load_pdfium(None).unwrap();
+    let base = std::fs::read(d.join("main.pdf")).unwrap();
+    let ex = proofback_pdf::TextExtractor::open(&pdfium, &base).unwrap();
+    let text = ex.page(3).unwrap();
+    // One box per text line on page 3, top to bottom.
+    let mut lines: Vec<[f32; 4]> = Vec::new();
+    for c in text.chars.iter().filter(|c| c.c.is_alphanumeric()) {
+        match lines.last_mut() {
+            Some(l) if c.bbox[1] < l[3] && c.bbox[3] > l[1] => {
+                *l = [
+                    l[0].min(c.bbox[0]),
+                    l[1].min(c.bbox[1]),
+                    l[2].max(c.bbox[2]),
+                    l[3].max(c.bbox[3]),
+                ];
+            }
+            _ => lines.push(c.bbox),
+        }
+    }
+    assert!(lines.len() >= SUBTYPES.len() + 2, "{}", lines.len());
+    let mut specs = Vec::new();
+    for (i, (subtype, _)) in SUBTYPES.iter().enumerate() {
+        let [x0, y0, x1, y1] = lines[i + 1];
+        let mid = f32::midpoint(x0, x1);
+        let mut s = proofback_pdf::AnnotationSpec::new(3, subtype, [x0, y0, mid, y1]);
+        s.nm = Some(format!("sub-{subtype}"));
+        s.author = Some("Reviewer 1".into());
+        if ["Highlight", "StrikeOut", "Underline", "Squiggly"].contains(subtype) {
+            s.quads = vec![[x0, y1, mid, y1, x0, y0, mid, y0]];
+        }
+        if *subtype == "Ink" {
+            // A loop around the left half of the line, without a note.
+            s.ink = vec![vec![
+                [x0 - 2.0, y0 - 2.0],
+                [mid + 2.0, y0 - 2.0],
+                [mid + 2.0, y1 + 2.0],
+                [x0 - 2.0, y1 + 2.0],
+                [x0 - 2.0, y0 - 2.0],
+            ]];
+        } else if *subtype != "Link" && *subtype != "Widget" {
+            s.contents = Some(format!("Note on a {subtype}"));
+        }
+        specs.push(s);
+    }
+    let pdf = proofback_pdf::write_annotations(&base, &specs).unwrap();
+    std::fs::write(d.join("subtypes.pdf"), &pdf).unwrap();
+    let total = count_annotations(&pdf);
+
+    assert_eq!(run(d, &["init"]).0, 0);
+    let (code, out, err) = run(
+        d,
+        &[
+            "import",
+            "subtypes.pdf",
+            "--synctex",
+            "main.synctex.gz",
+            "--round",
+            "s",
+            "--json",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let items = v["items"].as_array().unwrap();
+    let skipped = v["skipped"].as_array().unwrap();
+    let skipped_n: u64 = skipped.iter().map(|s| s["count"].as_u64().unwrap()).sum();
+    assert_eq!(items.len() as u64 + skipped_n, total as u64, "{out}");
+    for s in skipped {
+        assert!(
+            s["page"].as_u64().unwrap() >= 1 && s["subtype"].is_string(),
+            "{s}"
+        );
+    }
+
+    // Each subtype of the table ends up where the table says.
+    let (_, out, _) = run(d, &["list", "--json"]);
+    let listed: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let rows = listed["items"].as_array().unwrap();
+    let round: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(d.join(".proofback/rounds/s.json")).unwrap())
+            .unwrap();
+    let ritems = round["items"].as_array().unwrap();
+    for (subtype, result) in SUBTYPES {
+        let item = ritems.iter().find(|i| i["origin"]["subtype"] == *subtype);
+        let on_page3 = skipped
+            .iter()
+            .any(|s| s["subtype"] == *subtype && s["page"] == 3);
+        match *result {
+            "item" => assert!(item.is_some() && !on_page3, "{subtype} should be an item"),
+            _ => assert!(
+                item.is_none() && on_page3,
+                "{subtype} should be reported as skipped"
+            ),
+        }
+    }
+
+    // The ink item: a comment on whole lines, never exact, with the default body.
+    let ink = ritems
+        .iter()
+        .find(|i| i["origin"]["subtype"] == "Ink")
+        .unwrap();
+    assert_eq!(ink["kind"], "comment");
+    assert_eq!(ink["body"], "(handwritten mark)");
+    assert!(
+        ink["anchor"]["confidence"] == "line" || ink["anchor"]["confidence"] == "page",
+        "{ink}"
+    );
+    let ink_id = ink["id"].as_str().unwrap();
+    assert!(rows.iter().any(|r| r["id"] == ink_id && r["page"] == 3));
+
+    // Human output names the skipped subtypes with counts.
+    let (_, out, _) = run(d, &["import", "subtypes.pdf", "--round", "s2"]);
+    assert!(
+        out.contains("Skipped 1 Watermark annotation(s) on page 3"),
+        "{out}"
+    );
+    assert!(out.contains("Widget annotation(s)"), "{out}");
+
+    // answer puts the reply on the ink annotation, as for a note.
+    let (code, _, err) = run(
+        d,
+        &[
+            "resolve",
+            ink_id,
+            "--status",
+            "discuss",
+            "--reply",
+            "Which line do you mean?",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    let (code, _, err) = run(d, &["answer", "-o", "answered.pdf", "--round", "s"]);
+    assert_eq!(code, 0, "{err}");
+    let answered = std::fs::read(d.join("answered.pdf")).unwrap();
+    let (_, annots) =
+        proofback_pdf::read_annotations(&answered, proofback_pdf::Limits::default()).unwrap();
+    let ink_idx = annots.iter().position(|a| a.subtype == "Ink").unwrap();
+    assert!(
+        annots
+            .iter()
+            .any(|a| a.in_reply_to == Some(ink_idx) && a.contents.contains("Which line"))
+    );
+
+    // doctor --pdf lists the subtypes.
+    let (_, out, _) = run(d, &["doctor", "--pdf", "subtypes.pdf"]);
+    assert!(
+        out.contains("1 Ink") && out.contains("skipped:") && out.contains("Watermark"),
+        "{out}"
+    );
+}
+
+#[test]
+fn subtype_table_matches_readme() {
+    let readme =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../README.md"))
+            .unwrap();
+    let plan =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/PLAN.md"))
+            .unwrap();
+    for doc in [&readme, &plan] {
+        for (subtype, result) in SUBTYPES {
+            let row = doc
+                .lines()
+                .find(|l| l.starts_with(&format!("| `{subtype}`")))
+                .unwrap_or_else(|| panic!("no row for {subtype}"));
+            let cell = row.split('|').nth(2).unwrap().trim();
+            assert!(cell.starts_with(result), "{subtype}: {row}");
+        }
+    }
+}

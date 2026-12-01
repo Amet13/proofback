@@ -79,10 +79,44 @@ pub struct PdfAnnotation {
     pub in_reply_to: Option<usize>,
     /// `/IT` intent, e.g. `FreeTextTypeWriter`.
     pub intent: Option<String>,
+    /// `/InkList` of an `Ink` annotation: one list of `[x, y]` points per stroke,
+    /// bounded by [`MAX_INK_POINTS`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ink: Vec<Vec<[f32; 2]>>,
 }
 
-/// Subtypes that never carry reviewer feedback.
-const IGNORED: &[&str] = &[
+impl PdfAnnotation {
+    /// Bounding box `[x0, y0, x1, y1]` of the ink strokes, or `None` without ink.
+    pub fn ink_bbox(&self) -> Option<[f32; 4]> {
+        let mut pts = self.ink.iter().flatten().peekable();
+        pts.peek()?;
+        let mut r = [
+            f32::INFINITY,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+        ];
+        for [x, y] in pts {
+            r = [r[0].min(*x), r[1].min(*y), r[2].max(*x), r[3].max(*y)];
+        }
+        Some(r)
+    }
+}
+
+/// Most points read from one annotation's `/InkList`; the rest are ignored.
+pub const MAX_INK_POINTS: usize = 20_000;
+
+/// Annotations of one subtype on one page that do not become feedback items.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Skipped {
+    pub subtype: String,
+    pub page: u32,
+    pub count: usize,
+}
+
+/// Subtypes that never carry reviewer feedback. They are reported as skipped,
+/// except `Popup`, which only shows the note of its parent annotation.
+pub const IGNORED: &[&str] = &[
     "Popup",
     "Link",
     "Widget",
@@ -99,6 +133,16 @@ pub fn read_annotations(
     bytes: &[u8],
     limits: Limits,
 ) -> Result<(Vec<PageBox>, Vec<PdfAnnotation>), Error> {
+    read_annotations_report(bytes, limits).map(|(b, a, _)| (b, a))
+}
+
+/// [`read_annotations`] that also reports the annotations it skipped (subtypes in
+/// [`IGNORED`] other than `Popup`, and annotations without a subtype), per page and
+/// subtype, so that no mark disappears without a message.
+pub fn read_annotations_report(
+    bytes: &[u8],
+    limits: Limits,
+) -> Result<(Vec<PageBox>, Vec<PdfAnnotation>, Vec<Skipped>), Error> {
     if bytes.len() as u64 > limits.max_bytes {
         return Err(Error::LimitExceeded {
             what: "file size",
@@ -117,6 +161,8 @@ pub fn read_annotations(
     let mut out: Vec<PdfAnnotation> = Vec::new();
     let mut by_object: HashMap<ObjectId, usize> = HashMap::new();
     let mut pending_irt: Vec<(usize, ObjectId)> = Vec::new();
+    let mut skipped: std::collections::BTreeMap<(u32, String), usize> =
+        std::collections::BTreeMap::new();
 
     for (&number, &page_id) in &pages {
         let page = doc
@@ -145,6 +191,14 @@ pub fn read_annotations(
             };
             let subtype = name(&doc, dict, b"Subtype").unwrap_or_default();
             if subtype.is_empty() || IGNORED.contains(&subtype.as_str()) {
+                if subtype != "Popup" {
+                    let key = if subtype.is_empty() {
+                        "(none)".to_owned()
+                    } else {
+                        subtype
+                    };
+                    *skipped.entry((number, key)).or_default() += 1;
+                }
                 continue;
             }
             if out.len() >= limits.max_annotations {
@@ -211,13 +265,61 @@ pub fn read_annotations(
                 color,
                 in_reply_to: None,
                 intent: name(&doc, dict, b"IT"),
+                ink: ink_list(&doc, dict),
             });
         }
     }
     for (idx, target) in pending_irt {
         out[idx].in_reply_to = by_object.get(&target).copied();
     }
-    Ok((boxes, out))
+    let skipped = skipped
+        .into_iter()
+        .map(|((page, subtype), count)| Skipped {
+            subtype,
+            page,
+            count,
+        })
+        .collect();
+    Ok((boxes, out, skipped))
+}
+
+/// `/InkList`: an array of strokes, each an array of alternating x and y numbers.
+/// Malformed strokes are dropped; at most [`MAX_INK_POINTS`] points are kept.
+fn ink_list(doc: &Document, dict: &Dictionary) -> Vec<Vec<[f32; 2]>> {
+    let Some(list) = dict
+        .get(b"InkList")
+        .ok()
+        .and_then(|o| resolve(doc, o).as_array().ok())
+    else {
+        return Vec::new();
+    };
+    let mut budget = MAX_INK_POINTS;
+    let mut strokes = Vec::new();
+    for s in list {
+        if budget == 0 {
+            break;
+        }
+        let Ok(arr) = resolve(doc, s).as_array() else {
+            continue;
+        };
+        let nums: Vec<f32> = arr
+            .iter()
+            .take(budget.saturating_mul(2))
+            .filter_map(|o| number_of(doc, o))
+            .filter(|v| v.is_finite())
+            .collect();
+        let pts: Vec<[f32; 2]> = nums
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| [c[0], c[1]])
+            .collect();
+        if !pts.is_empty() {
+            budget -= pts.len();
+            strokes.push(pts);
+        }
+    }
+    strokes
 }
 
 /// A new annotation to add to a PDF.
@@ -237,6 +339,8 @@ pub struct AnnotationSpec {
     pub names: Vec<(String, String)>,
     /// Extra text entries such as `/State`.
     pub texts: Vec<(String, String)>,
+    /// `/InkList` strokes for `Ink` annotations.
+    pub ink: Vec<Vec<[f32; 2]>>,
 }
 
 impl AnnotationSpec {
@@ -253,6 +357,7 @@ impl AnnotationSpec {
             in_reply_to: None,
             names: Vec::new(),
             texts: Vec::new(),
+            ink: Vec::new(),
         }
     }
 }
@@ -281,6 +386,14 @@ pub fn write_annotations(bytes: &[u8], specs: &[AnnotationSpec]) -> Result<Vec<u
                 .map(|&v| Object::Real(v))
                 .collect();
             d.set("QuadPoints", q);
+        }
+        if !spec.ink.is_empty() {
+            let strokes: Vec<Object> = spec
+                .ink
+                .iter()
+                .map(|s| Object::Array(s.iter().flatten().map(|&v| Object::Real(v)).collect()))
+                .collect();
+            d.set("InkList", strokes);
         }
         if let Some(c) = &spec.contents {
             d.set("Contents", pdf_text(c));

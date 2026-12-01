@@ -13,6 +13,7 @@
 
 pub mod align;
 mod classify;
+pub mod ink;
 pub mod sources;
 
 use std::collections::{BTreeMap, HashMap};
@@ -83,17 +84,32 @@ pub fn import(input: &Input<'_>) -> Vec<Item> {
     let mut items: Vec<Item> = Vec::new();
     let mut index_of: HashMap<usize, usize> = HashMap::new();
     let mut taken: std::collections::HashSet<ItemId> = std::collections::HashSet::new();
+    // Ink strokes written as separate annotations form one mark.
+    let groups = ink::merge_groups(input.annotations);
     // Parents first, so replies can attach.
     for (ai, a) in input.annotations.iter().enumerate() {
         if a.in_reply_to.is_some() {
+            continue;
+        }
+        if groups[ai] != ai {
+            // Part of an ink mark that starts at an earlier annotation.
+            if let Some(&item) = index_of.get(&groups[ai]) {
+                index_of.insert(ai, item);
+            }
             continue;
         }
         let Some(page_box) = boxes.get(&a.page) else {
             continue;
         };
         let text = input.texts.get(&a.page);
+        let ink_mark = (a.subtype == "Ink").then(|| ink::merged(input.annotations, &groups, ai));
+        let a = ink_mark.as_ref().unwrap_or(a);
         let class = classify(a);
-        let anchored = anchor_one(input, a, page_box, text, class.kind);
+        let anchored = if ink_mark.is_some() {
+            ink::anchor_ink(input, a, page_box, text)
+        } else {
+            anchor_one(input, a, page_box, text, class.kind)
+        };
         let identity = a.nm.clone().map_or_else(
             || format!("{}:{}:{}", a.page, a.subtype, a.index),
             |nm| format!("nm:{nm}"),
@@ -114,7 +130,11 @@ pub fn import(input: &Input<'_>) -> Vec<Item> {
             kind,
             author: author_name(&a.author),
             created: a.created.clone(),
-            body: a.contents.trim().to_owned(),
+            body: if ink_mark.is_some() && a.contents.trim().is_empty() {
+                ink::INK_BODY.to_owned()
+            } else {
+                a.contents.trim().to_owned()
+            },
             suggestion: class.suggestion,
             target: anchored.target,
             anchor: Anchor {

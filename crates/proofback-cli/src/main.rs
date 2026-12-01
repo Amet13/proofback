@@ -163,6 +163,10 @@ pub enum Command {
     Doctor {
         #[arg(long)]
         json: bool,
+        /// Also list the annotation subtypes in this review PDF and which of them
+        /// `import` turns into items.
+        #[arg(long, value_name = "FILE")]
+        pdf: Option<PathBuf>,
     },
     /// Run the MCP server on stdio (for Claude Code, Codex, Cursor and other agents).
     Mcp,

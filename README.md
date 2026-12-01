@@ -75,6 +75,36 @@ schema is published, and an MCP server lets a coding agent work through the list
 you. Reviewer text reaches the agent marked as untrusted. The core makes no network
 calls, and the browser app reads your files without uploading them.
 
+## What happens to each PDF annotation
+
+`proofback import` turns every reviewer mark into an item, and never drops one
+without saying so: each skipped subtype gets a summary line with its count (and a
+`skipped` array in `--json`). `proofback doctor --pdf review.pdf` lists the subtypes a
+PDF contains.
+
+| Subtype | Result | Kind and location |
+|---|---|---|
+| `Highlight` | item | `highlight`, or `comment` / `question` with a note; exact range |
+| `StrikeOut` | item | `delete`, `replace`, `comment` or `question`; exact range |
+| `Underline` | item | like `Highlight` |
+| `Squiggly` | item | like `Highlight` |
+| `Caret` | item | `insert` with text, else `comment`; insertion point |
+| `Text` | item | sticky note: `comment` or `question`; the line beside it |
+| `FreeText` | item | `comment` or `question`; the line beside it |
+| `Ink` | item | handwritten mark: `comment`, body `(handwritten mark)` without a note; the lines it covers, at best `line`; strokes close together merge into one item |
+| `Square` | item | `general` (`figure` on a figure or table); the text inside it |
+| `Circle` | item | like `Square` |
+| `Line` | item | `general`; the text under it |
+| `Polygon` | item | `general`; the text inside it |
+| `Stamp` | item | `general`; the line beside it |
+| `FileAttachment` | item | `general`; the line beside it |
+| `Link` | skipped | links, not reviewer marks; counted in the import summary |
+| `Widget` | skipped | form fields; counted in the import summary |
+| `Sound` | item | voice note: `general`; the line beside it (the audio is not played or transcribed) |
+| `Watermark` | skipped | counted in the import summary |
+| Others (`Screen`, `PrinterMark`, `TrapNet`, `3D`, `RichMedia`) | skipped | counted in the import summary |
+| `Popup` | not counted | the window of another annotation's note, read with it |
+
 ## More inputs
 
 ```bash

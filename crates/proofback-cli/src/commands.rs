@@ -119,7 +119,7 @@ pub fn run(cli: &Cli) -> Result<u8> {
             Ok(0)
         }
         Command::Stats { json } => cmd_stats(&project()?, *json),
-        Command::Doctor { json } => Ok(cmd_doctor(&start, *json, &style)),
+        Command::Doctor { json, pdf } => Ok(cmd_doctor(&start, *json, pdf.as_deref(), &style)),
         Command::Mcp => {
             let p = project()?;
             let mut server = proofback_mcp::Server::new(p, Box::new(now));
@@ -277,6 +277,7 @@ fn cmd_import(p: &Project, a: &ImportArgs, quiet: bool, style: &Style) -> Result
         sources: &sources,
         anonymize: a.anonymize_authors || p.config.import.anonymize_authors,
     };
+    let skipped_annots = extracted.skipped.clone();
     let mut items = import(&input);
     if a.at.is_some() {
         // Carry anchors from the reviewed commit to the working tree.
@@ -318,7 +319,7 @@ fn cmd_import(p: &Project, a: &ImportArgs, quiet: bool, style: &Style) -> Result
         println!(
             "{}",
             serde_json::to_string_pretty(
-                &serde_json::json!({ "round": round_name, "items": rows })
+                &serde_json::json!({ "round": round_name, "items": rows, "skipped": skipped_annots })
             )
             .expect("json")
         );
@@ -344,8 +345,92 @@ fn cmd_import(p: &Project, a: &ImportArgs, quiet: bool, style: &Style) -> Result
         );
         let refs: Vec<&Item> = rf.items.iter().collect();
         print!("{}", table(&refs, style));
+        for line in skipped_lines(&skipped_annots) {
+            println!("{line}");
+        }
     }
     Ok(0)
+}
+
+/// `doctor --pdf`: the annotation subtypes in a review PDF, imported and skipped.
+fn annotation_checks(pdf: &Path, checks: &mut Vec<(&str, &str, String)>) {
+    let limits = proofback_store::LimitsConfig::default();
+    match crate::extract::extract_isolated(pdf, &limits) {
+        Err(e) => checks.push(("fail", "annotations", e.to_string())),
+        Ok(x) => {
+            let mut imported: BTreeMap<&str, usize> = BTreeMap::new();
+            for a in &x.annotations {
+                *imported.entry(a.subtype.as_str()).or_default() += 1;
+            }
+            let list = |m: &BTreeMap<&str, usize>| {
+                m.iter()
+                    .map(|(s, n)| format!("{n} {s}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            checks.push((
+                "ok",
+                "annotations",
+                if imported.is_empty() {
+                    "no reviewer annotations".to_owned()
+                } else {
+                    format!("imported as items: {}", list(&imported))
+                },
+            ));
+            let mut skipped: BTreeMap<&str, usize> = BTreeMap::new();
+            for s in &x.skipped {
+                *skipped.entry(s.subtype.as_str()).or_default() += s.count;
+            }
+            if !skipped.is_empty() {
+                checks.push(("ok", "annotations", format!("skipped: {}", list(&skipped))));
+            }
+        }
+    }
+}
+
+/// One line per skipped annotation subtype, with the count and the pages.
+pub(crate) fn skipped_lines(skipped: &[proofback_pdf::Skipped]) -> Vec<String> {
+    let mut by: BTreeMap<&str, (usize, Vec<u32>)> = BTreeMap::new();
+    for s in skipped {
+        let e = by.entry(s.subtype.as_str()).or_default();
+        e.0 += s.count;
+        e.1.push(s.page);
+    }
+    by.into_iter()
+        .map(|(subtype, (count, mut pages))| {
+            pages.sort_unstable();
+            pages.dedup();
+            let why = match subtype {
+                "Link" => "links, not reviewer marks",
+                "Widget" => "form fields, not reviewer marks",
+                _ => "not reviewer marks",
+            };
+            format!(
+                "Skipped {count} {subtype} annotation(s) on {} ({why}).",
+                page_list(&pages)
+            )
+        })
+        .collect()
+}
+
+/// `page 3`, `pages 1-4, 7`.
+fn page_list(pages: &[u32]) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < pages.len() {
+        let mut j = i;
+        while j + 1 < pages.len() && pages[j + 1] == pages[j] + 1 {
+            j += 1;
+        }
+        parts.push(if i == j {
+            pages[i].to_string()
+        } else {
+            format!("{}-{}", pages[i], pages[j])
+        });
+        i = j + 1;
+    }
+    let plural = pages.len() > 1;
+    format!("page{} {}", if plural { "s" } else { "" }, parts.join(", "))
 }
 
 fn filtered<'a>(rounds: &'a [RoundFile], a: &ListArgs) -> Result<Vec<&'a Item>> {
@@ -800,8 +885,11 @@ fn cmd_stats(p: &Project, json: bool) -> Result<u8> {
     Ok(0)
 }
 
-fn cmd_doctor(start: &Path, json: bool, style: &Style) -> u8 {
+fn cmd_doctor(start: &Path, json: bool, review: Option<&Path>, style: &Style) -> u8 {
     let mut checks: Vec<(&str, &str, String)> = Vec::new();
+    if let Some(pdf) = review {
+        annotation_checks(pdf, &mut checks);
+    }
     let project = Project::discover(start);
     match &project {
         Ok(p) => {

@@ -41,6 +41,7 @@ workspace = true
 rlimit = "0.12.0"
 
 [dev-dependencies]
+lopdf = { version = "0.47.0", default-features = false }
 proofback-corpus = { path = "../proofback-corpus" }
 proofback-pdf = { path = "../proofback-pdf" }
 proofback-typst = { path = "../proofback-typst" }
