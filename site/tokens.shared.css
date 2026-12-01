@@ -1,0 +1,32 @@
+/* shared tokens v1
+   Shared by proofback (site/tokens.shared.css) and overfull
+   (site/src/styles/tokens.shared.css). Keep both copies byte-identical; change a
+   value only together with the version in the first line, in both repositories. */
+
+:root {
+  --ok: #24653a;
+  --warn: #8a5000;
+  --error: #b0122b;
+  --info: #2b5591;
+  --focus: #0b57d0;
+  --mono: "Commit Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --tex: "Libertinus Serif", "Linux Libertine O", "STIX Two Text", Georgia, serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ok: #86d39a;
+    --warn: #f0c35e;
+    --error: #ff8a78;
+    --info: #92bdf5;
+    --focus: #8cc8ff;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ok: #86d39a;
+  --warn: #f0c35e;
+  --error: #ff8a78;
+  --info: #92bdf5;
+  --focus: #8cc8ff;
+}

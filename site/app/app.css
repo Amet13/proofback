@@ -19,7 +19,7 @@ input[type=file] { font: inherit; font-size: var(--fs-s); color: var(--ink); max
 .setup-actions { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .check { font-size: var(--fs-s); display: flex; gap: 8px; align-items: center; }
 .status-line { margin: 0; font-size: var(--fs-s); color: var(--muted); min-height: 1.4em; }
-.status-line.error { color: var(--red); }
+.status-line.error { color: var(--error); }
 
 /* review */
 .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 0 12px; }
@@ -47,7 +47,7 @@ input[type=file] { font: inherit; font-size: var(--fs-s); color: var(--ink); max
 .item-list li .note { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-list li.on { background: var(--blue-soft); box-shadow: inset 3px 0 0 var(--blue); }
 .tag { font-size: var(--fs-xs); font-weight: var(--w-strong); padding: 0 5px; border-radius: 3px; margin-left: 6px; }
-.tag.exact { color: var(--green); } .tag.line { color: var(--amber); } .tag.region { color: var(--blue); } .tag.page { color: var(--red); }
+.tag.exact { color: var(--ok); } .tag.line { color: var(--warn); } .tag.region { color: var(--info); } .tag.page { color: var(--error); }
 .tag.st { color: var(--muted); border: 1px solid var(--line); }
 
 .pane-src .detail { padding: 12px 16px; border-bottom: 1px solid var(--ed-line); font-size: var(--fs-s); }
@@ -70,3 +70,4 @@ input[type=file] { font: inherit; font-size: var(--fs-s); color: var(--ink); max
 @media (max-width: 640px) {
   .app main { padding: 0 16px 32px; }
 }
+.app .foot { max-width: 1400px; margin-top: 0; }

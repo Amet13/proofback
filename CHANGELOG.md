@@ -14,6 +14,16 @@ the JSON schema is versioned separately (`schema_version` in round files).
 - `cargo xtask real-check <dir>` checks a donation: manifest, PDF, truth file, and no
   author names left in the metadata or the annotations.
 
+### Website and app
+
+- Shared design base with overfull: `tokens.shared.css` (status colours, focus ring,
+  monospace and document fonts), the same wordmark construction, and a footer line
+  that links the two tools.
+- Status text uses the shared `--ok`, `--warn`, `--error` and `--info` colours; red
+  is kept for strike-outs and deletions.
+- Commit Mono replaces JetBrains Mono. New favicon and social preview image with the
+  wordmark.
+
 ### Handoffs to overfull
 
 - `apply` and `sync` end with `Next: run "overfull check" before you send the new

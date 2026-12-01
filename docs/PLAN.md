@@ -564,7 +564,18 @@ Mapping Word edits back is solved at export time:
   reviewer marks and the main action, red only for strike-outs, blue for anything
   proofback links. The demo page is set in Libertinus Serif to look like a typeset
   paper. Common AI-generated design defaults are avoided on purpose.
-- Fonts self-hosted and subset (about 120 KB total). No third-party requests.
+- Shared design base with overfull (`site/tokens.shared.css`, "shared tokens v1",
+  byte-identical in both repositories and loaded before `styles.css`): status colours
+  `--ok`, `--warn`, `--error`, `--info`, the focus ring `--focus`, the monospace font
+  (Commit Mono) and the document font (Libertinus Serif). proofback keeps the marks of a
+  human reviewer (highlighter yellow, strike-out red, viewer grey); overfull keeps the
+  marks of a machine check (black slug, rules). Both use one wordmark construction
+  (lowercase name, a 0.45em square after a 0.15em gap, on the baseline; yellow here)
+  and a footer line: "Before you submit: overfull. After they read it: proofback."
+  Editor surfaces, dark in both themes, use the dark values of the shared colours.
+  `tools/tokens-check.mjs` pins the file's SHA-256 to its version and checks contrast.
+- Fonts self-hosted and subset (about 140 KB total, under 150 KB, checked in CI). No
+  third-party requests.
 - Content Security Policy via `<meta>`; the one inline script is allowed by hash.
 - Accessibility: WCAG 2.2 AA contrast in both themes, keyboard-operable demo,
   `aria-pressed` state, live region for the demo output, reduced-motion respected.

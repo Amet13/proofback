@@ -1,4 +1,10 @@
-//! The real-world harness on a sample donation made from the synthetic generator:
+//! The real-world set in `fixtures/real/` (PDFs annotated in real applications),
+//! reported separately from the synthetic corpus, with its gates (plan §12):
+//! - wrong-anchor rate under 1% (with and without SyncTeX);
+//! - exact-range recall of at least [`REAL_EXACT_GATE`] with SyncTeX, once the set has
+//!   [`REAL_EXACT_MIN_ITEMS`] items.
+//!
+//! And the harness itself on a sample donation made from the synthetic generator:
 //! loading, scoring, the per-application table and the donation checks.
 //! Needs PDFium; skipped when it is missing unless `PROOFBACK_REQUIRE_PDFIUM=1`.
 
@@ -8,6 +14,11 @@ use proofback_corpus::real::{
     AnnotationRef, PDF, RealTruth, TruthFile, evaluate_real, load_all, table, validate_dir,
 };
 use proofback_corpus::{Case, Fixture, generate};
+
+/// Exact-range recall the real-world set must reach with SyncTeX.
+const REAL_EXACT_GATE: f64 = 0.90;
+/// The exact-range gate applies from this many real-world items.
+const REAL_EXACT_MIN_ITEMS: usize = 100;
 use proofback_model::Kind;
 
 fn pdfium() -> Option<pdfium_render::prelude::Pdfium> {
@@ -209,4 +220,42 @@ fn manifest_and_truth_rules() {
     assert!(parse_truth(&entry("../a.tex", "{\"nm\": \"x\"}")).is_err());
     assert!(parse_truth(&entry("/a.tex", "{\"nm\": \"x\"}")).is_err());
     assert!(parse_truth(&entry("a.tex", "{\"nm\": \"x\"}").replace("delete", "smite")).is_err());
+}
+
+#[test]
+fn real_world_set() {
+    let fixtures = fixtures();
+    let set = load_all(&fixtures.join("real")).unwrap();
+    let items: usize = set.iter().map(|r| r.truth.len()).sum();
+    if items == 0 {
+        eprintln!("real-world set: no data");
+        return;
+    }
+    let Some(pdfium) = pdfium() else { return };
+    let with = evaluate_real(&set, &fixtures, &pdfium, true).unwrap();
+    let without = evaluate_real(&set, &fixtures, &pdfium, false).unwrap();
+    eprintln!(
+        "real-world set: {} PDFs, {items} items\nWITH SYNCTEX\n{}\nTEXT ONLY\n{}\nkind correct {}/{items}",
+        set.len(),
+        table(&with),
+        table(&without),
+        with.kind_correct
+    );
+    assert!(
+        with.all.wrong_rate() < 0.01,
+        "real-world wrong-anchor rate with SyncTeX {:.3}",
+        with.all.wrong_rate()
+    );
+    assert!(
+        without.all.wrong_rate() < 0.01,
+        "real-world wrong-anchor rate text-only {:.3}",
+        without.all.wrong_rate()
+    );
+    if items >= REAL_EXACT_MIN_ITEMS {
+        assert!(
+            with.all.exact_recall() >= REAL_EXACT_GATE,
+            "real-world exact recall with SyncTeX {:.3}",
+            with.all.exact_recall()
+        );
+    }
 }
