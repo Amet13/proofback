@@ -19,3 +19,4 @@
 ## Related
 
 - [overfull](https://github.com/Amet13/overfull): pre-submission checks for LaTeX papers. A different tool; proofback starts after review.
+- The loop: `overfull check` before you submit, `proofback import` after the review, then `overfull check` and `overfull diff --base <commit>` before you resubmit, with `proofback letter --diff-pdf <file>` naming the changes PDF.
