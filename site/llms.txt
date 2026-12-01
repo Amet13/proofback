@@ -13,6 +13,7 @@
 ## Interfaces
 
 - CLI: `proofback init|import|list|show|triage|resolve|confirm|suggest|patch|apply|sync|answer|letter|inline|docx export|sarif|stats|mcp|doctor|schema`, `--json` on every command, exit codes 0 to 4
+- Locator: `proofback locate --pdf main.pdf --synctex main.synctex.gz --page 3 --rect x0,y0,x1,y1 --json` (or `--stdin` with JSON Lines) maps a PDF position to file, line and columns; also `locate` in the Node package. Schema: https://amet13.github.io/proofback/schema/locate-v1.json
 - MCP tools (stdio): list_items, get_item, propose_patch, apply_patch, resolve_item, sync, export
 - Item IDs: `pb_` plus base32, unique prefixes accepted
 

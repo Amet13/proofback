@@ -5,6 +5,7 @@ mod commands;
 mod docx_cmd;
 mod extract;
 mod git;
+mod locate_cmd;
 mod notes_cmd;
 mod output;
 mod triage;
@@ -168,6 +169,9 @@ pub enum Command {
     Mcp,
     /// Print the JSON Schema of round files.
     Schema,
+    /// Where a position in the compiled PDF comes from in the source (stateless; no
+    /// .proofback/ needed).
+    Locate(LocateArgs),
     /// Internal: parse a PDF in an isolated process.
     #[command(name = "__extract", hide = true)]
     Extract { args: Vec<String> },
@@ -227,6 +231,31 @@ pub struct ImportArgs {
     /// Agree to send the previewed payload to the AI provider (recorded in the config).
     #[arg(long)]
     pub consent: bool,
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct LocateArgs {
+    /// The compiled PDF.
+    #[arg(long)]
+    pub pdf: PathBuf,
+    /// Its SyncTeX file. Without it, the locator searches by text alone.
+    #[arg(long)]
+    pub synctex: Option<PathBuf>,
+    /// 1-based page.
+    #[arg(long)]
+    pub page: Option<u32>,
+    /// `x0,y0,x1,y1` in PDF points, origin at the bottom left.
+    #[arg(long, value_name = "X0,Y0,X1,Y1", allow_hyphen_values = true)]
+    pub rect: Option<String>,
+    /// The text at that position.
+    #[arg(long)]
+    pub text: Option<String>,
+    /// Read many queries as JSON Lines (`{"page": 3, "rect": [...], "text": "..."}`)
+    /// from standard input; print one JSON result per line.
+    #[arg(long)]
+    pub stdin: bool,
     #[arg(long)]
     pub json: bool,
 }

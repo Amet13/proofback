@@ -16,7 +16,7 @@ pub struct TextChar {
 }
 
 impl TextChar {
-    fn center(&self) -> (f32, f32) {
+    pub fn center(&self) -> (f32, f32) {
         (
             f32::midpoint(self.bbox[0], self.bbox[2]),
             f32::midpoint(self.bbox[1], self.bbox[3]),

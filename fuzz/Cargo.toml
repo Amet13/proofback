@@ -9,6 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+proofback-model = { path = "../crates/proofback-model" }
 proofback-synctex = { path = "../crates/proofback-synctex" }
 proofback-tex = { path = "../crates/proofback-tex" }
 
@@ -22,6 +23,13 @@ bench = false
 [[bin]]
 name = "tex_normalize"
 path = "fuzz_targets/tex_normalize.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "locate_query"
+path = "fuzz_targets/locate_query.rs"
 test = false
 doc = false
 bench = false

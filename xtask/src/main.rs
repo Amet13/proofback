@@ -1,6 +1,6 @@
 //! Development tasks: `cargo xtask <task>`.
 //!
-//! - `schema [--check]`  write (or verify) `site/schema/v1.json`
+//! - `schema [--check]`  write (or verify) `site/schema/v1.json` and `locate-v1.json`
 //! - `fixtures`          rebuild PDFs and `SyncTeX` files under `fixtures/` with pdflatex
 
 use std::path::{Path, PathBuf};
@@ -47,23 +47,34 @@ fn main() -> Result<()> {
 }
 
 fn schema(root: &Path, check: bool) -> Result<()> {
-    let path = root.join("site/schema/v1.json");
-    let mut text = serde_json::to_string_pretty(&proofback_model::round_file_schema())?;
-    text.push('\n');
-    if check {
-        let current = std::fs::read_to_string(&path).unwrap_or_default();
-        if current != text {
-            bail!(
-                "{} is out of date; run `cargo xtask schema`",
-                path.display()
-            );
+    let schemas = [
+        ("site/schema/v1.json", proofback_model::round_file_schema()),
+        (
+            "site/schema/locate-v1.json",
+            proofback_model::locate::locate_schema(),
+        ),
+    ];
+    for (rel, value) in schemas {
+        let path = root.join(rel);
+        let mut text = serde_json::to_string_pretty(&value)?;
+        text.push('\n');
+        if check {
+            let current = std::fs::read_to_string(&path).unwrap_or_default();
+            if current != text {
+                bail!(
+                    "{} is out of date; run `cargo xtask schema`",
+                    path.display()
+                );
+            }
+            continue;
         }
-        println!("schema up to date");
-        return Ok(());
+        std::fs::create_dir_all(path.parent().context("schema dir")?)?;
+        std::fs::write(&path, text)?;
+        println!("wrote {}", path.display());
     }
-    std::fs::create_dir_all(path.parent().context("schema dir")?)?;
-    std::fs::write(&path, text)?;
-    println!("wrote {}", path.display());
+    if check {
+        println!("schemas up to date");
+    }
     Ok(())
 }
 
@@ -346,7 +357,68 @@ fn sample(root: &Path) -> Result<()> {
         out.join("expected.json"),
         serde_json::to_string_pretty(&expected)?,
     )?;
-    println!("wrote {} items to {}", expected.len(), out.display());
+    // Locator parity: the markup annotations as queries (page, rectangle, text), plus
+    // text-only and rectangle-only queries; the native results are the expectation.
+    let mut queries: Vec<proofback_model::locate::Query> = Vec::new();
+    for i in &items {
+        if let proofback_model::Origin::Pdf {
+            page,
+            rect,
+            marked_text,
+            subtype,
+            ..
+        } = &i.origin
+            && ["Highlight", "StrikeOut", "Underline", "Squiggly"].contains(&subtype.as_str())
+        {
+            queries.push(proofback_model::locate::Query {
+                page: *page,
+                rect: Some(*rect),
+                text: Some(marked_text.clone()),
+            });
+            queries.push(proofback_model::locate::Query {
+                page: *page,
+                rect: None,
+                text: Some(marked_text.clone()),
+            });
+            queries.push(proofback_model::locate::Query {
+                page: *page,
+                rect: Some(*rect),
+                text: None,
+            });
+        }
+    }
+    let ex = proofback_pdf::extract_pages(
+        Some(&pdfium),
+        &fx.pdf,
+        proofback_pdf::Limits::default(),
+        &queries.iter().map(|q| q.page).collect::<Vec<_>>(),
+    )?;
+    let texts = ex.texts.into_iter().map(|t| (t.page, t)).collect();
+    let input = proofback_anchor::Input {
+        round: "locate",
+        annotations: &[],
+        boxes: &ex.boxes,
+        texts: &texts,
+        synctex: Some(&fx.synctex),
+        project_root: Path::new("/proofback-browser-project"),
+        sources: &fx.sources,
+        anonymize: false,
+    };
+    let located = proofback_anchor::locate(&input, &queries);
+    std::fs::write(
+        out.join("locate-queries.json"),
+        serde_json::to_string_pretty(&queries)?,
+    )?;
+    std::fs::write(
+        out.join("locate-expected.json"),
+        serde_json::to_string_pretty(&located)?,
+    )?;
+    println!(
+        "wrote {} items and {} locator queries to {}",
+        expected.len(),
+        queries.len(),
+        out.display()
+    );
     Ok(())
 }
 

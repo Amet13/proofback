@@ -308,6 +308,57 @@ pub fn resolve_item(
     Ok(rf.to_json())
 }
 
+/// Where PDF positions come from in the source (the locator). `queries_json` is a
+/// JSON array of `{ "page", "rect"?, "text"? }`; returns a JSON array of results in
+/// the same order (schema: `site/schema/locate-v1.json`). Writes nothing.
+#[wasm_bindgen]
+#[allow(clippy::needless_pass_by_value)] // wasm-bindgen needs owned arguments
+pub fn locate(
+    pdf: &[u8],
+    synctex: Option<Vec<u8>>,
+    sources_json: &str,
+    queries_json: &str,
+) -> Result<String, JsError> {
+    use proofback_model::locate::{MAX_QUERIES, MAX_QUERY_BYTES, Query};
+    if queries_json.len() > MAX_QUERY_BYTES {
+        return Err(err("the queries are too large"));
+    }
+    let queries: Vec<Query> = serde_json::from_str(queries_json).map_err(err)?;
+    if queries.len() > MAX_QUERIES {
+        return Err(err(format!("more than {MAX_QUERIES} queries")));
+    }
+    for (i, q) in queries.iter().enumerate() {
+        q.validate().map_err(|e| err(format!("query {i}: {e}")))?;
+    }
+    let sources = sources_from_json(sources_json)?;
+    let pages: Vec<u32> = queries.iter().map(|q| q.page).collect();
+    let limits = proofback_pdf::Limits::default();
+    // Queries with text work without PDFium; use it for page text when it is there.
+    let extracted =
+        with_pdfium(|p| proofback_pdf::extract_pages(Some(p), pdf, limits, &pages).map_err(err))
+            .or_else(|_| proofback_pdf::extract_pages(None, pdf, limits, &pages).map_err(err))?;
+    let st = match &synctex {
+        Some(b) if !b.is_empty() => {
+            Some(SyncTex::parse(b.as_slice(), proofback_synctex::Limits::default()).map_err(err)?)
+        }
+        _ => None,
+    };
+    let texts: HashMap<u32, proofback_pdf::PageText> =
+        extracted.texts.into_iter().map(|t| (t.page, t)).collect();
+    let root = std::path::Path::new("/proofback-browser-project");
+    let input = Input {
+        round: "locate",
+        annotations: &[],
+        boxes: &extracted.boxes,
+        texts: &texts,
+        synctex: st.as_ref(),
+        project_root: root,
+        sources: &sources,
+        anonymize: false,
+    };
+    serde_json::to_string(&proofback_anchor::locate(&input, &queries)).map_err(err)
+}
+
 /// Page size in PDF points: `[width, height]`.
 #[wasm_bindgen]
 pub fn page_size(pdf: &[u8], page: u32) -> Result<Vec<f32>, JsError> {

@@ -76,4 +76,16 @@ function resolveItem(round, sources, id, { status = '', reply = '', author = 'me
   return JSON.parse(need().resolve_item(JSON.stringify(round), JSON.stringify(sources), id, status, reply, author, now()));
 }
 
-module.exports = { load, importReview, patch, exportRound, answer, resolveItem };
+/**
+ * Where positions in a compiled PDF come from in the source. Stateless; writes
+ * nothing. A query needs `rect` or `text`; with `text` it works without the PDF text.
+ * @param {Uint8Array} pdf
+ * @param {{ synctex?: Uint8Array, sources: Record<string, string>, queries: Array<{ page: number, rect?: number[], text?: string }> }} opts
+ * @returns {Array<object>} one result per query, in order
+ */
+function locate(pdf, opts) {
+  const json = need().locate(pdf, opts.synctex, JSON.stringify(opts.sources), JSON.stringify(opts.queries));
+  return JSON.parse(json);
+}
+
+module.exports = { load, importReview, patch, exportRound, answer, resolveItem, locate };

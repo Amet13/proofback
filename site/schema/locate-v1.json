@@ -1,0 +1,146 @@
+{
+  "$defs": {
+    "Confidence": {
+      "description": "How precisely an item is located. Ordered from best to worst.",
+      "oneOf": [
+        {
+          "const": "exact",
+          "description": "Exact character range.",
+          "type": "string"
+        },
+        {
+          "const": "line",
+          "description": "Correct line, character range uncertain.",
+          "type": "string"
+        },
+        {
+          "const": "region",
+          "description": "A figure, table or display-maths block.",
+          "type": "string"
+        },
+        {
+          "const": "page",
+          "description": "Only the page is known; needs a human.",
+          "type": "string"
+        }
+      ]
+    },
+    "Location": {
+      "additionalProperties": false,
+      "description": "Where a query points in the source. With confidence `page` there is no source\nlocation: `file`, `line` and the columns are absent. Lines and columns have the\nunits of [`crate::Target`]: 1-based, columns in Unicode code points,\n`end_column` exclusive.",
+      "properties": {
+        "column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "end_column": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "end_line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "reason": {
+          "description": "Human-readable explanation of the confidence level.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "confidence",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "Query": {
+      "additionalProperties": false,
+      "description": "Where in the PDF to look. At least one of `rect` and `text` is required.",
+      "properties": {
+        "page": {
+          "description": "1-based page number.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rect": {
+          "description": "`[x0, y0, x1, y1]` in PDF points, origin at the bottom left of the page.",
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "The text at that position, as the PDF shows it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "page"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://amet13.github.io/proofback/schema/locate-v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Both shapes in one document, for the published schema.",
+  "properties": {
+    "queries": {
+      "description": "One query per line of JSON Lines input (or the elements of an array).",
+      "items": {
+        "$ref": "#/$defs/Query"
+      },
+      "type": "array"
+    },
+    "results": {
+      "description": "One result per query, in the same order.",
+      "items": {
+        "$ref": "#/$defs/Location"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "queries",
+    "results"
+  ],
+  "title": "proofback locator queries and results",
+  "type": "object"
+}

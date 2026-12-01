@@ -46,6 +46,38 @@ pub struct Extracted {
     pub texts: Vec<PageText>,
 }
 
+/// For the locator: page boxes, and the text of `pages` when PDFium is given.
+/// Pages that are not in the PDF are left out. Annotations are not read.
+pub fn extract_pages(
+    pdfium: Option<&pdfium_render::prelude::Pdfium>,
+    bytes: &[u8],
+    limits: Limits,
+    pages: &[u32],
+) -> Result<Extracted, Error> {
+    let (boxes, _) = read_annotations(bytes, limits)?;
+    let mut texts = Vec::new();
+    if let Some(p) = pdfium {
+        let mut wanted: Vec<u32> = pages
+            .iter()
+            .copied()
+            .filter(|n| boxes.iter().any(|b| b.page == *n))
+            .collect();
+        wanted.sort_unstable();
+        wanted.dedup();
+        if !wanted.is_empty() {
+            let ex = TextExtractor::open(p, bytes)?;
+            for n in wanted {
+                texts.push(ex.page(n)?);
+            }
+        }
+    }
+    Ok(Extracted {
+        boxes,
+        annotations: Vec::new(),
+        texts,
+    })
+}
+
 /// Read annotations and the text of annotated pages.
 pub fn extract(
     pdfium: &pdfium_render::prelude::Pdfium,
