@@ -15,6 +15,13 @@ the JSON schema is versioned separately (`schema_version` in round files).
 - Commit Mono replaces JetBrains Mono. New favicon and social preview image with the
   wordmark.
 
+### Documentation
+
+- README: one table of supported inputs (annotated PDF, email notes, Word, Typst) with the
+  accuracy mode of each.
+- Plan: the corpus section states the actual corpus; a scope rule (no new product
+  surface before v1.0) and measurable v1.0 exit criteria.
+
 ## 0.2.0 (2026-11-25)
 
 ### Fixes

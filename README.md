@@ -75,6 +75,15 @@ schema is published, and an MCP server lets a coding agent work through the list
 you. Reviewer text reaches the agent marked as untrusted. The core makes no network
 calls, and the browser app reads your files without uploading them.
 
+## Supported inputs
+
+| Input | How proofback anchors it | Best accuracy mode |
+|---|---|---|
+| Annotated PDF (LaTeX) | SyncTeX narrows each mark to a few lines, text alignment finds the characters | With `.synctex.gz`: exact range. Without: text only, mostly correct line |
+| Notes from an email | Page, section and quoted text in each note | Exact when the note quotes text, otherwise region or page |
+| Word document | Hidden anchors from `proofback docx export` | Exact for exported files; text only for other DOCX files |
+| Typst project | The Typst compiler's glyph to source spans | Exact range |
+
 ## More inputs
 
 ```bash
