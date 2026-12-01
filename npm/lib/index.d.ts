@@ -18,3 +18,31 @@ export function resolveItem(
   id: string,
   opts?: { status?: string; reply?: string; author?: string },
 ): RoundFile;
+
+/** A locator query: at least one of `rect` and `text`. */
+export interface LocateQuery {
+  /** 1-based page. */
+  page: number;
+  /** `[x0, y0, x1, y1]` in PDF points, origin at the bottom left. */
+  rect?: [number, number, number, number];
+  /** The text at that position. */
+  text?: string;
+}
+/**
+ * Where a query points. With confidence `page` there is no source location. Lines
+ * and columns are 1-based; columns count Unicode code points; `end_column` is
+ * exclusive. Schema: https://amet13.github.io/proofback/schema/locate-v1.json
+ */
+export interface LocateResult {
+  file?: string;
+  line?: number;
+  column?: number;
+  end_line?: number;
+  end_column?: number;
+  confidence: 'exact' | 'line' | 'region' | 'page';
+  reason: string;
+}
+export function locate(
+  pdf: Uint8Array,
+  opts: { synctex?: Uint8Array; sources: Record<string, string>; queries: LocateQuery[] },
+): LocateResult[];

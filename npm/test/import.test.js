@@ -34,3 +34,24 @@ test('Node import matches the native import exactly', async () => {
   const diff = pb.patch(rf, sources);
   assert.match(diff, /sharper wording/);
 });
+
+test('Node locator matches the native locator exactly', async () => {
+  await pb.load();
+  const fx = path.join(repo, 'fixtures', 'thesis-long');
+  const sources = {};
+  for (const f of ['main.tex', ...fs.readdirSync(path.join(fx, 'chapters')).map((c) => `chapters/${c}`)]) {
+    sources[f] = fs.readFileSync(path.join(fx, f), 'utf8');
+  }
+  const sample = path.join(repo, 'target', 'sample');
+  const queries = JSON.parse(fs.readFileSync(path.join(sample, 'locate-queries.json'), 'utf8'));
+  const expected = JSON.parse(fs.readFileSync(path.join(sample, 'locate-expected.json'), 'utf8'));
+  assert.ok(queries.length >= 60, `${queries.length} queries`);
+  const got = pb.locate(fs.readFileSync(path.join(fx, 'main.pdf')), {
+    synctex: fs.readFileSync(path.join(fx, 'main.synctex.gz')),
+    sources,
+    queries,
+  });
+  assert.deepStrictEqual(got, expected);
+  // An invalid query is an error, not a guess.
+  assert.throws(() => pb.locate(fs.readFileSync(path.join(fx, 'main.pdf')), { sources, queries: [{ page: 1 }] }));
+});

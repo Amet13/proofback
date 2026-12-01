@@ -5,6 +5,7 @@
 //! and merges stay readable (see [`RoundFile::to_json`]).
 
 mod id;
+pub mod locate;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

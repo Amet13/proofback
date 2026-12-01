@@ -12,6 +12,7 @@ libfuzzer-sys = "0.4"
 lopdf = { version = "0.47.0", default-features = false }
 proofback-pdf = { path = "../crates/proofback-pdf" }
 proofback-synctex = { path = "../crates/proofback-synctex" }
+proofback-model = { path = "../crates/proofback-model" }
 proofback-tex = { path = "../crates/proofback-tex" }
 
 [[bin]]
@@ -31,6 +32,13 @@ bench = false
 [[bin]]
 name = "pdf_annots"
 path = "fuzz_targets/pdf_annots.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "locate_query"
+path = "fuzz_targets/locate_query.rs"
 test = false
 doc = false
 bench = false

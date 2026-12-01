@@ -14,6 +14,7 @@
 pub mod align;
 mod classify;
 pub mod ink;
+mod locate;
 pub mod sources;
 
 use std::collections::{BTreeMap, HashMap};
@@ -29,6 +30,7 @@ use proofback_synctex::{SyncTex, resolve_input};
 use proofback_tex::{BlockKind, fold_str};
 
 pub use classify::{Classified, classify};
+pub use locate::locate;
 pub use sources::{SourceFile, Sources};
 
 /// Characters of PDF context read on each side of the marked text.
@@ -279,7 +281,20 @@ fn anchor_one(
             )];
         }
     }
-    let cands = candidates(input, a.page, &points);
+    anchor_marked(input, a.page, marked, &points, is_point, kind)
+}
+
+/// The shared core of [`anchor_one`] and [`locate`]: anchor marked text (or
+/// nothing) found near `points` (SyncTeX coordinates) on `page`.
+fn anchor_marked(
+    input: &Input<'_>,
+    page: u32,
+    marked: Option<MarkedText>,
+    points: &[(f32, f32)],
+    is_point: bool,
+    kind: Kind,
+) -> Anchored {
+    let cands = candidates(input, page, points);
     let marked_str = marked.as_ref().map(|m| m.text.clone()).unwrap_or_default();
 
     // Figures, tables and display maths: nothing to align, point at the block.

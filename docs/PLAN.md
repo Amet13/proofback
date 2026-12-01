@@ -425,6 +425,7 @@ it in `$schema` and carries `schema_version`.
 | `stats` | Counts by round, status, file and reviewer |
 | `mcp` | Run the MCP server on stdio (v0.3) |
 | `doctor` | Check SyncTeX presence, encodings and project root |
+| `locate` | Map a PDF position to a source range, without a round (below) |
 
 Global flags: `--json`, `--project <dir>`, `--quiet`, `--color auto|always|never`.
 
@@ -437,6 +438,21 @@ encoding, path outside project).
 The location object, the top-level `--json` fields (`tool`, `version`,
 `schema_version`), the shared exit codes `0` to `2` and the SARIF conventions are
 shared with overfull and specified in [`interop.md`](interop.md) (Interop v1).
+
+**Locator** (#19). `proofback locate --pdf <file> [--synctex <file>] --page <n>
+[--rect x0,y0,x1,y1] [--text <s>] [--json]`, or `--stdin` with one JSON query per line
+(`{"page": 3, "rect": [x0, y0, x1, y1], "text": "..."}`), printing one JSON result per
+line. Rectangles are in PDF points, origin bottom-left. A result has `file`, `line`,
+`column`, `end_line`, `end_column` (the units of `Target`), `confidence` and
+`reason`; with confidence `page` it has no source fields. It runs the import pipeline
+(`proofback_anchor::locate`), so confidence follows D-14. Stateless: it reads only
+the sources under `--project` (or the current directory) and never reads or writes
+`.proofback/`. PDF parsing runs in the isolated child process with the usual limits;
+queries are bounded (100,000 per call, 4,096 characters of text, 64 MB of input).
+Queries with `text` work without PDFium; without SyncTeX it searches by text alone.
+Exit codes: `2` for a malformed command line, `3` for an unreadable PDF or SyncTeX
+file or an invalid query line. Same API in WebAssembly (`locate`) and Node
+(`require('proofback').locate`). Schema: `site/schema/locate-v1.json`.
 
 ---
 

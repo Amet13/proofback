@@ -136,6 +136,7 @@ Current output of each tool compared with this specification.
 | P6 | The flat location fields duplicate `location` | Removal needs schema v2 | Follow-up: #26 |
 | P7 | SARIF rule ids carry the `proofback/` prefix | Allowed by §4 | No change |
 | P8 | MCP tool results have the `location` object but not the top-level fields | MCP is outside `--json` | No change; MCP results are described by the MCP tool schemas |
+| P9 | `locate --json` prints a bare result and `locate --stdin` prints JSON Lines, without the top-level fields | Each result is a location object (§1) plus `confidence` and `reason`, described by `schema/locate-v1.json` | No change; a consumer reads the results as locations |
 
 ### overfull
 

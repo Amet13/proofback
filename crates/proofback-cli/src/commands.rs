@@ -170,6 +170,7 @@ pub fn run(cli: &Cli) -> Result<u8> {
             );
             Ok(0)
         }
+        Command::Locate(a) => crate::locate_cmd::run(&start, a, cli.quiet),
         Command::Extract { .. } => unreachable!("handled in main"),
     }
 }

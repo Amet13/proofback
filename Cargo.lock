@@ -5409,6 +5409,7 @@ name = "xtask"
 version = "0.2.0"
 dependencies = [
  "anyhow",
+ "proofback-anchor",
  "proofback-corpus",
  "proofback-model",
  "proofback-pdf",

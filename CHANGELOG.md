@@ -75,6 +75,15 @@ the JSON schema is versioned separately (`schema_version` in round files).
   `tool`, `version` and `schema_version`.
 - SARIF locations carry `uriBaseId: %SRCROOT%`.
 
+### Locator
+
+- `proofback locate` maps a position in the compiled PDF (page, rectangle, text) to
+  the file, line and columns of the source, with the same confidence rules as
+  `import`. One query from flags, or many as JSON Lines with `--stdin`. Stateless: no
+  `.proofback/` needed. Works without PDFium when each query has text.
+- The same `locate` in the WebAssembly build and the Node package (with TypeScript
+  types). Schema: `site/schema/locate-v1.json`.
+
 ### Documentation
 
 - README: one table of supported inputs (annotated PDF, email notes, Word, Typst) with the
