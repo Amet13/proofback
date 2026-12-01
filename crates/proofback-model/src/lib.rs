@@ -14,6 +14,11 @@ pub use id::{ItemId, PrefixError, resolve_prefix};
 
 /// Version of the round-file schema. Bumped only for breaking changes.
 pub const SCHEMA_VERSION: u32 = 1;
+/// Version of the JSON that commands print (`--json`, MCP results): the
+/// `schema_version` of Interop v1. Separate from [`SCHEMA_VERSION`] so that a change
+/// to command output never makes stored round files unreadable. 2 since the flat
+/// location fields left item rows and `doctor --json` became an object (#25, #26).
+pub const OUTPUT_SCHEMA_VERSION: u32 = 2;
 /// Public location of the JSON Schema for [`RoundFile`].
 pub const SCHEMA_URL: &str = "https://amet13.github.io/proofback/schema/v1.json";
 

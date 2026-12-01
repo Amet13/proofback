@@ -1,6 +1,20 @@
 // Pure helpers (no VS Code imports) so they can be unit-tested with node:test.
 
-/** One row of `proofback list --json`. */
+/** Interop v1 location object (`docs/interop.md`). */
+export interface Location {
+  file?: string;
+  line?: number;
+  column?: number;
+  end_line?: number;
+  end_column?: number;
+  page?: number;
+}
+
+/**
+ * One row of `proofback list --json`, with the location fields lifted to the top
+ * level by `parseList`. Output schema 2 carries them only in `location`; schema 1
+ * (proofback 0.2) carried them flat, so both are read.
+ */
 export interface ItemRow {
   id: string;
   round: string;
@@ -12,7 +26,9 @@ export interface ItemRow {
   line?: number;
   column?: number;
   end_line?: number;
+  end_column?: number;
   page?: number;
+  location?: Location;
   untrusted_reviewer_text: { note: string; author?: string; body: string; marked_text?: string; thread?: string[] };
 }
 
@@ -23,7 +39,18 @@ const RESOLVED = new Set(['done', 'wontfix', 'duplicate']);
 export function parseList(json: string): ItemRow[] {
   const v = JSON.parse(json);
   if (!v || !Array.isArray(v.items)) throw new Error('unexpected output from proofback list');
-  return v.items.filter((i: unknown): i is ItemRow => typeof i === 'object' && i !== null && typeof (i as ItemRow).id === 'string');
+  return v.items
+    .filter((i: unknown): i is ItemRow => typeof i === 'object' && i !== null && typeof (i as ItemRow).id === 'string')
+    .map((i: ItemRow) => (i.location && typeof i.location === 'object' ? { ...i, ...pickLocation(i.location) } : i));
+}
+
+function pickLocation(l: Location): Location {
+  const out: Location = {};
+  for (const k of ['file', 'line', 'column', 'end_line', 'end_column', 'page'] as const) {
+    const v = l[k];
+    if (k === 'file' ? typeof v === 'string' : typeof v === 'number') (out as Record<string, unknown>)[k] = v;
+  }
+  return out;
 }
 
 /** Items grouped by file (unlocated last), sorted by line. */

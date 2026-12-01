@@ -384,10 +384,14 @@ fn cmd_import(p: &Project, a: &ImportArgs, quiet: bool, style: &Style) -> Result
 }
 
 /// `doctor --pdf`: the annotation subtypes in a review PDF, imported and skipped.
-fn annotation_checks(pdf: &Path, checks: &mut Vec<(&str, &str, String)>) {
+/// Returns false when the PDF could not be read.
+fn annotation_checks(pdf: &Path, checks: &mut Vec<(&str, &str, String)>) -> bool {
     let limits = proofback_store::LimitsConfig::default();
     match crate::extract::extract_isolated(pdf, &limits) {
-        Err(e) => checks.push(("fail", "annotations", e.to_string())),
+        Err(e) => {
+            checks.push(("fail", "annotations", e.to_string()));
+            false
+        }
         Ok(x) => {
             let mut imported: BTreeMap<&str, usize> = BTreeMap::new();
             for a in &x.annotations {
@@ -415,6 +419,7 @@ fn annotation_checks(pdf: &Path, checks: &mut Vec<(&str, &str, String)>) {
             if !skipped.is_empty() {
                 checks.push(("ok", "annotations", format!("skipped: {}", list(&skipped))));
             }
+            true
         }
     }
 }
@@ -976,9 +981,9 @@ fn cmd_stats(p: &Project, json: bool) -> Result<u8> {
 
 fn cmd_doctor(start: &Path, json: bool, review: Option<&Path>, style: &Style) -> u8 {
     let mut checks: Vec<(&str, &str, String)> = Vec::new();
-    if let Some(pdf) = review {
-        annotation_checks(pdf, &mut checks);
-    }
+    // Exit code 3 is for input doctor cannot read (the --pdf file); a failed check
+    // of the setup is "needs action", exit code 1 (#25, Interop v1 §3).
+    let unreadable = review.is_some_and(|pdf| !annotation_checks(pdf, &mut checks));
     let project = Project::discover(start);
     match &project {
         Ok(p) => {
@@ -1057,7 +1062,7 @@ fn cmd_doctor(start: &Path, json: bool, review: Option<&Path>, style: &Style) ->
             .iter()
             .map(|(s, n, d)| serde_json::json!({"status": s, "check": n, "detail": d}))
             .collect();
-        println!("{}", serde_json::to_string_pretty(&v).expect("json"));
+        crate::output::print_json(&serde_json::json!({ "checks": v }));
     } else {
         for (s, n, d) in &checks {
             let tag = match *s {
@@ -1068,7 +1073,11 @@ fn cmd_doctor(start: &Path, json: bool, review: Option<&Path>, style: &Style) ->
             println!("[{tag}] {n}: {d}");
         }
     }
-    if failed { 3 } else { 0 }
+    match (unreadable, failed) {
+        (true, _) => 3,
+        (false, true) => 1,
+        (false, false) => 0,
+    }
 }
 
 #[cfg(test)]

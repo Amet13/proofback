@@ -123,6 +123,18 @@ proofback import thesis-reviewed.docx          # tracked changes and comments co
 proofback import paper.pdf                     # Typst projects work the same way
 ```
 
+Where does a place in the PDF come from? `proofback locate` answers without a review
+round, for tools such as [overfull](https://github.com/Amet13/overfull) that know a page
+and a position:
+
+```bash
+proofback locate --pdf main.pdf --synctex main.synctex.gz --page 3 --rect 72,640,300,652 --json
+# {"file": "chapters/method.tex", "line": 41, "column": 18, "end_line": 41, "end_column": 24,
+#  "confidence": "exact", "reason": "..."}
+```
+
+Many queries go as JSON Lines on `--stdin`; the Node package has the same `locate`.
+
 Agents: `proofback mcp` runs an MCP server on stdio; see [`docs/agents.md`](docs/agents.md)
 and the agent kit in [`integrations/`](integrations/). Pull requests: see
 [`docs/github-action.md`](docs/github-action.md). VS Code: [`integrations/vscode`](integrations/vscode).
@@ -137,6 +149,7 @@ Measured in CI on every pull request (details in [`docs/PLAN.md`](docs/PLAN.md#2
 | Annotated PDF, text only | 98.7% (98.0% correct line) | 0% |
 | Word round trip | 100% | 0% |
 | Typst | 100% | 0% |
+| Handwritten marks (ink) | never exact by design; right line 89.4% | 0% |
 | Real-world PDFs (0 items) | no data yet | no data yet |
 
 The synthetic corpus has 256 annotations on 3 pdfLaTeX projects and 1 Typst project.

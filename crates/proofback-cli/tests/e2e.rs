@@ -189,7 +189,7 @@ fn full_review_round() {
     assert!(out.contains("\"r1\""), "{out}");
 
     let (code, out, err) = run(d, &["doctor"]);
-    assert!(code == 0 || code == 3, "{err}");
+    assert!(code == 0 || code == 1, "{err}");
     assert!(out.contains("project"), "{out}");
 
     // Re-import keeps decisions.
@@ -275,11 +275,11 @@ fn notes_import_locates_quotes_sections_and_pages() {
     };
     let sec = by_text("Section 3.1");
     assert_eq!(sec["confidence"], "region");
-    assert_eq!(sec["file"], "chapters/ch3-method.tex");
+    assert_eq!(sec["location"]["file"], "chapters/ch3-method.tex");
     let para = by_text("p. 5");
     assert_eq!(para["confidence"], "line", "{para}");
     let ch = by_text("Chapter 2");
-    assert_eq!(ch["file"], "chapters/ch2-background.tex");
+    assert_eq!(ch["location"]["file"], "chapters/ch2-background.tex");
 }
 
 #[test]
@@ -520,7 +520,7 @@ fn check_location(loc: &serde_json::Value, confidence: &str, origin_has_page: bo
 fn check_envelope(v: &serde_json::Value) {
     assert_eq!(v["tool"], "proofback", "{v}");
     assert_eq!(v["version"], env!("CARGO_PKG_VERSION"), "{v}");
-    assert_eq!(v["schema_version"], 1, "{v}");
+    assert_eq!(v["schema_version"], 2, "{v}");
 }
 
 #[test]
@@ -554,11 +554,9 @@ fn interop_v1_location_and_envelope() {
     for it in items {
         let loc = &it["location"];
         check_location(loc, it["confidence"].as_str().unwrap(), true);
-        // The flat schema v1 fields agree with the location object.
-        for k in ["file", "line", "column", "end_line", "page"] {
-            if it["confidence"] != "page" || k == "page" {
-                assert_eq!(it.get(k), loc.get(k), "{k} in {it}");
-            }
+        // Output schema 2: the location object is the only place for these (#26).
+        for k in ["file", "line", "column", "end_line", "end_column", "page"] {
+            assert!(it.get(k).is_none(), "flat {k} in {it}");
         }
     }
 
@@ -945,7 +943,10 @@ fn every_subtype_is_imported_or_reported() {
         "{ink}"
     );
     let ink_id = ink["id"].as_str().unwrap();
-    assert!(rows.iter().any(|r| r["id"] == ink_id && r["page"] == 3));
+    assert!(
+        rows.iter()
+            .any(|r| r["id"] == ink_id && r["location"]["page"] == 3)
+    );
 
     // Human output names the skipped subtypes with counts.
     let (_, out, _) = run(d, &["import", "subtypes.pdf", "--round", "s2"]);
@@ -1006,4 +1007,32 @@ fn subtype_table_matches_readme() {
             assert!(cell.starts_with(result), "{subtype}: {row}");
         }
     }
+}
+
+/// `doctor --json` (output schema 2, #25): one object with the Interop v1 fields and
+/// a `checks` array; exit code 1 when a check fails, 3 when its input is unreadable.
+#[test]
+fn doctor_json_and_exit_codes() {
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    // No project at all: the project check fails, which needs action (1).
+    let (code, out, err) = run(d, &["doctor", "--json"]);
+    assert_eq!(code, 1, "{err}");
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(v["tool"], "proofback");
+    assert_eq!(v["schema_version"], 2);
+    let checks = v["checks"].as_array().unwrap();
+    assert!(
+        checks
+            .iter()
+            .any(|c| c["check"] == "project" && c["status"] == "fail"),
+        "{v}"
+    );
+    for c in checks {
+        assert!(c["status"].is_string() && c["check"].is_string() && c["detail"].is_string());
+    }
+    // A --pdf that cannot be read is unreadable input (3).
+    std::fs::write(d.join("broken.pdf"), b"not a pdf").unwrap();
+    let (code, _, err) = run(d, &["doctor", "--pdf", "broken.pdf"]);
+    assert_eq!(code, 3, "{err}");
 }

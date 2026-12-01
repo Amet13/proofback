@@ -30,20 +30,29 @@ class PostReviewTest(unittest.TestCase):
         os.unlink(f.name)
         return posted.get("body")
 
-    def item(self, **kw):
+    def item(self, line=11, **kw):
+        # Output schema 2: the location is only in `location`.
         base = {"id": "pb_1", "kind": "comment", "status": "open", "confidence": "exact",
-                "file": "a.tex", "line": 11, "end_line": 11,
+                "location": {"file": "a.tex", "line": line, "end_line": line},
                 "untrusted_reviewer_text": {"body": "Line one\nline two"}}
         base.update(kw)
         return base
 
     def test_inline_and_elsewhere(self):
-        body = self.run_with([self.item(), self.item(id="pb_2", line=40, end_line=40), self.item(id="pb_3", status="done")])
+        body = self.run_with([self.item(), self.item(id="pb_2", line=40), self.item(id="pb_3", status="done")])
         self.assertEqual(len(body["comments"]), 1)
         self.assertEqual(body["comments"][0]["line"], 11)
         self.assertIn("> Line one\n> line two", body["comments"][0]["body"])
         self.assertIn("pb_2", body["body"])
         self.assertNotIn("pb_3", body["body"])
+
+    def test_schema_1_flat_fields_still_work(self):
+        old = {"id": "pb_9", "kind": "comment", "status": "open", "confidence": "exact",
+               "file": "a.tex", "line": 11, "end_line": 11,
+               "untrusted_reviewer_text": {"body": "Flat"}}
+        body = self.run_with([old])
+        self.assertEqual(body["comments"][0]["path"], "a.tex")
+        self.assertEqual(body["comments"][0]["line"], 11)
 
     def test_no_pr_posts_nothing(self):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:

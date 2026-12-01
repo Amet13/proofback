@@ -2,7 +2,7 @@
 
 use std::io::IsTerminal;
 
-use proofback_model::{Confidence, Item, Origin, SCHEMA_VERSION, Status};
+use proofback_model::{Confidence, Item, OUTPUT_SCHEMA_VERSION, Origin, Status};
 
 /// Add the top-level fields every `--json` object carries (Interop v1, `docs/interop.md`):
 /// `tool`, `version` and `schema_version`. Existing fields are kept as they are.
@@ -11,7 +11,7 @@ pub fn envelope(value: serde_json::Value) -> serde_json::Value {
         serde_json::Value::Object(mut map) => {
             map.insert("tool".into(), "proofback".into());
             map.insert("version".into(), env!("CARGO_PKG_VERSION").into());
-            map.insert("schema_version".into(), SCHEMA_VERSION.into());
+            map.insert("schema_version".into(), OUTPUT_SCHEMA_VERSION.into());
             serde_json::Value::Object(map)
         }
         other => other,
