@@ -21,6 +21,17 @@ const REAL_EXACT_GATE: f64 = 0.90;
 const REAL_EXACT_MIN_ITEMS: usize = 100;
 use proofback_model::Kind;
 
+/// PDFium is not thread-safe (pdfium-render's `thread_safe` feature is off), and
+/// the tests of this file run on parallel threads: each test that uses PDFium holds
+/// this lock for its whole run.
+static PDFIUM: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn pdfium_lock() -> std::sync::MutexGuard<'static, ()> {
+    PDFIUM
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 fn pdfium() -> Option<pdfium_render::prelude::Pdfium> {
     match proofback_pdf::load_pdfium(None) {
         Ok(p) => Some(p),
@@ -85,7 +96,9 @@ fn sample(pdfium: &pdfium_render::prelude::Pdfium, tmp: &Path) -> (PathBuf, usiz
                 end_column,
                 kind: match t.case {
                     Case::Highlight => Kind::Highlight,
-                    Case::HighlightNote | Case::StickyNote | Case::Squiggly => Kind::Comment,
+                    Case::HighlightNote | Case::StickyNote | Case::Squiggly | Case::Ink => {
+                        Kind::Comment
+                    }
                     Case::Delete => Kind::Delete,
                     Case::Replace => Kind::Replace,
                     Case::Question => Kind::Question,
@@ -122,6 +135,7 @@ fn empty_set_loads_as_no_data() {
 
 #[test]
 fn sample_donation_is_scored_per_app() {
+    let _pdfium = pdfium_lock();
     let Some(pdfium) = pdfium() else { return };
     let tmp = tempfile::tempdir().unwrap();
     let (_, n) = sample(&pdfium, tmp.path());
@@ -144,6 +158,7 @@ fn sample_donation_is_scored_per_app() {
 
 #[test]
 fn validation_accepts_a_clean_donation_and_rejects_names() {
+    let _pdfium = pdfium_lock();
     let Some(pdfium) = pdfium() else { return };
     let tmp = tempfile::tempdir().unwrap();
     // The checks look for the project next to fixtures/real.
@@ -231,6 +246,7 @@ fn real_world_set() {
         eprintln!("real-world set: no data");
         return;
     }
+    let _pdfium = pdfium_lock();
     let Some(pdfium) = pdfium() else { return };
     let with = evaluate_real(&set, &fixtures, &pdfium, true).unwrap();
     let without = evaluate_real(&set, &fixtures, &pdfium, false).unwrap();
