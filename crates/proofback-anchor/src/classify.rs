@@ -49,7 +49,9 @@ pub fn classify(a: &PdfAnnotation) -> Classified {
                 Kind::Comment
             }
         }
-        "Square" | "Circle" | "Ink" | "Polygon" | "PolyLine" | "Line" => Kind::General,
+        // A handwritten mark is a comment on what it covers (plan §4.3).
+        "Ink" => Kind::Comment,
+        "Square" | "Circle" | "Polygon" | "PolyLine" | "Line" => Kind::General,
         _ => Kind::General,
     };
     Classified {
@@ -139,6 +141,7 @@ mod tests {
             color: None,
             in_reply_to: None,
             intent: None,
+            ink: vec![],
         }
     }
 
@@ -187,6 +190,9 @@ mod tests {
             classify(&annot("Text", "Why this threshold?")).kind,
             Kind::Question
         );
-        assert_eq!(classify(&annot("Ink", "")).kind, Kind::General);
+        // Handwritten marks are comments on what they cover (#23).
+        assert_eq!(classify(&annot("Ink", "")).kind, Kind::Comment);
+        assert_eq!(classify(&annot("Ink", "Why?")).kind, Kind::Comment);
+        assert_eq!(classify(&annot("Square", "")).kind, Kind::General);
     }
 }

@@ -197,6 +197,40 @@ Two libraries, each used for what it does best (changed from v1.0, see §21):
 - pdfium through `pdfium-render` returns per-character boxes, so the text under a
   highlight is known even when the annotating app did not store it.
 
+What `import` does with each annotation subtype (tested in
+`crates/proofback-cli/tests/e2e.rs`, which also checks that this table and the one in
+`README.md` agree):
+
+| Subtype | Result | Kind and location |
+|---|---|---|
+| `Highlight` | item | `highlight`, or `comment` / `question` with a note; exact range |
+| `StrikeOut` | item | `delete`, `replace`, `comment` or `question`; exact range |
+| `Underline` | item | like `Highlight` |
+| `Squiggly` | item | like `Highlight` |
+| `Caret` | item | `insert` with text, else `comment`; insertion point |
+| `Text` | item | sticky note: `comment` or `question`; the line beside it |
+| `FreeText` | item | `comment` or `question`; the line beside it |
+| `Ink` | item | handwritten mark: `comment`, body `(handwritten mark)` without a note; the lines it covers, at best `line`; strokes close together merge into one item |
+| `Square` | item | `general` (`figure` on a figure or table); the text inside it |
+| `Circle` | item | like `Square` |
+| `Line` | item | `general`; the text under it |
+| `Polygon` | item | `general`; the text inside it |
+| `Stamp` | item | `general`; the line beside it |
+| `FileAttachment` | item | `general`; the line beside it |
+| `Link` | skipped | links, not reviewer marks; counted in the import summary |
+| `Widget` | skipped | form fields; counted in the import summary |
+| `Sound` | item | voice note: `general`; the line beside it (the audio is not played or transcribed) |
+| `Watermark` | skipped | counted in the import summary |
+| Others (`Screen`, `PrinterMark`, `TrapNet`, `3D`, `RichMedia`) | skipped | counted in the import summary |
+| `Popup` | not counted | the window of another annotation's note, read with it |
+
+Handwritten marks (`Ink`, #23): strokes on one page by one author whose boxes are
+closer than `INK_MERGE_GAP` (12 pt) form one item. The item points at the source lines
+under its box, or beside it for a margin mark, through SyncTeX when present. It is
+never `exact`; it is `page` when the box covers more than `INK_MAX_LINES` (6) text
+lines, or sits in the margin with no text beside it. No handwriting recognition and
+no model.
+
 pdfium is Apache-2.0/BSD. Native builds bundle a pinned prebuilt pdfium (checksum
 verified; see §10). The browser loads pdfium's WebAssembly build on demand. Without
 pdfium, import falls back to the text stored in the annotations.
@@ -432,7 +466,8 @@ Principle: **the core is deterministic and offline; AI is a client, not a depend
   default. Shows exactly what will be sent before the first call per project. Never
   applies anything automatically.
 - **AI-assisted parsing** only for messy inputs: free-text notes (v0.5) and photos of
-  handwritten marks (experimental, after v0.8). Results start at `page` confidence
+  paper pages with handwritten marks (experimental, after v0.8). Handwritten marks
+  inside a PDF (`Ink`) need no model: they are anchored by position (§4.3). Results start at `page` confidence
   until the author confirms them.
 
 ---

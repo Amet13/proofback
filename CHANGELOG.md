@@ -15,6 +15,24 @@ the JSON schema is versioned separately (`schema_version` in round files).
 - Commit Mono replaces JetBrains Mono. New favicon and social preview image with the
   wordmark.
 
+### Handwritten marks and skipped annotations
+
+- `Ink` annotations (handwritten strokes from a tablet) become `comment` items that
+  point at the source lines they cover, or the line beside a margin mark. They are
+  never `exact`; a mark over more than 6 lines, or in the margin with no text beside
+  it, is `page`. Strokes on one page by one author that are closer than 12 pt merge
+  into one item. Without a note the body is `(handwritten mark)`. No handwriting
+  recognition and no model.
+- `import` prints one line per skipped annotation subtype (links, form fields and
+  other non-feedback annotations) with its count and pages, and `import --json` has a
+  `skipped` array (`subtype`, `page`, `count`). Nothing is dropped silently.
+- `doctor --pdf <file>` lists the annotation subtypes in a review PDF and which ones
+  become items.
+- README and the plan list what happens to each annotation subtype.
+- Accuracy: a separate ink set in the corpus (3 forms of handwritten marks), wrong-anchor
+  rate 0% with and without SyncTeX.
+- New fuzz target for the PDF annotation reader, including `/InkList`.
+
 ### Handoffs to overfull
 
 - `apply` and `sync` end with `Next: run "overfull check" before you send the new
