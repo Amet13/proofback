@@ -5,6 +5,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+## 0.3.0 (2026-12-01)
+
 ### Breaking changes
 
 - Command JSON (`--json` and MCP results) is now output schema 2, versioned apart
@@ -84,6 +86,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Documentation
 
+- README: badges (CI, website, fuzzing, release, licence, Rust version), quick links,
+  a feature summary, a table of contents, and the long reference tables folded away.
 - README: tables of supported inputs and of what happens to each PDF annotation
   subtype; how to get the SyncTeX file without a local build and on Overleaf.
 - Plan: the actual corpus, a scope rule (no new product surface before v1.0) and
