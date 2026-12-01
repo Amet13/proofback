@@ -778,11 +778,10 @@ current tooling before being marked final. Each finding and its resolution:
 
 ## 21. Implementation notes
 
-Status as of 2026-12-01: M1 to M8 are implemented and tested; 0.2.0 is released, and
-the locator, handwritten marks, text-only improvements and output schema 2 are ready
-for the next release. v1.0
-waits for the exit criteria in §16 (real-world corpus, text-only gate, schema freeze,
-install paths, no open advisory).
+Status as of 2026-12-01: M1 to M8 are implemented and tested. 0.3.0 adds the locator,
+handwritten marks, the text-only improvements and output schema 2. v1.0 waits for the
+exit criteria in §16 (real-world corpus, text-only gate, schema freeze, install paths,
+no open advisory).
 
 ### 21.1 Measured results
 

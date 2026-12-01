@@ -5,6 +5,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+## 0.3.0 (2026-12-01)
+
 ### Breaking changes
 
 - Command JSON (`--json` and MCP results) is now output schema 2, versioned apart
