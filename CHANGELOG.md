@@ -11,6 +11,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
   build and test jobs, the TeX Live fixture rebuild runs when fixtures change (and
   weekly), deterministic fuzzing when the parsers change. Build caches are shared
   from `main`, the fuzz build is cached, and a newer commit cancels an older run.
+- Pull requests test on Linux and Windows; macOS tests run after merge on `main` and
+  weekly, because macOS runners are often unavailable for 15 minutes at a time.
 
 ### Interop with overfull 4.0
 

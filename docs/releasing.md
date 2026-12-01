@@ -75,14 +75,16 @@ python3 packaging/check-release-files.py <folder> <version>
 
 | Job | Runs when these change |
 |---|---|
-| lint, test (Linux, macOS, Windows), msrv, wasm | Rust code, fixtures, `xtask`, Cargo files, `site/schema`, the Action script, `.github/tests`, Dependabot config |
+| lint, test (Linux and Windows; macOS too on `main`, weekly and manual runs), msrv, wasm | Rust code, fixtures, `xtask`, Cargo files, `site/schema`, the Action script, `.github/tests`, Dependabot config |
 | deny | Cargo manifests, `Cargo.lock`, `deny.toml` |
 | fuzz (deterministic) | `fuzz/`, the parser crates (`synctex`, `tex`, `pdf`, `model`), `Cargo.lock` |
 | perf | Rust code, `xtask`, the fixture generator, Cargo files |
 | fixtures (TeX Live rebuild) | `fixtures/`, `xtask/` |
 | vscode | `integrations/vscode/` |
 
-A change to documentation alone runs none of them. A change to the workflow or the
+macOS tests stay off pull requests because GitHub's macOS runners are often
+unavailable (a job waits 15 minutes, then is cancelled); after a merge they run on
+`main`. A change to documentation alone runs none of the jobs. A change to the workflow or the
 script, a manual run, and the weekly run on Monday run everything; the weekly run
 catches TeX Live drift in the fixtures and new advisories in `cargo deny`. Nightly
 random fuzzing stays in `fuzz.yml`. Rust build caches are saved only from `main`,
