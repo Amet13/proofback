@@ -510,7 +510,8 @@ How:
   format in `fixtures/real/README.md`; `cargo xtask real-check <dir>` checks a
   donation. The test reports its metrics separately, per application, and gates the
   wrong-anchor rate under 1%; the exact-range gate (90% with SyncTeX) applies from 100
-  items. Currently empty: 0 items.
+  items. Currently empty: 0 items; v1.0 needs at least 100 items from at least 4 PDF
+  applications (§16).
 - **Metrics**, per annotation type, layout and mode:
   - exact-range precision and recall,
   - correct-line rate,
@@ -582,7 +583,13 @@ Mapping Word edits back is solved at export time:
 | **M6 = v0.5 Notes** ✓ | Notes parser, optional `suggest` | Notes corpus: wrong-anchor rate under 1% |
 | **M7 = v0.6 Word** ✓ | DOCX export with anchors, DOCX import | Round trip on fixtures: exact-range recall at least 90% |
 | **M8 = v0.7, v0.8** ✓ | VS Code extension, Typst | Same golden suite passes for Typst fixtures |
-| **v1.0** | Schema v1 frozen, documentation complete, accuracy report public | No open security advisories; all gates green |
+| **v1.0** | Accuracy on real-world input, install paths, schema freeze | All of: (1) the real-world corpus has at least 100 items from at least 4 PDF applications, with a wrong-anchor rate under 1%; (2) text-only mode meets its exact-rate gate; (3) schema v1 is frozen; (4) each install path works from GitHub only (release files, installer scripts, Homebrew tap; no other registry); (5) no security advisory is open |
+
+**Scope rule before v1.0 (D-18).** proofback adds no new product surface before v1.0.
+M1 to M8 delivered nine surfaces (CLI, terminal UI, MCP server, agent kit, GitHub
+Action, browser app, Node package, VS Code extension, Typst support). Until v1.0, work
+goes to accuracy, real-world input and install paths. Small additions inside an
+existing surface (a flag, a field, a command that reuses the pipeline) are allowed.
 
 ---
 
@@ -617,6 +624,7 @@ Mapping Word edits back is solved at export time:
 | Overleaf users without git | Browser app accepts Overleaf zips; state exported as files |
 | Perception as "another AI wrapper" | Deterministic core, published accuracy, AI strictly optional |
 | Scope creep into overfull's area | §1.2 boundary: no document-quality checks |
+| Many surfaces for one maintainer | Scope rule before v1.0 (§16, D-18): no new surface; work goes to accuracy, real-world input and install paths |
 
 ---
 
@@ -683,13 +691,15 @@ current tooling before being marked final. Each finding and its resolution:
 | D-15 | Exit codes 0 to 4 as in §7 |
 | D-16 | Threat model and mitigations in §10 are requirements, not aspirations |
 | D-17 | Performance budgets in §11 are CI-enforced |
+| D-18 | No new product surface before v1.0; work goes to accuracy, real-world input and install paths (§16) |
 
 ---
 
 ## 21. Implementation notes
 
-Status as of 2026-11-25: M1 to M8 are implemented and tested. v1.0 waits for the first
-tagged release and the public accuracy report.
+Status as of 2026-11-30: M1 to M8 are implemented and tested; 0.2.0 is released. v1.0
+waits for the exit criteria in §16 (real-world corpus, text-only gate, schema freeze,
+install paths, no open advisory).
 
 ### 21.1 Measured results
 
