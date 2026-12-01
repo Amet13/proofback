@@ -33,3 +33,25 @@ test('columns convert from code points to UTF-16', () => {
 test('markdown is escaped', () => {
   assert.strictEqual(escapeMarkdown('[click](javascript:x)'), '\\[click\\]\\(javascript:x\\)');
 });
+
+test('reads the location object of output schema 2', () => {
+  const v2 = JSON.stringify({
+    tool: 'proofback',
+    schema_version: 2,
+    items: [
+      { id: 'pb_d', round: 'r', kind: 'replace', status: 'open', confidence: 'exact', anchor_state: 'anchored', location: { file: 'c.tex', line: 7, column: 2, end_line: 7, end_column: 9, page: 3 }, untrusted_reviewer_text: { note: '', body: 'y' } },
+      { id: 'pb_e', round: 'r', kind: 'figure', status: 'open', confidence: 'page', anchor_state: 'anchored', location: { page: 5 }, untrusted_reviewer_text: { note: '', body: '' } },
+      { id: 'pb_f', round: 'r', kind: 'comment', status: 'open', confidence: 'exact', anchor_state: 'anchored', location: { file: 42, line: 'x' }, untrusted_reviewer_text: { note: '', body: '' } },
+    ],
+  });
+  const items = parseList(v2);
+  assert.strictEqual(items[0].file, 'c.tex');
+  assert.strictEqual(items[0].line, 7);
+  assert.strictEqual(items[0].end_column, 9);
+  assert.strictEqual(items[1].file, undefined);
+  assert.strictEqual(items[1].page, 5);
+  // Wrongly typed fields are ignored, not trusted.
+  assert.strictEqual(items[2].file, undefined);
+  assert.strictEqual(items[2].line, undefined);
+  assert.deepStrictEqual(groupByFile(items, false).map(([f]) => f), ['c.tex', '(not located)']);
+});

@@ -5,91 +5,89 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
-### Accuracy
+### Breaking changes
 
-- Real-world set: `fixtures/real/` takes donated PDFs annotated in real applications,
-  each with a manifest and a ground-truth file. The accuracy test reports their
-  metrics per application and gates the wrong-anchor rate under 1%. It is empty for
-  now; `fixtures/real/README.md` explains how to donate.
-- `cargo xtask real-check <dir>` checks a donation: manifest, PDF, truth file, and no
-  author names left in the metadata or the annotations.
+- Command JSON (`--json` and MCP results) is now output schema 2, versioned apart
+  from round files: `schema_version` in command output is `2`, while round files on
+  disk stay at `1` and need no migration.
+- Items in `import`, `list`, `show` and `resolve` JSON (and the MCP `list_items` and
+  `get_item` results) carry their location only in the `location` object; the flat
+  `file`, `line`, `column`, `end_line` and `page` fields are gone (#26). The VS Code
+  extension and the GitHub Action read both shapes.
+- `doctor --json` prints one object with `tool`, `version`, `schema_version` and a
+  `checks` array instead of a bare array (#25).
+- `doctor` exits `1` when a check fails (was `3`); `3` now means only that the
+  `--pdf` file could not be read (#25).
 
-### Website and app
+### New
 
-- Shared design base with overfull: `tokens.shared.css` (status colours, focus ring,
-  monospace and document fonts), the same wordmark construction, and a footer line
-  that links the two tools.
-- Status text uses the shared `--ok`, `--warn`, `--error` and `--info` colours; red
-  is kept for strike-outs and deletions.
-- Commit Mono replaces JetBrains Mono. New favicon and social preview image with the
-  wordmark.
-
-### Handwritten marks and skipped annotations
-
-- `Ink` annotations (handwritten strokes from a tablet) become `comment` items that
-  point at the source lines they cover, or the line beside a margin mark. They are
-  never `exact`; a mark over more than 6 lines, or in the margin with no text beside
-  it, is `page`. Strokes on one page by one author that are closer than 12 pt merge
-  into one item. Without a note the body is `(handwritten mark)`. No handwriting
-  recognition and no model.
+- `proofback locate` maps a position in the compiled PDF (page, rectangle, text) to
+  the file, line and columns of the source, with the same confidence rules as
+  `import`. One query from flags, or many as JSON Lines with `--stdin`. Stateless: no
+  `.proofback/` needed. Works without PDFium when each query has text. The same
+  `locate` is in the WebAssembly build and the Node package (with TypeScript types).
+  Schema: `site/schema/locate-v1.json`.
+- Handwritten marks: `Ink` annotations become `comment` items that point at the source
+  lines they cover, or the line beside a margin mark. They are never `exact`; a mark
+  over more than 6 lines, or in the margin with no text beside it, is `page`. Strokes
+  on one page by one author closer than 12 pt merge into one item. Without a note the
+  body is `(handwritten mark)`. No handwriting recognition and no model.
 - `import` prints one line per skipped annotation subtype (links, form fields and
   other non-feedback annotations) with its count and pages, and `import --json` has a
   `skipped` array (`subtype`, `page`, `count`). Nothing is dropped silently.
 - `doctor --pdf <file>` lists the annotation subtypes in a review PDF and which ones
   become items.
-- README and the plan list what happens to each annotation subtype.
-- Accuracy: a separate ink set in the corpus (3 forms of handwritten marks), wrong-anchor
-  rate 0% with and without SyncTeX.
-- New fuzz target for the PDF annotation reader, including `/InkList`.
+- Handoffs to overfull: `apply` and `sync` end with `Next: run "overfull check" before
+  you send the new draft.` when they changed an item and the project has
+  `overfull.yml` (hidden with `--json`, `--quiet` or `hints = false`).
+  `letter --diff-pdf <file>` names a PDF with the changes highlighted, for example
+  from `overfull diff`; the file must exist inside the project (exit code 3
+  otherwise). The agent kit uses `overfull cite`, `overfull check --json` and
+  `overfull diff` when overfull is installed.
+- Interop v1 with overfull (`docs/interop.md`): one location object, shared exit
+  codes, SARIF conventions, and `tool`, `version`, `schema_version` on every `--json`
+  object. SARIF locations carry `uriBaseId: %SRCROOT%`.
 
-### Handoffs to overfull
-
-- `apply` and `sync` end with `Next: run "overfull check" before you send the new
-  draft.` when they changed at least one item and the project has `overfull.yml`.
-  Hidden with `--json`, `--quiet` or `hints = false` in `.proofback/config.toml`.
-- `letter --diff-pdf <file>` names a PDF with the changes highlighted (for example
-  from `overfull diff`). The file must exist inside the project (exit code 3
-  otherwise).
-- The agent kit tells agents to use `overfull cite`, `overfull check --json` and
-  `overfull diff` when overfull is installed, and to skip them otherwise.
-
-### Accuracy without SyncTeX
+### Accuracy
 
 - Text-only mode finds the exact range for 98.7% of the corpus (was 43.3%), still
   with 0% wrong anchors. A short unique match counts as long when the text around it
   in the PDF agrees with the source; carets are placed by the longest unique text
   next to them. The corpus test prints why each remaining item is not exact, and a
-  new gate keeps the text-only exact rate at 95.7% or more.
-- The browser app shows a notice when an import starts without a SyncTeX file, with
-  the text-only rates and how to get the file (also from Overleaf). `proofback
-  doctor` prints the same advice.
+  new gate keeps the text-only exact rate at 95.7% or more. The corpus marks phrases
+  that occur once, so real reviews with repeated phrases will score lower.
+- Without a SyncTeX file, the browser app shows a notice with the text-only rates and
+  how to get the file (also from Overleaf); `proofback doctor` prints the same advice.
+- Ink set: 3 forms of handwritten marks, wrong-anchor rate 0% with and without SyncTeX.
+- Real-world set: `fixtures/real/` takes donated PDFs annotated in real applications,
+  with a manifest and a ground-truth file each. The test reports metrics per
+  application and gates the wrong-anchor rate under 1%. It is empty for now;
+  `fixtures/real/README.md` explains how to donate, and `cargo xtask real-check <dir>`
+  checks a donation (including that no author names are left).
 
-### Interop with overfull
+### Security
 
-- `docs/interop.md` (Interop v1) defines the location object, the exit codes, the SARIF
-  conventions and the top-level JSON fields that proofback and overfull share.
-- Each item in `import`, `list`, `show` and `resolve` JSON has a `location` object
-  (`file`, `line`, `column`, `end_line`, `end_column`, `page`). The existing flat
-  fields stay.
-- JSON objects from `import`, `list`, `show`, `resolve`, `sync` and `stats` carry
-  `tool`, `version` and `schema_version`.
-- SARIF locations carry `uriBaseId: %SRCROOT%`.
+- Annotation subtypes read from a PDF are escaped before they are printed, so a
+  crafted PDF cannot put newlines or instructions into output that agents read.
+- The `overfull diff` tip of `letter` prints a round's commit only when it is a plain
+  hash or ref name.
+- New fuzz targets: the PDF annotation reader (including `/InkList`) and the locator's
+  query parser.
 
-### Locator
+### Website and app
 
-- `proofback locate` maps a position in the compiled PDF (page, rectangle, text) to
-  the file, line and columns of the source, with the same confidence rules as
-  `import`. One query from flags, or many as JSON Lines with `--stdin`. Stateless: no
-  `.proofback/` needed. Works without PDFium when each query has text.
-- The same `locate` in the WebAssembly build and the Node package (with TypeScript
-  types). Schema: `site/schema/locate-v1.json`.
+- Shared design base with overfull: `tokens.shared.css` (status colours, focus ring,
+  monospace and document fonts), the same wordmark construction, and a footer line
+  that links the two tools. Status text uses the shared `--ok`, `--warn`, `--error`
+  and `--info` colours; red is kept for strike-outs and deletions.
+- Commit Mono replaces JetBrains Mono. New favicon and social preview image.
 
 ### Documentation
 
-- README: one table of supported inputs (annotated PDF, email notes, Word, Typst) with the
-  accuracy mode of each.
-- Plan: the corpus section states the actual corpus; a scope rule (no new product
-  surface before v1.0) and measurable v1.0 exit criteria.
+- README: tables of supported inputs and of what happens to each PDF annotation
+  subtype; how to get the SyncTeX file without a local build and on Overleaf.
+- Plan: the actual corpus, a scope rule (no new product surface before v1.0) and
+  measurable v1.0 exit criteria.
 
 ## 0.2.0 (2026-11-25)
 

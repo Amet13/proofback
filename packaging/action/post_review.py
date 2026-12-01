@@ -77,7 +77,9 @@ def main():
             continue
         head = f"**{it['kind']}** (`{it['id']}`, {it['confidence']})"
         body = f"{head}\n\n{quote(it['untrusted_reviewer_text'].get('body'))}"
-        path, line = it.get("file"), it.get("end_line") or it.get("line")
+        # Output schema 2 has the location only in `location`; schema 1 had it flat.
+        loc = it.get("location") if isinstance(it.get("location"), dict) else it
+        path, line = loc.get("file"), loc.get("end_line") or loc.get("line")
         if path and line and line in diff.get(path, set()) and len(inline) < MAX_COMMENTS:
             inline.append({"path": path, "line": line, "side": "RIGHT", "body": body})
         else:

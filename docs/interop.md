@@ -46,8 +46,9 @@ SARIF `endColumn` is also exclusive, so the values carry over unchanged.
 | proofback | `import --json`, `list --json`, `show --json`, `resolve --json` | `location` on each item |
 | overfull | `check --json` | `location` on each problem |
 
-proofback also keeps its earlier flat fields (`file`, `line`, `column`, `end_line`,
-`page`) on each item for schema v1. They always equal the fields of `location`.
+Since proofback's output schema 2, `location` is the only place for these fields;
+schema 1 (proofback 0.2) also had flat `file`, `line`, `column`, `end_line` and `page`
+on each item. A consumer that must read both looks in `location` first.
 
 ## 2. Confidence and the fields present
 
@@ -117,8 +118,10 @@ Each `--json` output that is a JSON object has these fields next to its own:
 | `version` | string | The tool version, without `v` |
 | `schema_version` | integer | The major version of that tool's JSON shapes. A consumer refuses a version it does not know. |
 
-proofback's `schema_version` is the same number as the round-file schema
-(`site/schema/v1.json`), currently `1`.
+proofback's `schema_version` is the version of its command output (`--json` and MCP
+results), currently `2`. Round files on disk are versioned separately, in their own
+`schema_version` (`site/schema/v1.json`, still `1`), so a change to command output
+never makes a stored review unreadable.
 
 ## 6. Differences found on 2026-11-30
 
@@ -131,9 +134,9 @@ Current output of each tool compared with this specification.
 | P1 | Items had flat location fields and no `end_column` | Additive | Fixed: each item has a `location` object with all six fields |
 | P2 | `--json` objects had no `tool`, `version`, `schema_version` | Additive | Fixed for `import`, `list`, `show`, `resolve`, `sync` and `stats` |
 | P3 | SARIF `artifactLocation` had no `uriBaseId` | Additive | Fixed: `%SRCROOT%` |
-| P4 | `doctor --json` prints an array, so it cannot carry the top-level fields | Needs schema v2 | Follow-up: #25 |
-| P5 | `doctor` exits `3` when a check fails; the shared meaning of "needs action" is `1` | Changes an exit code | Follow-up: #25 |
-| P6 | The flat location fields duplicate `location` | Removal needs schema v2 | Follow-up: #26 |
+| P4 | `doctor --json` printed an array, so it could not carry the top-level fields | Output schema 2 | Fixed (#25): an object with `tool`, `version`, `schema_version` and `checks` |
+| P5 | `doctor` exited `3` when a check failed; the shared meaning of "needs action" is `1` | Changes an exit code | Fixed (#25): `1` for a failed check, `3` only for an unreadable `--pdf` |
+| P6 | The flat location fields duplicated `location` | Output schema 2 | Fixed (#26): items carry only `location` |
 | P7 | SARIF rule ids carry the `proofback/` prefix | Allowed by §4 | No change |
 | P8 | MCP tool results have the `location` object but not the top-level fields | MCP is outside `--json` | No change; MCP results are described by the MCP tool schemas |
 | P9 | `locate --json` prints a bare result and `locate --stdin` prints JSON Lines, without the top-level fields | Each result is a location object (§1) plus `confidence` and `reason`, described by `schema/locate-v1.json` | No change; a consumer reads the results as locations |

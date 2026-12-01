@@ -429,9 +429,13 @@ it in `$schema` and carries `schema_version`.
 
 Global flags: `--json`, `--project <dir>`, `--quiet`, `--color auto|always|never`.
 
-**Exit codes** (D-15): `0` success; `1` open items remain (only with `--fail-on-open`);
-`2` usage error; `3` unreadable or invalid input; `4` refused write (dirty anchor,
-encoding, path outside project).
+**Exit codes** (D-15): `0` success; `1` something needs action (open items remain with
+`--fail-on-open`, or a `doctor` check failed); `2` usage error; `3` unreadable or
+invalid input; `4` refused write (dirty anchor, encoding, path outside project).
+
+**Output schema.** Command JSON (`--json`, MCP results) carries `schema_version` 2
+since items lost their flat location fields and `doctor --json` became an object
+(#25, #26); round files keep their own `schema_version` 1 (§6).
 
 `--json` output is stable within a schema version and documented per command.
 
@@ -774,7 +778,9 @@ current tooling before being marked final. Each finding and its resolution:
 
 ## 21. Implementation notes
 
-Status as of 2026-11-30: M1 to M8 are implemented and tested; 0.2.0 is released. v1.0
+Status as of 2026-12-01: M1 to M8 are implemented and tested; 0.2.0 is released, and
+the locator, handwritten marks, text-only improvements and output schema 2 are ready
+for the next release. v1.0
 waits for the exit criteria in §16 (real-world corpus, text-only gate, schema freeze,
 install paths, no open advisory).
 
@@ -790,8 +796,12 @@ suites, run in CI on every pull request.
 | Notes in an email | 150 | 100 exact, 50 region | 0 | wrong under 1% |
 | Word round trip | 60 | 60 | 0 | exact at least 90% |
 | Typst | 120 | 120 | 0 | same as LaTeX |
+| Handwritten marks (ink), with SyncTeX | 66 | never exact by design (line 89.4%, page 10.6%) | 0% | wrong under 1% |
+| Handwritten marks (ink), text only | 66 | never exact by design (line 84.8%, page 15.2%) | 0% | wrong under 1% |
 | Real-world PDFs | 0 | no data yet | | wrong under 1%; exact at least 90% from 100 items |
+| Locator against import (markup annotations, both modes) | 300+ | identical | | identical |
 | Browser and npm against native | 40 | identical | | identical |
+| Locator, npm against native | 90 | identical | | identical |
 
 The synthetic generator only marks spans that occur once in the project, so the
 text-only rows are an upper bound: repeated phrases in real reviews stay at `line`
@@ -799,8 +809,9 @@ without SyncTeX. Before the context rule and caret search of §5.3 (2026-12-01) 
 text-only exact rate was 43.3%; 92 of its 127 misses were unique matches shorter than
 20 characters, and 25 were carets, which had no text-only search.
 
-Performance on the reference input (322 pages, 500 notes): cold import 336 ms, warm
-import 34 ms, sync 0.2 ms, peak memory 99 MB. All within §11.
+Performance on the reference input (322 pages, 500 notes), CI run of 2026-12-01: cold
+import 245 ms, warm import 28 ms, sync 0.2 ms, 500 cold locator queries 287 ms (budget:
+the cold import's 1 s), peak memory 143 MB. All within §11.
 
 Browser app: the page itself is about 14 KB compressed (plus fonts). The engine is
 fetched when the first import starts and then cached: the core is 670 KB and pdfium

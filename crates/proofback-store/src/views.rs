@@ -31,18 +31,8 @@ pub struct ItemRow {
     pub status: &'static str,
     pub confidence: &'static str,
     pub anchor_state: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub file: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub line: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub column: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub end_line: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub page: Option<u32>,
-    /// The shared location object of Interop v1 (`docs/interop.md`). It repeats the
-    /// fields above and adds `end_column`; the flat fields stay for schema v1.
+    /// Where the item points: the shared location object of Interop v1
+    /// (`docs/interop.md`). Output schema 2 has no flat location fields (#26).
     pub location: Location,
     pub untrusted_reviewer_text: UntrustedText,
 }
@@ -115,13 +105,10 @@ pub struct ContextLine {
 }
 
 pub fn row(item: &Item) -> ItemRow {
-    let t = item.target.as_ref();
-    let (page, marked) = match &item.origin {
-        Origin::Pdf {
-            page, marked_text, ..
-        } => (Some(*page), marked_text.clone()),
-        Origin::Notes { page, text, .. } => (*page, text.clone()),
-        Origin::Docx { .. } => (None, String::new()),
+    let marked = match &item.origin {
+        Origin::Pdf { marked_text, .. } => marked_text.clone(),
+        Origin::Notes { text, .. } => text.clone(),
+        Origin::Docx { .. } => String::new(),
     };
     ItemRow {
         id: item.id.to_string(),
@@ -135,11 +122,6 @@ pub fn row(item: &Item) -> ItemRow {
             proofback_model::AnchorState::Changed => "changed",
             proofback_model::AnchorState::Lost => "lost",
         },
-        file: t.map(|t| t.file.clone()),
-        line: t.map(|t| t.line),
-        column: t.map(|t| t.column),
-        end_line: t.map(|t| t.end_line),
-        page,
         location: location(item),
         untrusted_reviewer_text: UntrustedText {
             note: UNTRUSTED_NOTE,
