@@ -135,6 +135,10 @@ pub enum Command {
         title: String,
         #[arg(short, long)]
         output: Option<PathBuf>,
+        /// A PDF with the changes highlighted, inside the project, named in the letter.
+        /// overfull makes one: `overfull diff --base <commit of the reviewed draft>`.
+        #[arg(long, value_name = "PATH")]
+        diff_pdf: Option<PathBuf>,
     },
     /// Insert comments for items into the source (`% proofback pb_…:` or `\todo{}`).
     Inline {

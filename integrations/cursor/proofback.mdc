@@ -11,3 +11,7 @@ alwaysApply: false
 - Comments and questions need a reply before `done`; never pass `--force`.
 - Items with confidence `line`, `region` or `page` need a human check before editing.
 - Run `proofback sync` after editing.
+- If `overfull` is available: add each new reference with `overfull cite`, never by
+  hand; after the last item of a round run `overfull check --json` and report each
+  error; offer `overfull diff --base <commit>` and then `proofback letter --diff-pdf <file>`.
+  If it is not available, skip these steps and say so once.

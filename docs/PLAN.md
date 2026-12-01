@@ -377,7 +377,7 @@ it in `$schema` and carries `schema_version`.
 | `apply [ids]` | Write those edits (refuses if the anchored text changed since import) |
 | `sync` | Re-anchor items to the current source |
 | `answer -o <pdf>` | Reviewer's PDF with a reply annotation on every note |
-| `letter` | Response letter as LaTeX or Markdown |
+| `letter` | Response letter as LaTeX or Markdown; `--diff-pdf <file>` names a PDF with the changes highlighted (made by `overfull diff`) |
 | `inline` | Optional `% proofback pb_xxx:` comments or `\todo{}` in the source |
 | `sarif` | SARIF for GitHub code scanning |
 | `stats` | Counts by round, status, file and reviewer |
@@ -392,6 +392,10 @@ Global flags: `--json`, `--project <dir>`, `--quiet`, `--color auto|always|never
 encoding, path outside project).
 
 `--json` output is stable within a schema version and documented per command.
+
+The location object, the top-level `--json` fields (`tool`, `version`,
+`schema_version`), the shared exit codes `0` to `2` and the SARIF conventions are
+shared with overfull and specified in [`interop.md`](interop.md) (Interop v1).
 
 **Locator** (#19). `proofback locate --pdf <file> [--synctex <file>] --page <n>
 [--rect x0,y0,x1,y1] [--text <s>] [--json]`, or `--stdin` with one JSON query per line

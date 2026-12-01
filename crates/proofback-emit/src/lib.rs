@@ -70,11 +70,26 @@ pub enum LetterFormat {
 
 /// A response letter: every item quoted, with status, replies and location.
 pub fn letter(items: &[&Item], title: &str, format: LetterFormat) -> String {
+    letter_with_diff(items, title, format, None)
+}
+
+/// [`letter`] that also names a PDF with the changes highlighted (for example from
+/// `overfull diff`). `diff_pdf` is the path the reader should open, relative to the
+/// project root.
+pub fn letter_with_diff(
+    items: &[&Item],
+    title: &str,
+    format: LetterFormat,
+    diff_pdf: Option<&str>,
+) -> String {
     match format {
-        LetterFormat::Markdown => letter_md(items, title),
-        LetterFormat::Latex => letter_tex(items, title),
+        LetterFormat::Markdown => letter_md(items, title, diff_pdf),
+        LetterFormat::Latex => letter_tex(items, title, diff_pdf),
     }
 }
+
+/// Start of the sentence that names the changes PDF.
+const DIFF_PDF_SENTENCE: &str = "The PDF with highlighted changes is";
 
 fn status_sentence(s: Status) -> &'static str {
     match s {
@@ -86,8 +101,11 @@ fn status_sentence(s: Status) -> &'static str {
     }
 }
 
-fn letter_md(items: &[&Item], title: &str) -> String {
+fn letter_md(items: &[&Item], title: &str, diff_pdf: Option<&str>) -> String {
     let mut out = format!("# {}\n\n", md_escape(title));
+    if let Some(f) = diff_pdf {
+        let _ = writeln!(out, "{DIFF_PDF_SENTENCE} `{}`.\n", f.replace('`', "'"));
+    }
     let mut n = 0;
     for (round, group) in group_by_round(items) {
         let _ = writeln!(out, "## {}\n", md_escape(&round));
@@ -116,11 +134,14 @@ fn letter_md(items: &[&Item], title: &str) -> String {
     out
 }
 
-fn letter_tex(items: &[&Item], title: &str) -> String {
+fn letter_tex(items: &[&Item], title: &str, diff_pdf: Option<&str>) -> String {
     let mut out = String::from(
         "\\documentclass[11pt]{article}\n\\usepackage[T1]{fontenc}\n\\usepackage{xcolor}\n\\usepackage[margin=2.5cm]{geometry}\n\\newenvironment{reviewer}{\\par\\noindent\\color{gray!60!black}\\itshape}{\\par}\n\\begin{document}\n",
     );
     let _ = writeln!(out, "\\section*{{{}}}", tex_escape(title));
+    if let Some(f) = diff_pdf {
+        let _ = writeln!(out, "{DIFF_PDF_SENTENCE} \\texttt{{{}}}.\n", tex_escape(f));
+    }
     let mut n = 0;
     for (round, group) in group_by_round(items) {
         let _ = writeln!(out, "\\subsection*{{{}}}", tex_escape(&round));
@@ -221,7 +242,7 @@ pub fn sarif(items: &[&Item], version: &str) -> serde_json::Value {
                 "partialFingerprints": { "proofbackItem": it.id.to_string() },
                 "locations": [{
                     "physicalLocation": {
-                        "artifactLocation": { "uri": t.file },
+                        "artifactLocation": { "uri": t.file, "uriBaseId": "%SRCROOT%" },
                         "region": {
                             "startLine": t.line,
                             "startColumn": t.column,
@@ -385,6 +406,25 @@ mod tests {
             tex_escape("\\input{/etc/passwd}"),
             "\\textbackslash{}input\\{/etc/passwd\\}"
         );
+    }
+
+    #[test]
+    fn letters_name_the_changes_pdf_only_when_given() {
+        let it = item();
+        for fmt in [LetterFormat::Markdown, LetterFormat::Latex] {
+            assert!(!letter(&[&it], "R", fmt).contains(DIFF_PDF_SENTENCE));
+        }
+        let md = letter_with_diff(&[&it], "R", LetterFormat::Markdown, Some("build/diff.pdf"));
+        assert!(
+            md.contains("The PDF with highlighted changes is `build/diff.pdf`."),
+            "{md}"
+        );
+        let tex = letter_with_diff(&[&it], "R", LetterFormat::Latex, Some("out/my_diff.pdf"));
+        assert!(
+            tex.contains("The PDF with highlighted changes is \\texttt{out/my\\_diff.pdf}."),
+            "{tex}"
+        );
+        assert_eq!(tex.matches(DIFF_PDF_SENTENCE).count(), 1);
     }
 
     #[test]

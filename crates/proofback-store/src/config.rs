@@ -12,6 +12,9 @@ pub struct Config {
     pub build_dir: String,
     /// Name used for your replies.
     pub author: String,
+    /// One-line hints about next steps, such as running `overfull check` after
+    /// `apply` and `sync` when the project has `overfull.yml`. Set `false` to hide them.
+    pub hints: bool,
     pub import: ImportConfig,
     pub limits: LimitsConfig,
     pub suggest: SuggestConfig,
@@ -23,6 +26,7 @@ impl Default for Config {
             main: "main.tex".into(),
             build_dir: ".".into(),
             author: "me".into(),
+            hints: true,
             import: ImportConfig::default(),
             limits: LimitsConfig::default(),
             suggest: SuggestConfig::default(),

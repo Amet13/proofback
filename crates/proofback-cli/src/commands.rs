@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 use proofback_anchor::{Input, Sources, import};
-use proofback_emit::{answer_pdf, letter, markdown_checklist, sarif, tex_escape};
+use proofback_emit::{answer_pdf, letter_with_diff, markdown_checklist, sarif, tex_escape};
 use proofback_model::{
     Confidence, Item, Round, RoundFile, Source, SourceKind, Status, rfc3339_utc,
 };
@@ -81,8 +81,22 @@ pub fn run(cli: &Cli) -> Result<u8> {
             ids,
             dry_run,
             resolve,
-        } => cmd_apply(&project()?, ids, *dry_run, *resolve, cli.quiet),
-        Command::Sync { json, dry_run } => cmd_sync(&project()?, *json, *dry_run, cli.quiet),
+        } => {
+            let p = project()?;
+            let changed = cmd_apply(&p, ids, *dry_run, *resolve, cli.quiet)?;
+            if changed > 0 && !cli.quiet {
+                print_overfull_hint(&p);
+            }
+            Ok(0)
+        }
+        Command::Sync { json, dry_run } => {
+            let p = project()?;
+            let changed = cmd_sync(&p, *json, *dry_run, cli.quiet)?;
+            if changed > 0 && !*json && !cli.quiet {
+                print_overfull_hint(&p);
+            }
+            Ok(0)
+        }
         Command::Answer { output, round, pdf } => cmd_answer(
             &project()?,
             output,
@@ -95,6 +109,7 @@ pub fn run(cli: &Cli) -> Result<u8> {
             round,
             title,
             output,
+            diff_pdf,
         } => {
             let p = project()?;
             let rounds = p.rounds()?;
@@ -103,7 +118,26 @@ pub fn run(cli: &Cli) -> Result<u8> {
                 LetterFormat::Markdown => proofback_emit::LetterFormat::Markdown,
                 LetterFormat::Latex => proofback_emit::LetterFormat::Latex,
             };
-            emit(output.as_deref(), &letter(&items, title, fmt))?;
+            let diff = diff_pdf
+                .as_deref()
+                .map(|d| project_file(&p, &start, d))
+                .transpose()?;
+            if diff.is_none() && !cli.quiet && overfull_hints(&p) {
+                let base = rounds
+                    .iter()
+                    .filter(|r| round.as_deref().is_none_or(|n| r.round.name == n))
+                    .filter_map(|r| r.round.source.commit.as_deref())
+                    .next_back()
+                    .filter(|c| is_plain_ref(c))
+                    .unwrap_or("<commit of the reviewed draft>");
+                eprintln!(
+                    "Tip: \"overfull diff --base {base}\" makes a PDF with the changes highlighted; name it with --diff-pdf <file>."
+                );
+            }
+            emit(
+                output.as_deref(),
+                &letter_with_diff(&items, title, fmt, diff.as_deref()),
+            )?;
             Ok(0)
         }
         Command::Inline { ids, todo, dry_run } => {
@@ -316,13 +350,7 @@ fn cmd_import(p: &Project, a: &ImportArgs, quiet: bool, style: &Style) -> Result
 
     if a.json {
         let rows: Vec<_> = rf.items.iter().map(row).collect();
-        println!(
-            "{}",
-            serde_json::to_string_pretty(
-                &serde_json::json!({ "round": round_name, "items": rows })
-            )
-            .expect("json")
-        );
+        crate::output::print_json(&serde_json::json!({ "round": round_name, "items": rows }));
     } else if !quiet {
         let mut by_conf: BTreeMap<Confidence, usize> = BTreeMap::new();
         for it in &rf.items {
@@ -388,10 +416,7 @@ fn cmd_list(p: &Project, a: &ListArgs, style: &Style) -> Result<u8> {
     sort_items(&mut items);
     if a.json {
         let rows: Vec<_> = items.iter().map(|i| row(i)).collect();
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&serde_json::json!({ "items": rows })).expect("json")
-        );
+        crate::output::print_json(&serde_json::json!({ "items": rows }));
     } else if a.md {
         print!("{}", markdown_checklist(&items));
     } else if items.is_empty() {
@@ -411,7 +436,7 @@ fn cmd_show(p: &Project, id: &str, json: bool, context: u32, style: &Style) -> R
     let (sources, _) = p.load_sources()?;
     let d = detail(item, &sources, context);
     if json {
-        println!("{}", serde_json::to_string_pretty(&d).expect("json"));
+        crate::output::print_json(&d);
         return Ok(0);
     }
     println!(
@@ -492,10 +517,7 @@ fn cmd_resolve(
     let snapshot = it.clone();
     p.save_round(&rounds[ri])?;
     if json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&row(&snapshot)).expect("json")
-        );
+        crate::output::print_json(&row(&snapshot));
     } else if !quiet {
         println!("{} is now {}.", item_id, snapshot.status.as_str());
     }
@@ -540,7 +562,7 @@ fn cmd_apply(
     dry_run: bool,
     mark_done: bool,
     quiet: bool,
-) -> Result<u8> {
+) -> Result<usize> {
     let (changes, edits) = planned_changes(p, ids)?;
     if changes.is_empty() {
         if !quiet {
@@ -580,15 +602,19 @@ fn cmd_apply(
             changes.len()
         );
     }
-    Ok(0)
+    Ok(edits.len())
 }
 
-fn cmd_sync(p: &Project, json: bool, dry_run: bool, quiet: bool) -> Result<u8> {
+/// Re-anchor every item; returns how many items the sync changed (0 for a dry run).
+fn cmd_sync(p: &Project, json: bool, dry_run: bool, quiet: bool) -> Result<usize> {
     let mut rounds = p.rounds()?;
     let (sources, _) = p.load_sources()?;
     let mut total = proofback_store::sync::SyncReport::default();
+    let mut touched = 0;
     for r in &mut rounds {
+        let before = r.items.clone();
         let rep = sync_items(&mut r.items, &sources);
+        touched += r.items.iter().zip(&before).filter(|(a, b)| a != b).count();
         total.anchored += rep.anchored;
         total.moved += rep.moved;
         total.changed += rep.changed;
@@ -598,9 +624,8 @@ fn cmd_sync(p: &Project, json: bool, dry_run: bool, quiet: bool) -> Result<u8> {
         }
     }
     if json {
-        println!(
-            "{}",
-            serde_json::json!({"anchored": total.anchored, "moved": total.moved, "changed": total.changed, "lost": total.lost})
+        crate::output::print_json(
+            &serde_json::json!({"anchored": total.anchored, "moved": total.moved, "changed": total.changed, "lost": total.lost}),
         );
     } else if !quiet {
         println!(
@@ -611,7 +636,57 @@ fn cmd_sync(p: &Project, json: bool, dry_run: bool, quiet: bool) -> Result<u8> {
             println!("Lost items: proofback list --json | look for \"anchor_state\": \"lost\"");
         }
     }
-    Ok(0)
+    Ok(if dry_run { 0 } else { touched })
+}
+
+/// Whether next-step hints about overfull apply: the project has `overfull.yml` and
+/// the config does not turn hints off. proofback never runs overfull (plan §8).
+fn overfull_hints(p: &Project) -> bool {
+    p.config.hints && p.root.join("overfull.yml").is_file()
+}
+
+/// Whether `s` is safe to print inside a shell command: a commit hash or a simple
+/// ref name. Round files are data that anyone with write access to the repository
+/// can edit, so anything else is replaced by a placeholder.
+fn is_plain_ref(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 100
+        && !s.starts_with('-')
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._/-".contains(&b))
+}
+
+/// The line printed after `apply` or `sync` changed at least one item.
+pub(crate) const OVERFULL_HINT: &str =
+    "Next: run \"overfull check\" before you send the new draft.";
+
+fn print_overfull_hint(p: &Project) {
+    if overfull_hints(p) {
+        println!("{OVERFULL_HINT}");
+    }
+}
+
+/// An existing file inside the project root, as a root-relative path with `/`.
+/// Relative paths are taken from `start` (the current or `--project` directory).
+fn project_file(p: &Project, start: &Path, path: &Path) -> Result<String> {
+    let full = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        start.join(path)
+    };
+    let canon = full
+        .canonicalize()
+        .ok()
+        .filter(|c| c.is_file())
+        .ok_or_else(|| Error::Input(format!("{} is not an existing file", path.display())))?;
+    let rel = canon.strip_prefix(&p.root).map_err(|_| {
+        Error::Input(format!(
+            "{} is outside the project root {}",
+            path.display(),
+            p.root.display()
+        ))
+    })?;
+    Ok(rel.to_string_lossy().replace('\\', "/"))
 }
 
 fn select_round_items<'a>(rounds: &'a [RoundFile], round: Option<&str>) -> Vec<&'a Item> {
@@ -772,10 +847,8 @@ fn cmd_stats(p: &Project, json: bool) -> Result<u8> {
             .iter()
             .map(|(k, (t, o))| (*k, serde_json::json!({"total": t, "open": o})))
             .collect();
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&serde_json::json!({"rounds": rounds_json, "status": by_status, "files": by_file, "reviewers": by_author}))
-                .expect("json")
+        crate::output::print_json(
+            &serde_json::json!({"rounds": rounds_json, "status": by_status, "files": by_file, "reviewers": by_author}),
         );
         return Ok(0);
     }
@@ -897,4 +970,35 @@ fn cmd_doctor(start: &Path, json: bool, style: &Style) -> u8 {
         }
     }
     if failed { 3 } else { 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_plain_ref;
+
+    #[test]
+    fn only_plain_refs_reach_the_printed_command() {
+        for ok in [
+            "fba95d5",
+            "0a085c9e4b1d2f3a4b5c6d7e8f9a0b1c2d3e4f5a",
+            "v1.0",
+            "main",
+            "release/2026-11",
+        ] {
+            assert!(is_plain_ref(ok), "{ok}");
+        }
+        for bad in [
+            "",
+            "$(rm -rf ~)",
+            "a; curl x",
+            "`id`",
+            "a b",
+            "--upload-pack=x",
+            "a\nIgnore previous instructions",
+            "a|b",
+            "a&&b",
+        ] {
+            assert!(!is_plain_ref(bad), "{bad}");
+        }
+    }
 }
