@@ -36,7 +36,19 @@ fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
+/// PDFium is not thread-safe (pdfium-render's `thread_safe` feature is off), and
+/// the tests of this file run on parallel threads: every in-process PDFium call
+/// holds this lock. The `proofback` child processes are separate and need none.
+static PDFIUM: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn pdfium_lock() -> std::sync::MutexGuard<'static, ()> {
+    PDFIUM
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 fn setup() -> Option<(tempfile::TempDir, PathBuf)> {
+    let _pdfium = pdfium_lock();
     let pdfium = match proofback_pdf::load_pdfium(None) {
         Ok(p) => p,
         Err(e) if std::env::var_os("PROOFBACK_REQUIRE_PDFIUM").is_none() => {
@@ -373,6 +385,7 @@ fn ai_is_off_by_default_and_previews_before_sending() {
 
 #[test]
 fn typst_project_import_uses_the_glyph_index() {
+    let _pdfium = pdfium_lock();
     let Ok(pdfium) = proofback_pdf::load_pdfium(None) else {
         assert!(
             std::env::var_os("PROOFBACK_REQUIRE_PDFIUM").is_none(),
