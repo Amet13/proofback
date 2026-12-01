@@ -445,6 +445,160 @@ fn typst_project_import_uses_the_glyph_index() {
     assert!(diff.contains("+Every sensor supports"), "{diff}");
 }
 
+/// Interop v1 (`docs/interop.md`): the shared location object and the top-level
+/// fields of `--json` output, checked on a real round.
+fn check_location(loc: &serde_json::Value, confidence: &str, origin_has_page: bool) {
+    let obj = loc.as_object().expect("location is an object");
+    for (k, v) in obj {
+        match k.as_str() {
+            "file" => {
+                let f = v.as_str().expect("file is a string");
+                assert!(
+                    !f.is_empty() && !f.starts_with('/') && !f.contains('\\'),
+                    "{f}"
+                );
+                assert!(!f.split('/').any(|c| c == ".." || c == "."), "{f}");
+                assert!(
+                    !(f.len() > 1 && f.as_bytes()[1] == b':'),
+                    "drive letter: {f}"
+                );
+            }
+            "line" | "column" | "end_line" | "end_column" | "page" => {
+                assert!(v.as_u64().is_some_and(|n| n >= 1), "{k} = {v}");
+            }
+            other => panic!("unknown location field {other}"),
+        }
+    }
+    let has = |k: &str| obj.contains_key(k);
+    match confidence {
+        "exact" => {
+            for k in ["file", "line", "column", "end_line", "end_column"] {
+                assert!(has(k), "exact without {k}: {loc}");
+            }
+        }
+        "line" | "region" => {
+            for k in ["file", "line", "end_line"] {
+                assert!(has(k), "{confidence} without {k}: {loc}");
+            }
+        }
+        "page" => {
+            for k in ["file", "line", "column", "end_line", "end_column"] {
+                assert!(!has(k), "page with {k}: {loc}");
+            }
+        }
+        other => panic!("unknown confidence {other}"),
+    }
+    if has("line") {
+        let (l, el) = (
+            loc["line"].as_u64().unwrap(),
+            loc["end_line"].as_u64().unwrap(),
+        );
+        assert!(el >= l, "{loc}");
+        if el == l && has("column") {
+            assert!(
+                loc["end_column"].as_u64() >= loc["column"].as_u64(),
+                "{loc}"
+            );
+        }
+    }
+    assert_eq!(has("page"), origin_has_page, "{loc}");
+}
+
+fn check_envelope(v: &serde_json::Value) {
+    assert_eq!(v["tool"], "proofback", "{v}");
+    assert_eq!(v["version"], env!("CARGO_PKG_VERSION"), "{v}");
+    assert_eq!(v["schema_version"], 1, "{v}");
+}
+
+#[test]
+fn interop_v1_location_and_envelope() {
+    let Some((dir, _review)) = setup() else {
+        return;
+    };
+    let d = dir.path();
+    assert_eq!(run(d, &["init"]).0, 0);
+    let (code, out, err) = run(
+        d,
+        &[
+            "import",
+            "review-ch3.pdf",
+            "--synctex",
+            "main.synctex.gz",
+            "--round",
+            "r1",
+            "--json",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    check_envelope(&serde_json::from_str(&out).unwrap());
+
+    let (code, out, _) = run(d, &["list", "--json"]);
+    assert_eq!(code, 0);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    check_envelope(&v);
+    let items = v["items"].as_array().unwrap();
+    assert!(!items.is_empty());
+    for it in items {
+        let loc = &it["location"];
+        check_location(loc, it["confidence"].as_str().unwrap(), true);
+        // The flat schema v1 fields agree with the location object.
+        for k in ["file", "line", "column", "end_line", "page"] {
+            if it["confidence"] != "page" || k == "page" {
+                assert_eq!(it.get(k), loc.get(k), "{k} in {it}");
+            }
+        }
+    }
+
+    let id = items[0]["id"].as_str().unwrap();
+    let (_, out, _) = run(d, &["show", id, "--json"]);
+    check_envelope(&serde_json::from_str(&out).unwrap());
+    for args in [
+        &["stats", "--json"][..],
+        &["sync", "--json", "--dry-run"][..],
+    ] {
+        let (code, out, err) = run(d, args);
+        assert_eq!(code, 0, "{err}");
+        check_envelope(&serde_json::from_str(&out).unwrap());
+    }
+
+    let (code, out, _) = run(d, &["sarif"]);
+    assert_eq!(code, 0);
+    let s: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let driver = &s["runs"][0]["tool"]["driver"];
+    assert_eq!(driver["name"], "proofback");
+    assert_eq!(driver["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(
+        driver["informationUri"],
+        "https://amet13.github.io/proofback/"
+    );
+    let results = s["runs"][0]["results"].as_array().unwrap();
+    assert!(!results.is_empty());
+    for r in results {
+        let rule = r["ruleId"].as_str().unwrap();
+        let bare = rule.strip_prefix("proofback/").expect("tool prefix");
+        assert!(
+            !bare.is_empty() && bare.chars().all(|c| c.is_ascii_lowercase() || c == '-'),
+            "{rule}"
+        );
+        let fp = r["partialFingerprints"]["proofbackItem"].as_str().unwrap();
+        assert!(fp.starts_with("pb_"), "{fp}");
+        let phys = &r["locations"][0]["physicalLocation"];
+        assert_eq!(phys["artifactLocation"]["uriBaseId"], "%SRCROOT%");
+        let reg = &phys["region"];
+        let loc = serde_json::json!({
+            "file": phys["artifactLocation"]["uri"],
+            "line": reg["startLine"],
+            "column": reg["startColumn"],
+            "end_line": reg["endLine"],
+            "end_column": reg["endColumn"],
+        });
+        check_location(&loc, "exact", false);
+        let item = items.iter().find(|i| i["id"] == fp).unwrap();
+        assert_eq!(item["location"]["file"], loc["file"]);
+        assert_eq!(item["location"]["line"], loc["line"]);
+    }
+}
+
 const OVERFULL_HINT: &str = "Next: run \"overfull check\" before you send the new draft.";
 
 /// Import a round and return the id of an exact `replace` item.

@@ -242,7 +242,7 @@ pub fn sarif(items: &[&Item], version: &str) -> serde_json::Value {
                 "partialFingerprints": { "proofbackItem": it.id.to_string() },
                 "locations": [{
                     "physicalLocation": {
-                        "artifactLocation": { "uri": t.file },
+                        "artifactLocation": { "uri": t.file, "uriBaseId": "%SRCROOT%" },
                         "region": {
                             "startLine": t.line,
                             "startColumn": t.column,
