@@ -1,27 +1,37 @@
 version: 2
-# One grouped pull request per ecosystem per week, so updates land together and
-# CI runs once per batch instead of once per package.
+# One weekly pull request for every ecosystem (GitHub Actions, Cargo, npm), so CI runs
+# once per week's batch and it merges once. Checked by .github/tests/test_dependabot.py.
+multi-ecosystem-groups:
+  weekly:
+    schedule:
+      interval: "weekly"
+      day: "monday"
+
 updates:
-  - package-ecosystem: github-actions
-    directory: /
-    schedule: { interval: weekly }
-    groups:
-      actions: { patterns: ["*"] }
-  - package-ecosystem: cargo
-    directory: /
-    schedule: { interval: weekly }
-    groups:
-      cargo: { patterns: ["*"], update-types: [minor, patch] }
-  - package-ecosystem: npm
-    directory: /tools
-    schedule: { interval: weekly }
-    groups:
-      site-tools: { patterns: ["*"] }
-  - package-ecosystem: npm
-    directory: /integrations/vscode
-    schedule: { interval: weekly }
-    groups:
-      vscode: { patterns: ["*"] }
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    multi-ecosystem-group: "weekly"
+    patterns: ["*"]
+    # Wait before proposing a new version: a hijacked release is usually found and
+    # pulled within days. Security updates are not delayed.
+    cooldown:
+      default-days: 7
+  - package-ecosystem: "cargo"
+    directory: "/"
+    multi-ecosystem-group: "weekly"
+    patterns: ["*"]
+    cooldown:
+      default-days: 7
     ignore:
-      # The extension's minimum VS Code version; raise it deliberately.
+      # Minor and patch only, as before: Cargo majors are raised by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: "npm"
+    directories: ["/tools", "/integrations/vscode"]
+    multi-ecosystem-group: "weekly"
+    patterns: ["*"]
+    cooldown:
+      default-days: 7
+    ignore:
+      # The VS Code extension's minimum VS Code version; raise it deliberately.
       - dependency-name: "@types/vscode"

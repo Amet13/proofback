@@ -68,6 +68,24 @@ of release files with:
 python3 packaging/check-release-files.py <folder> <version>
 ```
 
+## Dependency updates
+
+Dependabot opens one pull request a week, on Monday, for every ecosystem together:
+GitHub Actions, Cargo, and npm in `tools/` and `integrations/vscode/`
+(`.github/dependabot.yml`, one multi-ecosystem group named `weekly`). CI runs once on
+the batch and it merges once. Nothing merges it automatically; review and merge it
+like any other pull request.
+
+- New versions wait 7 days before Dependabot proposes them (`cooldown`), since a
+  hijacked release is usually found and pulled within days. Security updates are
+  not delayed.
+- Cargo gets minor and patch updates only; raise a Cargo major by hand.
+- `@types/vscode` is never updated automatically: it sets the extension's minimum
+  VS Code version, which is raised on purpose.
+
+`.github/tests/test_dependabot.py` (run by the lint job) keeps every entry in the
+`weekly` group and keeps these rules.
+
 ## Optional: Homebrew tap
 
 A tap is an ordinary repository on the same GitHub account, so no new account is
