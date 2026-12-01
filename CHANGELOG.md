@@ -5,16 +5,15 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
-### Accuracy without SyncTeX
+### Website and app
 
-- Text-only mode finds the exact range for 98.7% of the corpus (was 43.3%), still
-  with 0% wrong anchors. A short unique match counts as long when the text around it
-  in the PDF agrees with the source; carets are placed by the longest unique text
-  next to them. The corpus test prints why each remaining item is not exact, and a
-  new gate keeps the text-only exact rate at 95.7% or more.
-- The browser app shows a notice when an import starts without a SyncTeX file, with
-  the text-only rates and how to get the file (also from Overleaf). `proofback
-  doctor` prints the same advice.
+- Shared design base with overfull: `tokens.shared.css` (status colours, focus ring,
+  monospace and document fonts), the same wordmark construction, and a footer line
+  that links the two tools.
+- Status text uses the shared `--ok`, `--warn`, `--error` and `--info` colours; red
+  is kept for strike-outs and deletions.
+- Commit Mono replaces JetBrains Mono. New favicon and social preview image with the
+  wordmark.
 
 ### Handoffs to overfull
 
@@ -26,6 +25,17 @@ the JSON schema is versioned separately (`schema_version` in round files).
   otherwise).
 - The agent kit tells agents to use `overfull cite`, `overfull check --json` and
   `overfull diff` when overfull is installed, and to skip them otherwise.
+
+### Accuracy without SyncTeX
+
+- Text-only mode finds the exact range for 98.7% of the corpus (was 43.3%), still
+  with 0% wrong anchors. A short unique match counts as long when the text around it
+  in the PDF agrees with the source; carets are placed by the longest unique text
+  next to them. The corpus test prints why each remaining item is not exact, and a
+  new gate keeps the text-only exact rate at 95.7% or more.
+- The browser app shows a notice when an import starts without a SyncTeX file, with
+  the text-only rates and how to get the file (also from Overleaf). `proofback
+  doctor` prints the same advice.
 
 ### Interop with overfull
 
