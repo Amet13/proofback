@@ -84,6 +84,36 @@ calls, and the browser app reads your files without uploading them.
 | Word document | Hidden anchors from `proofback docx export` | Exact for exported files; text only for other DOCX files |
 | Typst project | The Typst compiler's glyph to source spans | Exact range |
 
+## What happens to each PDF annotation
+
+`proofback import` turns every reviewer mark into an item, and never drops one
+without saying so: each skipped subtype gets a summary line with its count (and a
+`skipped` array in `--json`). `proofback doctor --pdf review.pdf` lists the subtypes a
+PDF contains.
+
+| Subtype | Result | Kind and location |
+|---|---|---|
+| `Highlight` | item | `highlight`, or `comment` / `question` with a note; exact range |
+| `StrikeOut` | item | `delete`, `replace`, `comment` or `question`; exact range |
+| `Underline` | item | like `Highlight` |
+| `Squiggly` | item | like `Highlight` |
+| `Caret` | item | `insert` with text, else `comment`; insertion point |
+| `Text` | item | sticky note: `comment` or `question`; the line beside it |
+| `FreeText` | item | `comment` or `question`; the line beside it |
+| `Ink` | item | handwritten mark: `comment`, body `(handwritten mark)` without a note; the lines it covers, at best `line`; strokes close together merge into one item |
+| `Square` | item | `general` (`figure` on a figure or table); the text inside it |
+| `Circle` | item | like `Square` |
+| `Line` | item | `general`; the text under it |
+| `Polygon` | item | `general`; the text inside it |
+| `Stamp` | item | `general`; the line beside it |
+| `FileAttachment` | item | `general`; the line beside it |
+| `Link` | skipped | links, not reviewer marks; counted in the import summary |
+| `Widget` | skipped | form fields; counted in the import summary |
+| `Sound` | item | voice note: `general`; the line beside it (the audio is not played or transcribed) |
+| `Watermark` | skipped | counted in the import summary |
+| Others (`Screen`, `PrinterMark`, `TrapNet`, `3D`, `RichMedia`) | skipped | counted in the import summary |
+| `Popup` | not counted | the window of another annotation's note, read with it |
+
 ## More inputs
 
 ```bash
@@ -104,11 +134,38 @@ Measured in CI on every pull request (details in [`docs/PLAN.md`](docs/PLAN.md#2
 | Input | Exact range | Wrong anchor |
 |---|---|---|
 | Annotated PDF with SyncTeX | 97.8% | 0.4% |
-| Annotated PDF, text only | 43.3% (95.3% correct line) | 0% |
+| Annotated PDF, text only | 98.7% (98.0% correct line) | 0% |
 | Word round trip | 100% | 0% |
 | Typst | 100% | 0% |
+| Real-world PDFs (0 items) | no data yet | no data yet |
+
+The synthetic corpus has 256 annotations on 3 pdfLaTeX projects and 1 Typst project.
+The real-world set collects PDFs annotated in real applications; see
+[`fixtures/real/`](fixtures/real/README.md) to donate one.
 
 A 322-page thesis with 500 notes imports in about 0.3 s.
+
+The test annotations sit on phrases that occur once in the project. In a real review,
+a marked phrase that repeats elsewhere in your sources falls back to the right line
+without SyncTeX; with SyncTeX it is usually still exact.
+
+### Without SyncTeX and on Overleaf
+
+SyncTeX lets proofback look in the right few lines first, so repeated phrases and
+short marks still get exact positions. To get the file:
+
+- **Local build**: `latexmk -pdf -synctex=1 main.tex` writes `main.synctex.gz` next to
+  `main.pdf`. proofback finds it there.
+- **Overleaf**: Overleaf always writes `output.synctex.gz`. Open **Logs and output
+  files** (next to Recompile), scroll to **Other logs and files**, and download it.
+  The source zip (File, Download as source) leaves generated files out, and Overleaf's
+  documentation does not say that Git clones include them. Then:
+  `proofback import review.pdf --synctex output.synctex.gz`.
+  *Checked against Overleaf's documentation on 2026-12-01; the download step has not
+  yet been tried in the Overleaf interface itself.*
+
+Without the file, `proofback import` runs in text-only mode and says so, and
+`proofback doctor` prints this advice.
 
 ## Repository layout
 

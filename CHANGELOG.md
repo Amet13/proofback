@@ -5,14 +5,42 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
-### Locator
+### Accuracy
 
-- `proofback locate` maps a position in the compiled PDF (page, rectangle, text) to
-  the file, line and columns of the source, with the same confidence rules as
-  `import`. One query from flags, or many as JSON Lines with `--stdin`. Stateless: no
-  `.proofback/` needed. Works without PDFium when each query has text.
-- The same `locate` in the WebAssembly build and the Node package (with TypeScript
-  types). Schema: `site/schema/locate-v1.json`.
+- Real-world set: `fixtures/real/` takes donated PDFs annotated in real applications,
+  each with a manifest and a ground-truth file. The accuracy test reports their
+  metrics per application and gates the wrong-anchor rate under 1%. It is empty for
+  now; `fixtures/real/README.md` explains how to donate.
+- `cargo xtask real-check <dir>` checks a donation: manifest, PDF, truth file, and no
+  author names left in the metadata or the annotations.
+
+### Website and app
+
+- Shared design base with overfull: `tokens.shared.css` (status colours, focus ring,
+  monospace and document fonts), the same wordmark construction, and a footer line
+  that links the two tools.
+- Status text uses the shared `--ok`, `--warn`, `--error` and `--info` colours; red
+  is kept for strike-outs and deletions.
+- Commit Mono replaces JetBrains Mono. New favicon and social preview image with the
+  wordmark.
+
+### Handwritten marks and skipped annotations
+
+- `Ink` annotations (handwritten strokes from a tablet) become `comment` items that
+  point at the source lines they cover, or the line beside a margin mark. They are
+  never `exact`; a mark over more than 6 lines, or in the margin with no text beside
+  it, is `page`. Strokes on one page by one author that are closer than 12 pt merge
+  into one item. Without a note the body is `(handwritten mark)`. No handwriting
+  recognition and no model.
+- `import` prints one line per skipped annotation subtype (links, form fields and
+  other non-feedback annotations) with its count and pages, and `import --json` has a
+  `skipped` array (`subtype`, `page`, `count`). Nothing is dropped silently.
+- `doctor --pdf <file>` lists the annotation subtypes in a review PDF and which ones
+  become items.
+- README and the plan list what happens to each annotation subtype.
+- Accuracy: a separate ink set in the corpus (3 forms of handwritten marks), wrong-anchor
+  rate 0% with and without SyncTeX.
+- New fuzz target for the PDF annotation reader, including `/InkList`.
 
 ### Handoffs to overfull
 
@@ -25,6 +53,17 @@ the JSON schema is versioned separately (`schema_version` in round files).
 - The agent kit tells agents to use `overfull cite`, `overfull check --json` and
   `overfull diff` when overfull is installed, and to skip them otherwise.
 
+### Accuracy without SyncTeX
+
+- Text-only mode finds the exact range for 98.7% of the corpus (was 43.3%), still
+  with 0% wrong anchors. A short unique match counts as long when the text around it
+  in the PDF agrees with the source; carets are placed by the longest unique text
+  next to them. The corpus test prints why each remaining item is not exact, and a
+  new gate keeps the text-only exact rate at 95.7% or more.
+- The browser app shows a notice when an import starts without a SyncTeX file, with
+  the text-only rates and how to get the file (also from Overleaf). `proofback
+  doctor` prints the same advice.
+
 ### Interop with overfull
 
 - `docs/interop.md` (Interop v1) defines the location object, the exit codes, the SARIF
@@ -35,6 +74,15 @@ the JSON schema is versioned separately (`schema_version` in round files).
 - JSON objects from `import`, `list`, `show`, `resolve`, `sync` and `stats` carry
   `tool`, `version` and `schema_version`.
 - SARIF locations carry `uriBaseId: %SRCROOT%`.
+
+### Locator
+
+- `proofback locate` maps a position in the compiled PDF (page, rectangle, text) to
+  the file, line and columns of the source, with the same confidence rules as
+  `import`. One query from flags, or many as JSON Lines with `--stdin`. Stateless: no
+  `.proofback/` needed. Works without PDFium when each query has text.
+- The same `locate` in the WebAssembly build and the Node package (with TypeScript
+  types). Schema: `site/schema/locate-v1.json`.
 
 ### Documentation
 

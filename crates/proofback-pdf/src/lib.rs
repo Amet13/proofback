@@ -13,8 +13,8 @@ pub mod annots;
 pub mod text;
 
 pub use annots::{
-    AnnotationSpec, Limits, PageBox, PdfAnnotation, read_annotations, strip_metadata,
-    write_annotations,
+    AnnotationSpec, IGNORED, Limits, MAX_INK_POINTS, PageBox, PdfAnnotation, Skipped,
+    read_annotations, read_annotations_report, strip_metadata, write_annotations,
 };
 pub use text::{MarkedText, PageText, TextChar, TextExtractor, load_pdfium, marked_text};
 
@@ -44,6 +44,9 @@ pub struct Extracted {
     pub annotations: Vec<PdfAnnotation>,
     /// Text of every page that carries at least one annotation.
     pub texts: Vec<PageText>,
+    /// Annotations that are not reviewer feedback, per page and subtype.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skipped: Vec<Skipped>,
 }
 
 /// For the locator: page boxes, and the text of `pages` when PDFium is given.
@@ -75,6 +78,7 @@ pub fn extract_pages(
         boxes,
         annotations: Vec::new(),
         texts,
+        skipped: Vec::new(),
     })
 }
 
@@ -84,7 +88,7 @@ pub fn extract(
     bytes: &[u8],
     limits: Limits,
 ) -> Result<Extracted, Error> {
-    let (boxes, annotations) = read_annotations(bytes, limits)?;
+    let (boxes, annotations, skipped) = read_annotations_report(bytes, limits)?;
     let mut pages: Vec<u32> = annotations.iter().map(|a| a.page).collect();
     pages.sort_unstable();
     pages.dedup();
@@ -99,5 +103,6 @@ pub fn extract(
         boxes,
         annotations,
         texts,
+        skipped,
     })
 }

@@ -8,6 +8,8 @@
 //! Ground truth is only taken from spans that occur exactly once in both the PDF
 //! text and the normalised source, so it is unambiguous.
 
+pub mod real;
+
 use std::collections::HashMap;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -82,6 +84,9 @@ pub enum Case {
     Squiggly,
     Insert,
     StickyNote,
+    /// A handwritten mark (`/Ink`); see [`generate_ink`]. Not part of [`Case::ALL`]:
+    /// the ink set is scored on its own.
+    Ink,
 }
 
 impl Case {
@@ -98,7 +103,7 @@ impl Case {
 
     /// Cases whose correct answer is an exact character range or insertion point.
     pub fn expects_exact(self) -> bool {
-        !matches!(self, Case::StickyNote)
+        !matches!(self, Case::StickyNote | Case::Ink)
     }
 }
 
@@ -274,6 +279,7 @@ pub fn generate(
                 spec.contents = Some("and its variants".into());
                 truth_range = range.end..range.end;
             }
+            Case::Ink => unreachable!("ink marks come from generate_ink"),
             Case::StickyNote => {
                 let last = chars[end - 1];
                 spec.subtype = "Text".into();
@@ -291,6 +297,255 @@ pub fn generate(
             case,
             file,
             range: truth_range,
+            lines: l0..l1 + 1,
+        });
+    }
+    let pdf = write_annotations(&fx.pdf, &specs).map_err(|e| e.to_string())?;
+    Ok((pdf, truths))
+}
+
+/// How a tablet application writes a handwritten mark. The applications named below
+/// are the ones each shape is modelled on; the shapes have not yet been checked
+/// against files those applications saved. The real-world set (`fixtures/real/`) is
+/// where that happens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InkForm {
+    /// One `/Ink` annotation per stroke, each with a tight `/Rect`: a loop around the
+    /// words and an underline, written separately. Modelled on Apple Markup (iPadOS,
+    /// macOS Preview), which ends an annotation when the pen lifts.
+    StrokePerAnnotation,
+    /// One `/Ink` annotation holding every stroke of the mark in `/InkList`, with a
+    /// `/Rect` padded by the pen width. Modelled on Adobe Acrobat's Draw tool and
+    /// Xodo, which group the strokes drawn in one go.
+    StrokesInOne,
+    /// One stroke in the right margin beside the line, as a reviewer marks a line
+    /// with a vertical bar (either application).
+    MarginBar,
+}
+
+impl InkForm {
+    pub const ALL: [InkForm; 3] = [
+        InkForm::StrokePerAnnotation,
+        InkForm::StrokesInOne,
+        InkForm::MarginBar,
+    ];
+}
+
+/// A closed loop of `n` points around a box.
+fn ink_loop([x0, y0, x1, y1]: [f32; 4], pad: f32, n: usize) -> Vec<[f32; 2]> {
+    let (cx, cy) = (f32::midpoint(x0, x1), f32::midpoint(y0, y1));
+    let (rx, ry) = ((x1 - x0) / 2.0 + pad, (y1 - y0) / 2.0 + pad);
+    (0..=n)
+        .map(|i| {
+            let t = std::f32::consts::TAU * i as f32 / n as f32;
+            [cx + rx * t.cos(), cy + ry * t.sin()]
+        })
+        .collect()
+}
+
+/// Widen `start..end` to the run of text on its line: neighbours on the same line
+/// closer than 12 pt (a word space, never a column gap).
+fn text_run(chars: &[proofback_pdf::TextChar], start: usize, end: usize) -> (usize, usize) {
+    let y = f32::midpoint(chars[start].bbox[1], chars[start].bbox[3]);
+    let same = |c: &proofback_pdf::TextChar| {
+        c.c.is_whitespace() || (f32::midpoint(c.bbox[1], c.bbox[3]) - y).abs() <= 3.0
+    };
+    let near = |a: &proofback_pdf::TextChar, b: &proofback_pdf::TextChar| {
+        a.c.is_whitespace() || b.c.is_whitespace() || (b.bbox[0] - a.bbox[2]).abs() < 12.0
+    };
+    let (mut s, mut e) = (start, end);
+    while s > 0 && chars[s - 1].c != '\n' && same(&chars[s - 1]) && near(&chars[s - 1], &chars[s]) {
+        s -= 1;
+    }
+    while e < chars.len()
+        && chars[e].c != '\n'
+        && chars[e].c != '\r'
+        && same(&chars[e])
+        && near(&chars[e - 1], &chars[e])
+    {
+        e += 1;
+    }
+    while s < e && chars[s].c.is_whitespace() {
+        s += 1;
+    }
+    while e > s && chars[e - 1].c.is_whitespace() {
+        e -= 1;
+    }
+    (s, e)
+}
+
+/// Whether the letters of `span` sit on one text line.
+fn one_line(span: &[proofback_pdf::TextChar]) -> bool {
+    let ys: Vec<f32> = span
+        .iter()
+        .filter(|c| c.c.is_alphanumeric())
+        .map(|c| f32::midpoint(c.bbox[1], c.bbox[3]))
+        .collect();
+    ys.iter().all(|y| (y - ys[0]).abs() <= 3.0)
+}
+
+fn stroke_rect(strokes: &[Vec<[f32; 2]>], pad: f32) -> [f32; 4] {
+    let mut r = [
+        f32::INFINITY,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::NEG_INFINITY,
+    ];
+    for [x, y] in strokes.iter().flatten() {
+        r = [r[0].min(*x), r[1].min(*y), r[2].max(*x), r[3].max(*y)];
+    }
+    [r[0] - pad, r[1] - pad, r[2] + pad, r[3] + pad]
+}
+
+/// Generate up to `count` handwritten marks (cycling through [`InkForm::ALL`]) on
+/// one-line spans whose source location is known. Truth is the span's line; ink is
+/// never expected to be exact.
+pub fn generate_ink(
+    fx: &Fixture,
+    pdfium: &pdfium_render::prelude::Pdfium,
+    count: usize,
+    seed: u64,
+) -> Result<(Vec<u8>, Vec<Truth>), String> {
+    let ex = TextExtractor::open(pdfium, &fx.pdf).map_err(|e| e.to_string())?;
+    let pages: Vec<PageText> = (1..=ex.page_count())
+        .map(|p| ex.page(p).map_err(|e| e.to_string()))
+        .collect::<Result<_, _>>()?;
+    let mut rng = Rng::new(seed);
+    let mut specs = Vec::new();
+    let mut truths = Vec::new();
+    let mut used: Vec<(u32, [f32; 4])> = Vec::new();
+    let mut attempts = 0;
+    while truths.len() < count && attempts < count * 400 {
+        attempts += 1;
+        let form = InkForm::ALL[truths.len() % InkForm::ALL.len()];
+        let pi = rng.below(pages.len());
+        let chars = &pages[pi].chars;
+        let page_no = pi as u32 + 1;
+        if chars.len() < 50 {
+            continue;
+        }
+        let start = rng.below(chars.len() - 1);
+        if !chars[start].c.is_alphabetic() || (start > 0 && chars[start - 1].c.is_alphanumeric()) {
+            continue;
+        }
+        // 2-4 words on one text line.
+        let words = 2 + rng.below(3);
+        let (mut end, mut seen) = (start, 0);
+        while end < chars.len() && chars[end].c != '\n' && chars[end].c != '\r' {
+            if chars[end].c == ' ' {
+                seen += 1;
+                if seen == words {
+                    break;
+                }
+            } else if !chars[end].c.is_alphanumeric() {
+                break;
+            }
+            end += 1;
+        }
+        // A margin bar refers to the whole text line beside it (the run of text on
+        // that line nearest to the bar, never the other column).
+        let (start, end) = if form == InkForm::MarginBar {
+            text_run(chars, start, end)
+        } else {
+            (start, end)
+        };
+        let span = &chars[start..end];
+        let text: String = span.iter().map(|c| c.c).collect();
+        if span.iter().filter(|c| c.c.is_alphabetic()).count() < 8
+            || text.contains(['\u{2}', '-', '\u{FFFE}'])
+            || !one_line(span)
+        {
+            continue;
+        }
+        let folded: String = trim(&fold_str(text.chars()).chars.iter().collect::<String>());
+        let mut found = Vec::new();
+        for (f, src) in fx.sources.files() {
+            for r in src.find_folded(&folded) {
+                found.push((f.to_owned(), r));
+            }
+        }
+        if found.len() != 1 {
+            continue;
+        }
+        let (file, fr) = found.remove(0);
+        let src = fx.sources.get(&file).expect("file exists");
+        let Some(range) = src.source_range_for_folded(fr) else {
+            continue;
+        };
+        let (l0, _) = src.line_col(range.start);
+        let (l1, _) = src.line_col(range.end);
+        let bbox = span.iter().filter(|c| !c.c.is_whitespace()).fold(
+            [
+                f32::INFINITY,
+                f32::INFINITY,
+                f32::NEG_INFINITY,
+                f32::NEG_INFINITY,
+            ],
+            |r, c| {
+                [
+                    r[0].min(c.bbox[0]),
+                    r[1].min(c.bbox[1]),
+                    r[2].max(c.bbox[2]),
+                    r[3].max(c.bbox[3]),
+                ]
+            },
+        );
+        let mark_box = match form {
+            InkForm::MarginBar => [bbox[2] + 6.0, bbox[1], bbox[2] + 9.0, bbox[3]],
+            _ => [bbox[0] - 4.0, bbox[1] - 5.0, bbox[2] + 4.0, bbox[3] + 4.0],
+        };
+        if used.iter().any(|(p, r)| {
+            *p == page_no
+                && r[0] < mark_box[2] + 30.0
+                && mark_box[0] < r[2] + 30.0
+                && r[1] < mark_box[3] + 30.0
+                && mark_box[1] < r[3] + 30.0
+        }) {
+            continue;
+        }
+        used.push((page_no, mark_box));
+        let nm = format!("ink{}", truths.len());
+        let author = Some(["Prof. Hale", "Dr. Okafor"][truths.len() % 2].to_owned());
+        let lp = ink_loop(bbox, 3.0, 24);
+        let underline = vec![[bbox[0], bbox[1] - 3.0], [bbox[2], bbox[1] - 3.5]];
+        match form {
+            InkForm::StrokePerAnnotation => {
+                for (k, stroke) in [lp, underline].into_iter().enumerate() {
+                    let strokes = vec![stroke];
+                    let mut s = AnnotationSpec::new(page_no, "Ink", stroke_rect(&strokes, 1.0));
+                    s.nm = Some(if k == 0 {
+                        nm.clone()
+                    } else {
+                        format!("{nm}-{k}")
+                    });
+                    s.author.clone_from(&author);
+                    s.ink = strokes;
+                    specs.push(s);
+                }
+            }
+            InkForm::StrokesInOne => {
+                let strokes = vec![lp, underline];
+                let mut s = AnnotationSpec::new(page_no, "Ink", stroke_rect(&strokes, 5.0));
+                s.nm = Some(nm.clone());
+                s.author = author;
+                s.ink = strokes;
+                specs.push(s);
+            }
+            InkForm::MarginBar => {
+                let x = f32::midpoint(mark_box[0], mark_box[2]);
+                let strokes = vec![vec![[x, mark_box[1]], [x + 0.5, mark_box[3]]]];
+                let mut s = AnnotationSpec::new(page_no, "Ink", stroke_rect(&strokes, 1.0));
+                s.nm = Some(nm.clone());
+                s.author = author;
+                s.ink = strokes;
+                specs.push(s);
+            }
+        }
+        truths.push(Truth {
+            nm,
+            case: Case::Ink,
+            file,
+            range,
             lines: l0..l1 + 1,
         });
     }
@@ -360,6 +615,80 @@ pub struct Metrics {
     pub page_only: usize,
     pub missing: usize,
     pub by_case: HashMap<String, CaseMetrics>,
+    /// Why items that should be exact are not, by [`Miss`] label.
+    #[serde(default)]
+    pub misses: std::collections::BTreeMap<String, usize>,
+}
+
+/// Why an item whose case expects an exact range did not get one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Miss {
+    /// The proposed match is in another file than the truth.
+    DifferentFile,
+    /// The marked text occurs more than once in the project.
+    RepeatedText,
+    /// The marked source range contains mathematics.
+    Mathematics,
+    /// The marked source range contains a macro (`\emph`, `\cite`, `\ref`, …).
+    Macro,
+    /// Hyphenation, a ligature or other characters differ between PDF and source.
+    HyphenationOrLigature,
+    /// Unique, but shorter than the length that counts as "long" (plan §5.3), so
+    /// capped at `line`. A split of "other".
+    ShortUnique,
+    /// None of the above.
+    Other,
+}
+
+impl Miss {
+    pub fn label(self) -> &'static str {
+        match self {
+            Miss::DifferentFile => "match in a different file",
+            Miss::RepeatedText => "repeated text in the project",
+            Miss::Mathematics => "mathematics",
+            Miss::Macro => "text produced by a macro",
+            Miss::HyphenationOrLigature => "hyphenation or ligature difference",
+            Miss::ShortUnique => "unique but short (other)",
+            Miss::Other => "other",
+        }
+    }
+}
+
+/// Classify a miss: the first cause that applies, in the order of [`Miss`].
+pub fn classify_miss(fx: &Fixture, t: &Truth, item: Option<&Item>, marked: &str) -> Miss {
+    if let Some(tg) = item.and_then(|i| i.target.as_ref())
+        && tg.file != t.file
+    {
+        return Miss::DifferentFile;
+    }
+    let src = fx.sources.get(&t.file).expect("truth file exists");
+    let folded: String = fold_str(marked.chars()).chars.iter().collect();
+    let folded = folded.trim();
+    let occurrences: usize = if folded.is_empty() {
+        0
+    } else {
+        fx.sources
+            .files()
+            .map(|(_, s)| s.find_folded(folded).len())
+            .sum()
+    };
+    if occurrences > 1 {
+        return Miss::RepeatedText;
+    }
+    let raw = src.text.get(t.range.clone()).unwrap_or_default();
+    if raw.contains('$') || raw.contains("\\(") || raw.contains("\\[") {
+        return Miss::Mathematics;
+    }
+    if raw.contains('\\') || raw.contains('~') {
+        return Miss::Macro;
+    }
+    if occurrences == 0 {
+        return Miss::HyphenationOrLigature;
+    }
+    if folded.chars().count() < proofback_anchor::LONG_MATCH_CHARS {
+        return Miss::ShortUnique;
+    }
+    Miss::Other
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -396,6 +725,9 @@ impl Metrics {
         self.wrong += o.wrong;
         self.page_only += o.page_only;
         self.missing += o.missing;
+        for (k, v) in &o.misses {
+            *self.misses.entry(k.clone()).or_default() += v;
+        }
         for (k, v) in &o.by_case {
             let e = self.by_case.entry(k.clone()).or_default();
             e.total += v.total;
@@ -450,6 +782,9 @@ pub fn evaluate(
         let Some(item) = by_nm.get(t.nm.as_str()) else {
             m.missing += 1;
             cm.page += 1;
+            if t.case.expects_exact() {
+                *m.misses.entry(Miss::Other.label().to_owned()).or_default() += 1;
+            }
             continue;
         };
         let src = fx.sources.get(&t.file).expect("truth file exists");
@@ -464,6 +799,20 @@ pub fn evaluate(
                         && src.text[r].trim() == src.text[t.range.clone()].trim())
             }
         });
+        if t.case.expects_exact() && !(item.anchor.confidence == Confidence::Exact && exact_ok) {
+            let marked = match &item.origin {
+                Origin::Pdf { marked_text, .. } => marked_text.as_str(),
+                _ => "",
+            };
+            let why = classify_miss(fx, t, Some(item), marked);
+            if std::env::var_os("PROOFBACK_CORPUS_DEBUG").is_some() {
+                eprintln!(
+                    "MISS {:?} {:?} {:?} {:?} {}",
+                    why, t.case, item.anchor.confidence, marked, item.anchor.reason
+                );
+            }
+            *m.misses.entry(why.label().to_owned()).or_default() += 1;
+        }
         match item.anchor.confidence {
             Confidence::Exact if exact_ok => {
                 m.exact_correct += 1;

@@ -13,6 +13,7 @@
 
 pub mod align;
 mod classify;
+pub mod ink;
 mod locate;
 pub mod sources;
 
@@ -36,6 +37,10 @@ pub use sources::{SourceFile, Sources};
 const CONTEXT: usize = 40;
 /// Characters of source context stored in quote selectors.
 const QUOTE_CONTEXT: usize = 32;
+
+/// Without SyncTeX, a match counts as "long" (plan §5.3) from this many folded
+/// characters; a shorter unique match is capped at `line`.
+pub const LONG_MATCH_CHARS: usize = 20;
 
 /// Everything needed to anchor one review.
 #[derive(Debug)]
@@ -85,17 +90,32 @@ pub fn import(input: &Input<'_>) -> Vec<Item> {
     let mut items: Vec<Item> = Vec::new();
     let mut index_of: HashMap<usize, usize> = HashMap::new();
     let mut taken: std::collections::HashSet<ItemId> = std::collections::HashSet::new();
+    // Ink strokes written as separate annotations form one mark.
+    let groups = ink::merge_groups(input.annotations);
     // Parents first, so replies can attach.
     for (ai, a) in input.annotations.iter().enumerate() {
         if a.in_reply_to.is_some() {
+            continue;
+        }
+        if groups[ai] != ai {
+            // Part of an ink mark that starts at an earlier annotation.
+            if let Some(&item) = index_of.get(&groups[ai]) {
+                index_of.insert(ai, item);
+            }
             continue;
         }
         let Some(page_box) = boxes.get(&a.page) else {
             continue;
         };
         let text = input.texts.get(&a.page);
+        let ink_mark = (a.subtype == "Ink").then(|| ink::merged(input.annotations, &groups, ai));
+        let a = ink_mark.as_ref().unwrap_or(a);
         let class = classify(a);
-        let anchored = anchor_one(input, a, page_box, text, class.kind);
+        let anchored = if ink_mark.is_some() {
+            ink::anchor_ink(input, a, page_box, text)
+        } else {
+            anchor_one(input, a, page_box, text, class.kind)
+        };
         let identity = a.nm.clone().map_or_else(
             || format!("{}:{}:{}", a.page, a.subtype, a.index),
             |nm| format!("nm:{nm}"),
@@ -116,7 +136,11 @@ pub fn import(input: &Input<'_>) -> Vec<Item> {
             kind,
             author: author_name(&a.author),
             created: a.created.clone(),
-            body: a.contents.trim().to_owned(),
+            body: if ink_mark.is_some() && a.contents.trim().is_empty() {
+                ink::INK_BODY.to_owned()
+            } else {
+                a.contents.trim().to_owned()
+            },
             suggestion: class.suggestion,
             target: anchored.target,
             anchor: Anchor {
@@ -426,6 +450,14 @@ fn anchor_caret(
         .collect();
     let pts = vec![b.to_top_left(cx, cy)];
     let cands = candidates(input, a.page, &pts);
+    if cands.is_empty() {
+        return caret_text_only(
+            input,
+            &fb_trim,
+            &fa_trim,
+            format!("{}‸{}", before.trim(), after.trim()),
+        );
+    }
     let windows = windows_for(input, &cands);
     let mut hits: Vec<(String, usize, usize)> = Vec::new();
     let max_cost = max_cost_for(query.len());
@@ -458,6 +490,76 @@ fn anchor_caret(
         target: Some(make_target(&file, src, byte..byte)),
         confidence: Confidence::Exact,
         reason: "insertion point: unique match of the text around the caret".into(),
+        marked,
+    })
+}
+
+/// Without SyncTeX: the insertion point after the longest unique text before the
+/// caret, or before the longest unique text after it. Each side must be at least
+/// [`LONG_MATCH_CHARS`] long and occur exactly once in the project; when both sides
+/// are found they must agree.
+fn caret_text_only(
+    input: &Input<'_>,
+    before: &[char],
+    after: &[char],
+    marked: String,
+) -> Option<Anchored> {
+    // The longest unique piece at the inner end of `side` (next to the caret).
+    let unique_piece = |side: &[char], at_end: bool| -> Option<(String, Range<usize>)> {
+        for len in (LONG_MATCH_CHARS..=side.len()).rev() {
+            let piece: String = if at_end {
+                side[side.len() - len..].iter().collect()
+            } else {
+                side[..len].iter().collect()
+            };
+            if piece.starts_with(' ') || piece.ends_with(' ') {
+                continue;
+            }
+            let mut hits = input.sources.files().flat_map(|(f, s)| {
+                s.find_folded(&piece)
+                    .into_iter()
+                    .map(move |r| (f.to_owned(), r))
+            });
+            match (hits.next(), hits.next()) {
+                (Some(h), None) => return Some(h),
+                // Shorter pieces of a repeated piece are repeated too.
+                (Some(_), Some(_)) => return None,
+                _ => {}
+            }
+        }
+        None
+    };
+    let left = unique_piece(before, true).map(|(f, r)| (f, r.end));
+    let right = unique_piece(after, false).map(|(f, r)| (f, r.start));
+    let (file, ins, how) = match (left, right) {
+        (Some(l), Some(r)) => {
+            let src = input.sources.get(&l.0)?;
+            // Agree when only spaces separate the two points in the folded source.
+            let gap_ok =
+                l.0 == r.0 && l.1 <= r.1 && src.folded.chars[l.1..r.1].iter().all(|c| *c == ' ');
+            if !gap_ok {
+                return None;
+            }
+            (l.0, l.1, "the text on both sides of the caret")
+        }
+        (Some(l), None) => (l.0, l.1, "the text before the caret"),
+        (None, Some(r)) => {
+            let src = input.sources.get(&r.0)?;
+            // Insert before the space that precedes the text after the caret.
+            let mut i = r.1;
+            while i > 0 && src.folded.chars[i - 1] == ' ' {
+                i -= 1;
+            }
+            (r.0, i, "the text after the caret")
+        }
+        (None, None) => return None,
+    };
+    let src = input.sources.get(&file)?;
+    let byte = src.source_range_for_folded(ins - 1..ins)?.end;
+    Some(Anchored {
+        target: Some(make_target(&file, src, byte..byte)),
+        confidence: Confidence::Exact,
+        reason: format!("insertion point: unique and long match of {how} (without SyncTeX)"),
         marked,
     })
 }
@@ -586,28 +688,7 @@ fn choose(
         .into_iter()
         .map(|(f, r, _)| {
             let src = input.sources.get(&f).expect("hit files exist");
-            let before = &src.folded.chars[..r.start];
-            let after = &src.folded.chars[r.end..];
-            let mut s = 0;
-            for (p, t) in pre
-                .iter()
-                .rev()
-                .zip(before.iter().rev().skip_while(|c| **c == ' '))
-            {
-                if p == t {
-                    s += 1;
-                } else {
-                    break;
-                }
-            }
-            for (p, t) in suf.iter().zip(after.iter().skip_while(|c| **c == ' ')) {
-                if p == t {
-                    s += 1;
-                } else {
-                    break;
-                }
-            }
-            (s, f, r)
+            (context_agreement(src, &r, pre, suf), f, r)
         })
         .collect();
     scored.sort_by_key(|s| std::cmp::Reverse(s.0));
@@ -654,6 +735,32 @@ fn choose(
     ))
 }
 
+/// How many characters of the PDF context (`pre` before the marked text, `suf` after
+/// it, both folded) agree with the source next to the folded hit `r`.
+fn context_agreement(src: &SourceFile, r: &Range<usize>, pre: &[char], suf: &[char]) -> usize {
+    let before = &src.folded.chars[..r.start];
+    let after = &src.folded.chars[r.end..];
+    let left = pre
+        .iter()
+        .rev()
+        .zip(before.iter().rev().skip_while(|c| **c == ' '))
+        .take_while(|(p, t)| p == t)
+        .count();
+    let right = suf
+        .iter()
+        .zip(after.iter().skip_while(|c| **c == ' '))
+        .take_while(|(p, t)| p == t)
+        .count();
+    left + right
+}
+
+/// Whether a unique match without SyncTeX is "long" (plan §5.3): the marked text
+/// plus the PDF context that agrees with the source right next to it reach
+/// [`LONG_MATCH_CHARS`].
+pub fn is_long_match(marked_chars: usize, agreeing_context: usize) -> bool {
+    marked_chars + agreeing_context >= LONG_MATCH_CHARS
+}
+
 fn align_text_only(input: &Input<'_>, m: &MarkedText) -> Option<Found> {
     let query: String = trim_spaces(&fold_str(m.text.chars()).chars)
         .into_iter()
@@ -671,11 +778,23 @@ fn align_text_only(input: &Input<'_>, m: &MarkedText) -> Option<Found> {
     }
     let n = hits.len();
     let qlen = query.chars().count();
+    let agree = match hits.as_slice() {
+        [(f, r, _)] => input
+            .sources
+            .get(f)
+            .map_or(0, |src| context_agreement(src, r, &pre, &suf)),
+        _ => 0,
+    };
     let mut found = choose(input, hits, 0, None, &pre, &suf, None, qlen)?;
-    // Without SyncTeX, short unique matches are only trusted to the line.
-    if found.2 == Confidence::Exact && n == 1 && qlen < 20 {
+    // Without SyncTeX, short unique matches are only trusted to the line, unless the
+    // text around them in the PDF agrees with the source and makes them long.
+    if found.2 == Confidence::Exact && n == 1 && !is_long_match(qlen, agree) {
         found.2 = Confidence::Line;
         found.3 = "unique match, but short and found without SyncTeX".into();
+    } else if found.2 == Confidence::Exact && n == 1 && qlen < LONG_MATCH_CHARS {
+        found.3 = format!(
+            "unique match; {agree} characters of the surrounding text agree (without SyncTeX)"
+        );
     } else if found.2 == Confidence::Exact {
         found.3 = format!("{} (without SyncTeX)", found.3);
     }
@@ -804,4 +923,126 @@ fn ceil_char(s: &str, mut i: usize) -> usize {
 /// Build a [`Suggestion`] if any (re-exported for other crates).
 pub fn suggestion_for(kind: Kind, contents: &str) -> Option<Suggestion> {
     classify::suggestion(kind, contents)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn input<'a>(sources: &'a Sources, texts: &'a HashMap<u32, PageText>) -> Input<'a> {
+        Input {
+            round: "t",
+            annotations: &[],
+            boxes: &[],
+            texts,
+            synctex: None,
+            project_root: Path::new("."),
+            sources,
+            anonymize: false,
+        }
+    }
+
+    fn marked(prefix: &str, text: &str, suffix: &str) -> MarkedText {
+        MarkedText {
+            text: text.into(),
+            prefix: prefix.into(),
+            suffix: suffix.into(),
+            start: 0,
+            end: 0,
+        }
+    }
+
+    #[test]
+    fn long_match_boundary() {
+        assert!(!is_long_match(LONG_MATCH_CHARS - 1, 0));
+        assert!(is_long_match(LONG_MATCH_CHARS, 0));
+        assert!(!is_long_match(5, LONG_MATCH_CHARS - 6));
+        assert!(is_long_match(5, LONG_MATCH_CHARS - 5));
+    }
+
+    #[test]
+    fn text_only_needs_a_unique_long_match_for_exact() {
+        // 19 and 20 folded characters, each unique in the project.
+        let short = "quartz falcon ember"; // 19
+        let long = "quartz falcon embers"; // 20
+        assert_eq!(short.chars().count(), LONG_MATCH_CHARS - 1);
+        assert_eq!(long.chars().count(), LONG_MATCH_CHARS);
+        let src = format!("Intro line.\nThe {long} glow tonight.\nOther text here.\n");
+        let sources = Sources::new(vec![("a.tex".into(), src)]);
+        let texts = HashMap::new();
+        let inp = input(&sources, &texts);
+
+        // Short, no agreeing context: line.
+        let f = align_text_only(&inp, &marked("zzz ", short, "")).unwrap();
+        assert_eq!(f.2, Confidence::Line, "{}", f.3);
+        // Long on its own: exact.
+        let f = align_text_only(&inp, &marked("", long, "")).unwrap();
+        assert_eq!(f.2, Confidence::Exact, "{}", f.3);
+        // Short, but the context in the PDF agrees with the source: long enough.
+        let f = align_text_only(&inp, &marked("The quartz ", "falcon embers", " glow")).unwrap();
+        assert_eq!(f.2, Confidence::Exact, "{}", f.3);
+        // Short with one character of context too few: line.
+        let ctx = LONG_MATCH_CHARS - "falcon embers".chars().count() - 1;
+        let pre: String = "The quartz "
+            .chars()
+            .rev()
+            .take(ctx)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
+        let f = align_text_only(&inp, &marked(&pre, "falcon embers", "")).unwrap();
+        assert_eq!(f.2, Confidence::Line, "{} ({pre:?})", f.3);
+    }
+
+    #[test]
+    fn repeated_text_is_never_exact_without_context() {
+        let src = "alpha beta gamma delta epsilon zeta\nalpha beta gamma delta epsilon zeta\n";
+        let sources = Sources::new(vec![("a.tex".into(), src.into())]);
+        let texts = HashMap::new();
+        let f = align_text_only(
+            &input(&sources, &texts),
+            &marked("", "beta gamma delta epsilon", ""),
+        )
+        .unwrap();
+        assert_eq!(f.2, Confidence::Line, "{}", f.3);
+    }
+
+    #[test]
+    fn caret_without_synctex_uses_long_unique_text() {
+        let src =
+            "First we measured the drift of every station carefully and then\nwe removed it.\n";
+        let sources = Sources::new(vec![("a.tex".into(), src.into())]);
+        let texts = HashMap::new();
+        let inp = input(&sources, &texts);
+        let chars = |s: &str| fold_str(s.chars()).chars;
+        // Both sides unique and long: the point between "station" and "carefully".
+        let r = caret_text_only(
+            &inp,
+            &chars("measured the drift of every station"),
+            &chars("carefully and then we"),
+            String::new(),
+        )
+        .unwrap();
+        let t = r.target.unwrap();
+        assert_eq!(
+            &src[..t.range.start],
+            "First we measured the drift of every station"
+        );
+        assert_eq!(r.confidence, Confidence::Exact);
+        // Only short text on both sides: nothing.
+        assert!(
+            caret_text_only(&inp, &chars("station"), &chars("carefully"), String::new()).is_none()
+        );
+        // Sides that do not meet: nothing.
+        assert!(
+            caret_text_only(
+                &inp,
+                &chars("measured the drift of every"),
+                &chars("carefully and then we"),
+                String::new()
+            )
+            .is_none()
+        );
+    }
 }

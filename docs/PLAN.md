@@ -197,6 +197,40 @@ Two libraries, each used for what it does best (changed from v1.0, see §21):
 - pdfium through `pdfium-render` returns per-character boxes, so the text under a
   highlight is known even when the annotating app did not store it.
 
+What `import` does with each annotation subtype (tested in
+`crates/proofback-cli/tests/e2e.rs`, which also checks that this table and the one in
+`README.md` agree):
+
+| Subtype | Result | Kind and location |
+|---|---|---|
+| `Highlight` | item | `highlight`, or `comment` / `question` with a note; exact range |
+| `StrikeOut` | item | `delete`, `replace`, `comment` or `question`; exact range |
+| `Underline` | item | like `Highlight` |
+| `Squiggly` | item | like `Highlight` |
+| `Caret` | item | `insert` with text, else `comment`; insertion point |
+| `Text` | item | sticky note: `comment` or `question`; the line beside it |
+| `FreeText` | item | `comment` or `question`; the line beside it |
+| `Ink` | item | handwritten mark: `comment`, body `(handwritten mark)` without a note; the lines it covers, at best `line`; strokes close together merge into one item |
+| `Square` | item | `general` (`figure` on a figure or table); the text inside it |
+| `Circle` | item | like `Square` |
+| `Line` | item | `general`; the text under it |
+| `Polygon` | item | `general`; the text inside it |
+| `Stamp` | item | `general`; the line beside it |
+| `FileAttachment` | item | `general`; the line beside it |
+| `Link` | skipped | links, not reviewer marks; counted in the import summary |
+| `Widget` | skipped | form fields; counted in the import summary |
+| `Sound` | item | voice note: `general`; the line beside it (the audio is not played or transcribed) |
+| `Watermark` | skipped | counted in the import summary |
+| Others (`Screen`, `PrinterMark`, `TrapNet`, `3D`, `RichMedia`) | skipped | counted in the import summary |
+| `Popup` | not counted | the window of another annotation's note, read with it |
+
+Handwritten marks (`Ink`, #23): strokes on one page by one author whose boxes are
+closer than `INK_MERGE_GAP` (12 pt) form one item. The item points at the source lines
+under its box, or beside it for a margin mark, through SyncTeX when present. It is
+never `exact`; it is `page` when the box covers more than `INK_MAX_LINES` (6) text
+lines, or sits in the margin with no text beside it. No handwriting recognition and
+no model.
+
 pdfium is Apache-2.0/BSD. Native builds bundle a pinned prebuilt pdfium (checksum
 verified; see §10). The browser loads pdfium's WebAssembly build on demand. Without
 pdfium, import falls back to the text stored in the annotations.
@@ -293,6 +327,14 @@ whole project (text-only mode).
 Without SyncTeX, proofback searches the whole project for the marked text and context,
 using page order as a prior. Confidence is capped at `line` unless the match is
 unique and long. Accuracy is reported separately for this mode.
+
+"Long" is `LONG_MATCH_CHARS` (20) folded characters, counting the marked text plus the
+PDF context on either side that agrees with the source right next to the unique hit
+(`is_long_match` in `proofback-anchor`, boundary tested). A caret without SyncTeX is
+placed after the longest unique text before it, or before the longest unique text
+after it, each at least `LONG_MATCH_CHARS` long; when both are found they must meet.
+The corpus test prints why each text-only item is not exact (repeated text, macro,
+mathematics, hyphenation or ligature, other file, short, other).
 
 ### 5.4 Anchors that survive edits
 
@@ -440,7 +482,8 @@ Principle: **the core is deterministic and offline; AI is a client, not a depend
   default. Shows exactly what will be sent before the first call per project. Never
   applies anything automatically.
 - **AI-assisted parsing** only for messy inputs: free-text notes (v0.5) and photos of
-  handwritten marks (experimental, after v0.8). Results start at `page` confidence
+  paper pages with handwritten marks (experimental, after v0.8). Handwritten marks
+  inside a PDF (`Ink`) need no model: they are anchored by position (§4.3). Results start at `page` confidence
   until the author confirms them.
 
 ---
@@ -524,8 +567,14 @@ How:
   annotation type on known source ranges and writes it the way Acrobat, Preview,
   Okular, Zotero and PDF Expert do (each has quirks: quad order, missing `/Contents`,
   flattened replies).
-- **Real-world set.** Donated, anonymised review PDFs, opt-in, under CC BY 4.0. None
-  yet; v1.0 needs at least 100 items from at least 4 PDF applications (§16).
+- **Real-world set** in `fixtures/real/`: PDFs annotated in real applications on the
+  built fixture PDFs, opt-in, anonymised, under CC BY 4.0, each with a manifest
+  (application, version, OS, project, commit) and a ground-truth file. Rules and
+  format in `fixtures/real/README.md`; `cargo xtask real-check <dir>` checks a
+  donation. The test reports its metrics separately, per application, and gates the
+  wrong-anchor rate under 1%; the exact-range gate (90% with SyncTeX) applies from 100
+  items. Currently empty: 0 items; v1.0 needs at least 100 items from at least 4 PDF
+  applications (§16).
 - **Metrics**, per annotation type, layout and mode:
   - exact-range precision and recall,
   - correct-line rate,
@@ -543,8 +592,11 @@ How:
 - Lives at `/app` on the website. Loads the core in a Web Worker and pdfium on demand.
 - Inputs: annotated PDF, `.synctex.gz`, and sources as a folder
   (`<input webkitdirectory>`, which every current browser supports) or a zip such as
-  Overleaf's download. The Overleaf location of the SyncTeX file is documented once verified
-  against the current Overleaf UI.
+  Overleaf's download. Overleaf's documentation (checked 2026-12-01) says generated
+  files, among them `output.synctex.gz`, are downloaded from Logs and output files,
+  Other logs and files; the source zip leaves them out. Not yet tried in the Overleaf
+  interface. An import without SyncTeX shows a notice with the text-only rates and
+  these instructions.
 - Layout: reviewer's PDF with numbered marks, item list, source with the anchored
   range highlighted. Keyboard first: `j`/`k` move, `d` done, `w` won't fix, `r` reply.
 - Exports: round JSON, patch, Markdown, answered PDF, letter.
@@ -574,7 +626,18 @@ Mapping Word edits back is solved at export time:
   reviewer marks and the main action, red only for strike-outs, blue for anything
   proofback links. The demo page is set in Libertinus Serif to look like a typeset
   paper. Common AI-generated design defaults are avoided on purpose.
-- Fonts self-hosted and subset (about 120 KB total). No third-party requests.
+- Shared design base with overfull (`site/tokens.shared.css`, "shared tokens v1",
+  byte-identical in both repositories and loaded before `styles.css`): status colours
+  `--ok`, `--warn`, `--error`, `--info`, the focus ring `--focus`, the monospace font
+  (Commit Mono) and the document font (Libertinus Serif). proofback keeps the marks of a
+  human reviewer (highlighter yellow, strike-out red, viewer grey); overfull keeps the
+  marks of a machine check (black slug, rules). Both use one wordmark construction
+  (lowercase name, a 0.45em square after a 0.15em gap, on the baseline; yellow here)
+  and a footer line: "Before you submit: overfull. After they read it: proofback."
+  Editor surfaces, dark in both themes, use the dark values of the shared colours.
+  `tools/tokens-check.mjs` pins the file's SHA-256 to its version and checks contrast.
+- Fonts self-hosted and subset (about 140 KB total, under 150 KB, checked in CI). No
+  third-party requests.
 - Content Security Policy via `<meta>`; the one inline script is allowed by hash.
 - Accessibility: WCAG 2.2 AA contrast in both themes, keyboard-operable demo,
   `aria-pressed` state, live region for the demo output, reduced-motion respected.
@@ -656,7 +719,7 @@ current tooling before being marked final. Each finding and its resolution:
 | 5 | Correctness | Offsets were undefined for non-ASCII text and editors | UTF-8 byte ranges, code-point columns, UTF-16 at protocol edges (§4.6) |
 | 6 | Correctness | Non-UTF-8 sources and CRLF files could be corrupted by `apply` | Encoding detection, refusal without `--encoding`, line endings preserved (§4.6) |
 | 7 | Correctness | Exit codes claimed to match another project without checking | Own exit codes defined (§7) |
-| 8 | Correctness | Overleaf SyncTeX location stated without verification | Marked to verify before documenting (§13) |
+| 8 | Correctness | Overleaf SyncTeX location stated without verification | Documented from Overleaf's documentation (2026-12-01); the UI step is still to be tried in an account (§13) |
 | 9 | Correctness | Browser app URL pointed at a domain we do not own | Uses the GitHub Pages URL (§2 W6) |
 | 10 | Quality | Accuracy targets measured recall only | Wrong-anchor rate under 1% is a release gate; precision before recall (§5, §12) |
 | 11 | Security | No threat model | Added (§10) |
@@ -723,11 +786,18 @@ suites, run in CI on every pull request.
 | Corpus | Items | Exact | Wrong | Gate |
 |---|---|---|---|---|
 | LaTeX PDF annotations, with SyncTeX | 256 | 97.8% (line 99.6%) | 0.4% | exact at least 90%, wrong under 1% |
-| LaTeX PDF annotations, text only | 256 | 43.3% (line 95.3%, page 4.7%) | 0% | wrong under 1% |
+| LaTeX PDF annotations, text only | 256 | 98.7% (line 98.0%, page 2.0%) | 0% | exact at least 95.7%, wrong under 1% |
 | Notes in an email | 150 | 100 exact, 50 region | 0 | wrong under 1% |
 | Word round trip | 60 | 60 | 0 | exact at least 90% |
 | Typst | 120 | 120 | 0 | same as LaTeX |
+| Real-world PDFs | 0 | no data yet | | wrong under 1%; exact at least 90% from 100 items |
 | Browser and npm against native | 40 | identical | | identical |
+
+The synthetic generator only marks spans that occur once in the project, so the
+text-only rows are an upper bound: repeated phrases in real reviews stay at `line`
+without SyncTeX. Before the context rule and caret search of §5.3 (2026-12-01) the
+text-only exact rate was 43.3%; 92 of its 127 misses were unique matches shorter than
+20 characters, and 25 were carets, which had no text-only search.
 
 Performance on the reference input (322 pages, 500 notes): cold import 336 ms, warm
 import 34 ms, sync 0.2 ms, peak memory 99 MB. All within §11.
@@ -753,7 +823,7 @@ fetched when the first import starts and then cached: the core is 670 KB and pdf
 | Word export | make4ht or pandoc | Built-in writer or pandoc | No TeX tool needed at export time |
 | Browser folders | File System Access API with fallback | `webkitdirectory` everywhere, plus zip | One path that works in every browser |
 | Typst | `typst-ide` jump API | Embedded compiler with a glyph to source span index | Character-level precision, no extra dependency |
-| Corpus | about 15 TeX Live projects | 3 pdfLaTeX fixtures plus 1 Typst project with synthetic annotations; no real-world PDFs yet | Grows toward the target in §12 and with donated real-world reviews |
+| Corpus | about 15 TeX Live projects | 3 pdfLaTeX fixtures plus 1 Typst project with synthetic annotations; the real-world set (`fixtures/real/`) is empty | Grows toward the target in §12 and with donated real-world reviews |
 
 ### 21.3 Additional audit findings during implementation
 

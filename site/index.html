@@ -21,6 +21,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
   <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.shared.css">
   <link rel="stylesheet" href="styles.css">
   <script>try{var t=localStorage.getItem("pb-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -152,14 +153,17 @@
 
     <section id="accuracy" aria-labelledby="acc-title">
       <h2 id="acc-title">Accuracy</h2>
-      <p class="lead">Measured on every pull request against 256 annotations on generated theses and papers. A change that pushes wrong matches above 1% does not merge.</p>
+      <p class="lead">Measured on every pull request against 256 generated annotations on 3 LaTeX projects and 1 Typst project. A change that pushes wrong matches above 1% does not merge.</p>
       <table class="tbl">
         <thead><tr><th scope="col">Result</th><th scope="col" class="num">With SyncTeX</th><th scope="col" class="num">PDF only</th></tr></thead>
         <tbody>
-          <tr><td>Exact words</td><td class="num" data-label="With SyncTeX">97.8%</td><td class="num" data-label="PDF only">43.3%</td></tr>
-          <tr><td>Right line</td><td class="num" data-label="With SyncTeX">99.6%</td><td class="num" data-label="PDF only">95.3%</td></tr>
+          <tr><td>Exact words</td><td class="num" data-label="With SyncTeX">97.8%</td><td class="num" data-label="PDF only">98.7%</td></tr>
+          <tr><td>Right line</td><td class="num" data-label="With SyncTeX">99.6%</td><td class="num" data-label="PDF only">98.0%</td></tr>
           <tr><td>Wrong place</td><td class="num" data-label="With SyncTeX">0.4%</td><td class="num" data-label="PDF only">0%</td></tr>
-          <tr><td>Left to you (page only)</td><td class="num" data-label="With SyncTeX">0%</td><td class="num" data-label="PDF only">4.7%</td></tr>
+          <tr><td>Left to you (page only)</td><td class="num" data-label="With SyncTeX">0%</td><td class="num" data-label="PDF only">2.0%</td></tr>
+        </tbody>
+        <tbody>
+          <tr><td>Real-world PDFs (0 items)</td><td class="num" data-label="With SyncTeX">no data yet</td><td class="num" data-label="PDF only">no data yet</td></tr>
         </tbody>
       </table>
       <p class="small">Word and Typst round trips: 100% exact. A 322-page thesis with 500 notes imports in about 0.3 seconds.</p>
@@ -178,7 +182,7 @@
 
   <footer class="foot">
     <p>proofback · MIT or Apache-2.0 · <a href="https://github.com/Amet13/proofback">GitHub</a> · <a href="llms.txt">llms.txt</a></p>
-    <p>Checking a paper before anyone reads it? Try <a href="https://github.com/Amet13/overfull">overfull</a>.</p>
+    <p class="pair">Before you submit: <a href="https://amet13.github.io/overfull/">overfull</a>. After they read it: proofback.</p>
   </footer>
 
   <script src="app.js" defer></script>

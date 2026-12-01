@@ -1,11 +1,15 @@
 /* proofback site and app.
-   Every size, weight and colour below comes from the tokens in :root.
-   Palette: viewer grey, white page, highlighter yellow (marks and the main
-   action), strike-out red (deletions only), mapping blue (links, selection).
+   Every size, weight and colour below comes from the tokens in :root and in
+   tokens.shared.css, which is loaded first and shared byte for byte with overfull.
+   Shared (tokens.shared.css): status colours --ok, --warn, --error, --info; the
+   focus ring --focus; the fonts --mono (Commit Mono) and --tex (Libertinus Serif).
+   proofback's own marks, the marks of a human reviewer: viewer grey, white page,
+   highlighter yellow (marks, the main action and the wordmark square), strike-out
+   red (strike-outs and deletions only), mapping blue (links, selection).
    Fonts are self-hosted (SIL OFL 1.1, licences in fonts/). */
 
 @font-face { font-family: "Schibsted Grotesk"; src: url("fonts/schibsted-grotesk.woff2") format("woff2"); font-weight: 400 900; font-style: normal; font-display: swap; }
-@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Commit Mono"; src: url("fonts/commit-mono-latin-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Libertinus Serif"; src: url("fonts/libertinus-serif-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Libertinus Serif"; src: url("fonts/libertinus-serif-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Libertinus Serif"; src: url("fonts/libertinus-serif-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
@@ -13,8 +17,7 @@
 :root {
   /* type: one scale for everything */
   --ui: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
-  --tex: "Libertinus Serif", "Linux Libertine O", Georgia, serif;
+  /* --mono and --tex come from tokens.shared.css */
   --fs-xs: 12px;   /* tags, line numbers, labels */
   --fs-s: 14px;    /* secondary text, nav, tables, controls */
   --fs-code: 13px; /* all monospace */
@@ -43,8 +46,6 @@
   --red: #e0262f;
   --blue: #1d5bd6;
   --blue-soft: rgba(29, 91, 214, .12);
-  --green: #1a7f37;
-  --amber: #9a6700;
   --shadow: 0 1px 3px rgba(0, 0, 0, .2);
 
   /* editor colours (the same in both themes) */
@@ -67,13 +68,18 @@
   :root:not([data-theme="light"]) {
     --bg: #1b1e22; --well: #121417; --paper: #e9e8e4; --control: #262a30; --ink: #e7e9ec; --muted: #a1a8b2;
     --line: #353a42; --red: #ff4d55; --blue: #6d9cff; --blue-soft: rgba(109, 156, 255, .16);
-    --green: #3fb950; --amber: #d29922; --ed-bg: #0f1114; color-scheme: dark;
+    --ed-bg: #0f1114; color-scheme: dark;
   }
+}
+/* Editor surfaces are dark in both themes, so they take the dark values of the
+   shared status and focus tokens (the light values are under 3:1 on --ed-bg). */
+.pane-src, .term, .install li {
+  --ok: #86d39a; --warn: #f0c35e; --error: #ff8a78; --info: #92bdf5; --focus: #8cc8ff;
 }
 :root[data-theme="dark"] {
   --bg: #1b1e22; --well: #121417; --paper: #e9e8e4; --control: #262a30; --ink: #e7e9ec; --muted: #a1a8b2;
   --line: #353a42; --red: #ff4d55; --blue: #6d9cff; --blue-soft: rgba(109, 156, 255, .16);
-  --green: #3fb950; --amber: #d29922; --ed-bg: #0f1114; color-scheme: dark;
+  --ed-bg: #0f1114; color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -86,14 +92,17 @@ h2 { font-size: var(--fs-h2); line-height: 1.1; margin-bottom: 16px; }
 button { font: inherit; cursor: pointer; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 16px; top: 16px; background: var(--paper); color: var(--on-yellow); padding: 8px 12px; z-index: 10; }
-:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted { color: var(--muted); }
 
 /* header */
 .top { max-width: 1200px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { font-weight: var(--w-display); font-size: var(--fs-l); letter-spacing: -.03em; color: var(--ink); text-decoration: none; }
-.brand::after { content: ""; display: inline-block; width: 8px; height: 8px; background: var(--yellow); margin-left: 3px; }
+/* The wordmark, shared construction with overfull: the lowercase name, then a
+   square of 0.45em with a 0.15em gap, on the baseline. proofback's square is yellow. */
+.brand { text-transform: lowercase; }
+.brand::after { content: ""; display: inline-block; width: .45em; height: .45em; margin-left: .15em; vertical-align: baseline; background: var(--yellow); }
 .top nav { display: flex; align-items: center; gap: 20px; font-size: var(--fs-s); }
 .top nav a { color: var(--ink); text-decoration: none; }
 .top nav a:hover { color: var(--blue); }
@@ -135,7 +144,7 @@ button { font: inherit; cursor: pointer; }
 .page sup { font: var(--w-strong) .65em var(--ui); color: var(--blue); margin-left: 1px; }
 
 .mk { all: unset; text-indent: 0; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: 1px; }
-.mk:focus-visible { outline: 2px solid var(--blue); }
+.mk:focus-visible { outline: 2px solid var(--focus); }
 .mk-strike { text-decoration: line-through 2px var(--red); }
 .mk-hl { background: color-mix(in srgb, var(--yellow) 70%, transparent); }
 .mk-note { background: color-mix(in srgb, var(--yellow) 35%, transparent); border-bottom: 2px solid var(--yellow-edge); }
