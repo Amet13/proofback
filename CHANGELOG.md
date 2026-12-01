@@ -5,6 +5,13 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Maintenance
+
+- Dependabot sends one weekly pull request for every ecosystem (GitHub Actions,
+  Cargo, npm) instead of up to four, waits 7 days before proposing a new version
+  (security updates are not delayed), and still updates Cargo by minor and patch only.
+  A test in CI keeps the configuration that way; `docs/releasing.md` describes it.
+
 ### Interop with overfull
 
 - `docs/interop.md` §6 records that overfull 3.3.0 fixed its differences O1 and O2,
