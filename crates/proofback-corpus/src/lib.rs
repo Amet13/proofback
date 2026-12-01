@@ -360,6 +360,80 @@ pub struct Metrics {
     pub page_only: usize,
     pub missing: usize,
     pub by_case: HashMap<String, CaseMetrics>,
+    /// Why items that should be exact are not, by [`Miss`] label.
+    #[serde(default)]
+    pub misses: std::collections::BTreeMap<String, usize>,
+}
+
+/// Why an item whose case expects an exact range did not get one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Miss {
+    /// The proposed match is in another file than the truth.
+    DifferentFile,
+    /// The marked text occurs more than once in the project.
+    RepeatedText,
+    /// The marked source range contains mathematics.
+    Mathematics,
+    /// The marked source range contains a macro (`\emph`, `\cite`, `\ref`, …).
+    Macro,
+    /// Hyphenation, a ligature or other characters differ between PDF and source.
+    HyphenationOrLigature,
+    /// Unique, but shorter than the length that counts as "long" (plan §5.3), so
+    /// capped at `line`. A split of "other".
+    ShortUnique,
+    /// None of the above.
+    Other,
+}
+
+impl Miss {
+    pub fn label(self) -> &'static str {
+        match self {
+            Miss::DifferentFile => "match in a different file",
+            Miss::RepeatedText => "repeated text in the project",
+            Miss::Mathematics => "mathematics",
+            Miss::Macro => "text produced by a macro",
+            Miss::HyphenationOrLigature => "hyphenation or ligature difference",
+            Miss::ShortUnique => "unique but short (other)",
+            Miss::Other => "other",
+        }
+    }
+}
+
+/// Classify a miss: the first cause that applies, in the order of [`Miss`].
+pub fn classify_miss(fx: &Fixture, t: &Truth, item: Option<&Item>, marked: &str) -> Miss {
+    if let Some(tg) = item.and_then(|i| i.target.as_ref())
+        && tg.file != t.file
+    {
+        return Miss::DifferentFile;
+    }
+    let src = fx.sources.get(&t.file).expect("truth file exists");
+    let folded: String = fold_str(marked.chars()).chars.iter().collect();
+    let folded = folded.trim();
+    let occurrences: usize = if folded.is_empty() {
+        0
+    } else {
+        fx.sources
+            .files()
+            .map(|(_, s)| s.find_folded(folded).len())
+            .sum()
+    };
+    if occurrences > 1 {
+        return Miss::RepeatedText;
+    }
+    let raw = src.text.get(t.range.clone()).unwrap_or_default();
+    if raw.contains('$') || raw.contains("\\(") || raw.contains("\\[") {
+        return Miss::Mathematics;
+    }
+    if raw.contains('\\') || raw.contains('~') {
+        return Miss::Macro;
+    }
+    if occurrences == 0 {
+        return Miss::HyphenationOrLigature;
+    }
+    if folded.chars().count() < proofback_anchor::LONG_MATCH_CHARS {
+        return Miss::ShortUnique;
+    }
+    Miss::Other
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -396,6 +470,9 @@ impl Metrics {
         self.wrong += o.wrong;
         self.page_only += o.page_only;
         self.missing += o.missing;
+        for (k, v) in &o.misses {
+            *self.misses.entry(k.clone()).or_default() += v;
+        }
         for (k, v) in &o.by_case {
             let e = self.by_case.entry(k.clone()).or_default();
             e.total += v.total;
@@ -450,6 +527,9 @@ pub fn evaluate(
         let Some(item) = by_nm.get(t.nm.as_str()) else {
             m.missing += 1;
             cm.page += 1;
+            if t.case.expects_exact() {
+                *m.misses.entry(Miss::Other.label().to_owned()).or_default() += 1;
+            }
             continue;
         };
         let src = fx.sources.get(&t.file).expect("truth file exists");
@@ -464,6 +544,20 @@ pub fn evaluate(
                         && src.text[r].trim() == src.text[t.range.clone()].trim())
             }
         });
+        if t.case.expects_exact() && !(item.anchor.confidence == Confidence::Exact && exact_ok) {
+            let marked = match &item.origin {
+                Origin::Pdf { marked_text, .. } => marked_text.as_str(),
+                _ => "",
+            };
+            let why = classify_miss(fx, t, Some(item), marked);
+            if std::env::var_os("PROOFBACK_CORPUS_DEBUG").is_some() {
+                eprintln!(
+                    "MISS {:?} {:?} {:?} {:?} {}",
+                    why, t.case, item.anchor.confidence, marked, item.anchor.reason
+                );
+            }
+            *m.misses.entry(why.label().to_owned()).or_default() += 1;
+        }
         match item.anchor.confidence {
             Confidence::Exact if exact_ok => {
                 m.exact_correct += 1;

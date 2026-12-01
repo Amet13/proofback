@@ -294,6 +294,14 @@ Without SyncTeX, proofback searches the whole project for the marked text and co
 using page order as a prior. Confidence is capped at `line` unless the match is
 unique and long. Accuracy is reported separately for this mode.
 
+"Long" is `LONG_MATCH_CHARS` (20) folded characters, counting the marked text plus the
+PDF context on either side that agrees with the source right next to the unique hit
+(`is_long_match` in `proofback-anchor`, boundary tested). A caret without SyncTeX is
+placed after the longest unique text before it, or before the longest unique text
+after it, each at least `LONG_MATCH_CHARS` long; when both are found they must meet.
+The corpus test prints why each text-only item is not exact (repeated text, macro,
+mathematics, hyphenation or ligature, other file, short, other).
+
 ### 5.4 Anchors that survive edits
 
 Each item stores W3C Web Annotation style selectors:
@@ -520,8 +528,11 @@ How:
 - Lives at `/app` on the website. Loads the core in a Web Worker and pdfium on demand.
 - Inputs: annotated PDF, `.synctex.gz`, and sources as a folder
   (`<input webkitdirectory>`, which every current browser supports) or a zip such as
-  Overleaf's download. The Overleaf location of the SyncTeX file is documented once verified
-  against the current Overleaf UI.
+  Overleaf's download. Overleaf's documentation (checked 2026-12-01) says generated
+  files, among them `output.synctex.gz`, are downloaded from Logs and output files,
+  Other logs and files; the source zip leaves them out. Not yet tried in the Overleaf
+  interface. An import without SyncTeX shows a notice with the text-only rates and
+  these instructions.
 - Layout: reviewer's PDF with numbered marks, item list, source with the anchored
   range highlighted. Keyboard first: `j`/`k` move, `d` done, `w` won't fix, `r` reply.
 - Exports: round JSON, patch, Markdown, answered PDF, letter.
@@ -626,7 +637,7 @@ current tooling before being marked final. Each finding and its resolution:
 | 5 | Correctness | Offsets were undefined for non-ASCII text and editors | UTF-8 byte ranges, code-point columns, UTF-16 at protocol edges (§4.6) |
 | 6 | Correctness | Non-UTF-8 sources and CRLF files could be corrupted by `apply` | Encoding detection, refusal without `--encoding`, line endings preserved (§4.6) |
 | 7 | Correctness | Exit codes claimed to match another project without checking | Own exit codes defined (§7) |
-| 8 | Correctness | Overleaf SyncTeX location stated without verification | Marked to verify before documenting (§13) |
+| 8 | Correctness | Overleaf SyncTeX location stated without verification | Documented from Overleaf's documentation (2026-12-01); the UI step is still to be tried in an account (§13) |
 | 9 | Correctness | Browser app URL pointed at a domain we do not own | Uses the GitHub Pages URL (§2 W6) |
 | 10 | Quality | Accuracy targets measured recall only | Wrong-anchor rate under 1% is a release gate; precision before recall (§5, §12) |
 | 11 | Security | No threat model | Added (§10) |
@@ -691,11 +702,17 @@ suites, run in CI on every pull request.
 | Corpus | Items | Exact | Wrong | Gate |
 |---|---|---|---|---|
 | LaTeX PDF annotations, with SyncTeX | 256 | 97.8% (line 99.6%) | 0.4% | exact at least 90%, wrong under 1% |
-| LaTeX PDF annotations, text only | 256 | 43.3% (line 95.3%, page 4.7%) | 0% | wrong under 1% |
+| LaTeX PDF annotations, text only | 256 | 98.7% (line 98.0%, page 2.0%) | 0% | exact at least 95.7%, wrong under 1% |
 | Notes in an email | 150 | 100 exact, 50 region | 0 | wrong under 1% |
 | Word round trip | 60 | 60 | 0 | exact at least 90% |
 | Typst | 120 | 120 | 0 | same as LaTeX |
 | Browser and npm against native | 40 | identical | | identical |
+
+The synthetic generator only marks spans that occur once in the project, so the
+text-only rows are an upper bound: repeated phrases in real reviews stay at `line`
+without SyncTeX. Before the context rule and caret search of §5.3 (2026-12-01) the
+text-only exact rate was 43.3%; 92 of its 127 misses were unique matches shorter than
+20 characters, and 25 were carets, which had no text-only search.
 
 Performance on the reference input (322 pages, 500 notes): cold import 336 ms, warm
 import 34 ms, sync 0.2 ms, peak memory 99 MB. All within §11.

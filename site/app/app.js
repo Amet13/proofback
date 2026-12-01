@@ -88,6 +88,8 @@
 
   $('import-btn').addEventListener('click', async () => {
     $('import-btn').disabled = true;
+    // Text-only mode: say what that means and how to get the SyncTeX file.
+    $('synctex-notice').hidden = !!state.synctex;
     status('Loading the engine (first time only)…');
     try {
       await call('start');

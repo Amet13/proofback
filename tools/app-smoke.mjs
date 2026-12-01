@@ -43,6 +43,7 @@ await page.setInputFiles('#pdf-input', join(sample, 'review.pdf'));
 await page.setInputFiles('#synctex-input', join(repo, 'fixtures/thesis-long/main.synctex.gz'));
 await page.setInputFiles('#dir-input', join(repo, 'fixtures/thesis-long'));
 await page.click('#import-btn');
+if (await page.isVisible('#synctex-notice')) errors.push('the text-only notice is shown although a SyncTeX file was given');
 await page.waitForSelector('#review:not([hidden])', { timeout: 120000 }).catch(async (e) => {
   console.error('setup status:', await page.textContent('#setup-status'));
   throw e;
@@ -88,6 +89,17 @@ const letterText = await readFile(await letterDl.path(), 'utf8');
 const [ans] = await Promise.all([page.waitForEvent('download'), page.click('[data-export="answer"]')]);
 const answered = await readFile(await ans.path());
 
+// Without a SyncTeX file the import runs in text-only mode and says so.
+const textOnly = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+textOnly.on('pageerror', (e) => errors.push(e.message));
+await textOnly.goto(base + 'app/', { waitUntil: 'networkidle' });
+await textOnly.setInputFiles('#pdf-input', join(sample, 'review.pdf'));
+await textOnly.setInputFiles('#dir-input', join(repo, 'fixtures/thesis-long'));
+const hiddenBefore = !(await textOnly.isVisible('#synctex-notice'));
+await textOnly.click('#import-btn');
+await textOnly.waitForSelector('#review:not([hidden])', { timeout: 120000 });
+const noticeText = (await textOnly.isVisible('#synctex-notice')) ? await textOnly.textContent('#synctex-notice') : '';
+
 await browser.close();
 if (!live) server.close();
 
@@ -100,6 +112,8 @@ if (!/reply/i.test(refused || '')) failures.push(`guard rail did not refuse: ${r
 if (!/done/i.test(accepted || '')) failures.push(`decision not saved: ${accepted}`);
 if (!letterText.includes('\\documentclass') || !letterText.includes('Section 3.4')) failures.push('LaTeX letter export is wrong');
 if (answered.length < 1000 || answered.subarray(0, 5).toString() !== '%PDF-') failures.push('answered PDF is not a PDF');
+if (!hiddenBefore) failures.push('the text-only notice is shown before an import starts');
+if (!/text alone/.test(noticeText) || !/synctex=1/.test(noticeText)) failures.push(`no text-only notice without SyncTeX: ${noticeText}`);
 if (errors.length) failures.push(`console errors:\n${errors.join('\n')}`);
 if (failures.length) { console.error(failures.join('\n')); process.exit(1); }
 console.log(`app smoke test passed: ${count} items identical to native, ${marks} marks drawn`);
