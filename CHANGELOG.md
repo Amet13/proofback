@@ -5,6 +5,12 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Interop with overfull 4.0
+
+- `docs/interop.md` records overfull 4.0's exit code `70` for internal errors
+  (`EX_SOFTWARE`); `2` is now a usage error only in both tools. Still Interop v1: a
+  new tool-specific code is additive.
+
 ### Maintenance
 
 - Dependabot sends one weekly pull request for every ecosystem (GitHub Actions,
