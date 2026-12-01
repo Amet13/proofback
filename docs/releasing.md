@@ -37,7 +37,7 @@ built or published.
 | build | Archives for Linux, macOS and Windows (x86_64 and ARM64) with PDFium, SHA-256 files and signed build provenance. Linux links against glibc 2.17; each binary is run before upload |
 | vsix | VS Code extension, tested and packed as `proofback-vscode.vsix` |
 | node | Node package, checked against the native result and packed as `proofback-node.tgz` |
-| publish | Tag `vX.Y.Z` and GitHub Release with the changelog section as notes and all of the above, plus `install.sh`, `install.ps1` and `proofback.rb` |
+| publish | Checks the release-file contract (below), then tags `vX.Y.Z` and publishes the GitHub Release with the changelog section as notes and all of the above, plus `install.sh`, `install.ps1` and `proofback.rb` |
 | homebrew | Optional: commits `Formula/proofback.rb` to a tap repository |
 
 Everything ships through the GitHub Release; no npm or Marketplace account is used.
@@ -46,6 +46,26 @@ The installers and the files above have stable "latest" links:
 ```bash
 npm install https://github.com/Amet13/proofback/releases/latest/download/proofback-node.tgz
 code --install-extension proofback-vscode.vsix   # after downloading it from the release
+```
+
+## Release files other projects depend on
+
+These are a contract. A release that breaks it fails before anything is published:
+the publish job runs `packaging/check-release-files.py` on the files it is about to
+upload.
+
+| File | Who depends on it | Contract |
+|---|---|---|
+| `proofback-node.tgz` | [overfull](https://github.com/Amet13/overfull) pins `https://github.com/Amet13/proofback/releases/download/vX.Y.Z/proofback-node.tgz` as an optional dependency (overfull 3.3.0 pins `v0.3.0`) | Published with every release under exactly this name. Its Node API, `load()` and `locate(pdf, { synctex, sources, queries })` with the query and result shapes of `site/schema/locate-v1.json`, changes only with a major version. |
+| `proofback-vscode.vsix` | Users, through the stable "latest" link | Published with every release under exactly this name. |
+
+The check fails when either file is missing, when the Node package's name or version
+is wrong, when its engine files are missing, or when `lib/index.js` stops exporting
+`load` and `locate` or `lib/index.d.ts` loses their declarations. Run it on a folder
+of release files with:
+
+```bash
+python3 packaging/check-release-files.py <folder> <version>
 ```
 
 ## Optional: Homebrew tap

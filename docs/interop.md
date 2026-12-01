@@ -143,14 +143,15 @@ Current output of each tool compared with this specification.
 
 ### overfull
 
-Tracked in overfull's own issue; listed here so both files agree.
+Tracked in overfull issue 136 (fixed in overfull 3.3.0); listed here so both files agree.
 
-| # | Difference | Kind |
-|---|---|---|
-| O1 | `Problem.location` has no `column`, `end_line`, `end_column` | Additive |
-| O2 | The report has no `schema_version` | Additive |
-| O3 | Exit code `2` covers both usage and internal errors | Recorded; a separate internal-error code waits for the next major version |
-| O4 | SARIF results have no `partialFingerprints` | Allowed by §4 (no stable id) |
+| # | Difference | Kind | Resolution |
+|---|---|---|---|
+| O1 | `Problem.location` had no `column`, `end_line`, `end_column` | Additive | Fixed in 3.3.0: the location object has all six fields; `anonymity-link`, `figure-missing-alt` (TikZ) and PDF findings placed by proofback's locator fill the range; SARIF regions carry them |
+| O2 | The report had no `schema_version` | Additive | Fixed in 3.3.0: every `--json` object starts with `tool`, `version` and `schema_version` (`1`) |
+| O3 | Exit code `2` covers both usage and internal errors | Changes an exit code | Recorded; a separate internal-error code waits for v4 (overfull issue 142) |
+| O4 | SARIF results have no `partialFingerprints` | Allowed by §4 (no stable id) | No change |
+| O5 | `explain --list --json` prints an array, so it cannot carry the top-level fields | Allowed: §5 covers JSON objects only | No change |
 
 ## 7. Versioning
 

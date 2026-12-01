@@ -57,6 +57,12 @@ proofback never runs it; you do, when it is installed. Check once with
 - **Changes PDF**: offer to make a PDF with the changes highlighted,
   `overfull diff --base <commit>` (the round's `round.source.commit` is the reviewed
   draft), then name it in the letter: `proofback letter --diff-pdf <file>`.
+- **Before a source upload** (arXiv or a venue that takes source files): run
+  `overfull check --profile arxiv` (or the venue's profile) and leave out every path
+  that its `review-records-in-source` rule reports, such as `.proofback/` and the
+  `*-answered.pdf` that `proofback answer` writes. For peer review, import with
+  `--anonymize-authors`; otherwise overfull reports `.proofback/` as an error under
+  anonymous profiles.
 - **No overfull**: if the command is not available, skip these steps and say so to
   the author once.
 
