@@ -551,8 +551,14 @@ How:
   annotation type on known source ranges and writes it the way Acrobat, Preview,
   Okular, Zotero and PDF Expert do (each has quirks: quad order, missing `/Contents`,
   flattened replies).
-- **Real-world set.** Donated, anonymised review PDFs, opt-in, under CC BY 4.0. None
-  yet; v1.0 needs at least 100 items from at least 4 PDF applications (§16).
+- **Real-world set** in `fixtures/real/`: PDFs annotated in real applications on the
+  built fixture PDFs, opt-in, anonymised, under CC BY 4.0, each with a manifest
+  (application, version, OS, project, commit) and a ground-truth file. Rules and
+  format in `fixtures/real/README.md`; `cargo xtask real-check <dir>` checks a
+  donation. The test reports its metrics separately, per application, and gates the
+  wrong-anchor rate under 1%; the exact-range gate (90% with SyncTeX) applies from 100
+  items. Currently empty: 0 items; v1.0 needs at least 100 items from at least 4 PDF
+  applications (§16).
 - **Metrics**, per annotation type, layout and mode:
   - exact-range precision and recall,
   - correct-line rate,
@@ -768,6 +774,7 @@ suites, run in CI on every pull request.
 | Notes in an email | 150 | 100 exact, 50 region | 0 | wrong under 1% |
 | Word round trip | 60 | 60 | 0 | exact at least 90% |
 | Typst | 120 | 120 | 0 | same as LaTeX |
+| Real-world PDFs | 0 | no data yet | | wrong under 1%; exact at least 90% from 100 items |
 | Browser and npm against native | 40 | identical | | identical |
 
 The synthetic generator only marks spans that occur once in the project, so the
@@ -800,7 +807,7 @@ fetched when the first import starts and then cached: the core is 670 KB and pdf
 | Word export | make4ht or pandoc | Built-in writer or pandoc | No TeX tool needed at export time |
 | Browser folders | File System Access API with fallback | `webkitdirectory` everywhere, plus zip | One path that works in every browser |
 | Typst | `typst-ide` jump API | Embedded compiler with a glyph to source span index | Character-level precision, no extra dependency |
-| Corpus | about 15 TeX Live projects | 3 pdfLaTeX fixtures plus 1 Typst project with synthetic annotations; no real-world PDFs yet | Grows toward the target in §12 and with donated real-world reviews |
+| Corpus | about 15 TeX Live projects | 3 pdfLaTeX fixtures plus 1 Typst project with synthetic annotations; the real-world set (`fixtures/real/`) is empty | Grows toward the target in §12 and with donated real-world reviews |
 
 ### 21.3 Additional audit findings during implementation
 

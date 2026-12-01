@@ -2,6 +2,7 @@
 //!
 //! - `schema [--check]`  write (or verify) `site/schema/v1.json`
 //! - `fixtures`          rebuild PDFs and `SyncTeX` files under `fixtures/` with pdflatex
+//! - `real-check <dir>`  check a donated real-world PDF directory (`fixtures/real/<name>`)
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -17,6 +18,11 @@ fn main() -> Result<()> {
     match args.first().map(String::as_str) {
         Some("schema") => schema(&root, args.iter().any(|a| a == "--check")),
         Some("fixtures") => fixtures(&root),
+        Some("real-check") => real_check(
+            &root,
+            args.get(1)
+                .context("usage: cargo xtask real-check <fixtures/real/name>")?,
+        ),
         Some("wasm") => wasm(&root, "site/app/engine", "no-modules"),
         Some("npm") => wasm(&root, "npm/engine", "nodejs"),
         Some("sample") => sample(&root),
@@ -39,7 +45,7 @@ fn main() -> Result<()> {
         ),
         _ => {
             eprintln!(
-                "usage: cargo xtask <schema [--check] | fixtures | pdfium [--platform linux-x64|mac-arm64|...] | wasm | npm | sample | bump <patch|minor|major|X.Y.Z> | release-check <X.Y.Z>>"
+                "usage: cargo xtask <schema [--check] | fixtures | real-check <dir> | pdfium [--platform linux-x64|mac-arm64|...] | wasm | npm | sample | bump <patch|minor|major|X.Y.Z> | release-check <X.Y.Z>>"
             );
             std::process::exit(2);
         }
@@ -65,6 +71,29 @@ fn schema(root: &Path, check: bool) -> Result<()> {
     std::fs::write(&path, text)?;
     println!("wrote {}", path.display());
     Ok(())
+}
+
+/// Check a donated real-world PDF before it is committed (rules in
+/// `fixtures/real/README.md`).
+fn real_check(root: &Path, dir: &str) -> Result<()> {
+    let dir = root.join(dir);
+    match proofback_corpus::real::validate_dir(&dir) {
+        Ok(v) => {
+            println!(
+                "{}: ok ({} truth items, {} annotations)",
+                dir.display(),
+                v.items,
+                v.annotations
+            );
+            Ok(())
+        }
+        Err(errors) => {
+            for e in &errors {
+                eprintln!("{e}");
+            }
+            bail!("{} problem(s) in {}", errors.len(), dir.display())
+        }
+    }
 }
 
 fn fixtures(root: &Path) -> Result<()> {

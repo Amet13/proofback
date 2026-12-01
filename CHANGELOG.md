@@ -5,6 +5,15 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Accuracy
+
+- Real-world set: `fixtures/real/` takes donated PDFs annotated in real applications,
+  each with a manifest and a ground-truth file. The accuracy test reports their
+  metrics per application and gates the wrong-anchor rate under 1%. It is empty for
+  now; `fixtures/real/README.md` explains how to donate.
+- `cargo xtask real-check <dir>` checks a donation: manifest, PDF, truth file, and no
+  author names left in the metadata or the annotations.
+
 ### Website and app
 
 - Shared design base with overfull: `tokens.shared.css` (status colours, focus ring,
