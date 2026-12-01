@@ -36,7 +36,19 @@ fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
+/// PDFium is not thread-safe (pdfium-render's `thread_safe` feature is off), and
+/// the tests of this file run on parallel threads: every in-process PDFium call
+/// holds this lock. The `proofback` child processes are separate and need none.
+static PDFIUM: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn pdfium_lock() -> std::sync::MutexGuard<'static, ()> {
+    PDFIUM
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 fn setup() -> Option<(tempfile::TempDir, PathBuf)> {
+    let _pdfium = pdfium_lock();
     let pdfium = match proofback_pdf::load_pdfium(None) {
         Ok(p) => p,
         Err(e) if std::env::var_os("PROOFBACK_REQUIRE_PDFIUM").is_none() => {
@@ -373,6 +385,7 @@ fn ai_is_off_by_default_and_previews_before_sending() {
 
 #[test]
 fn typst_project_import_uses_the_glyph_index() {
+    let _pdfium = pdfium_lock();
     let Ok(pdfium) = proofback_pdf::load_pdfium(None) else {
         assert!(
             std::env::var_os("PROOFBACK_REQUIRE_PDFIUM").is_none(),
@@ -537,7 +550,7 @@ fn interop_v1_location_and_envelope() {
     let v: serde_json::Value = serde_json::from_str(&out).unwrap();
     check_envelope(&v);
     let items = v["items"].as_array().unwrap();
-    assert!(!items.is_empty());
+    assert_ne!(items.as_slice(), &[] as &[serde_json::Value]);
     for it in items {
         let loc = &it["location"];
         check_location(loc, it["confidence"].as_str().unwrap(), true);
@@ -572,7 +585,7 @@ fn interop_v1_location_and_envelope() {
         "https://amet13.github.io/proofback/"
     );
     let results = s["runs"][0]["results"].as_array().unwrap();
-    assert!(!results.is_empty());
+    assert_ne!(results.as_slice(), &[] as &[serde_json::Value]);
     for r in results {
         let rule = r["ruleId"].as_str().unwrap();
         let bare = rule.strip_prefix("proofback/").expect("tool prefix");
