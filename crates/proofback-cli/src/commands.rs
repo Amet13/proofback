@@ -873,15 +873,6 @@ fn cmd_stats(p: &Project, json: bool) -> Result<u8> {
     Ok(0)
 }
 
-/// What `doctor` says when there is no SyncTeX file. The browser app shows the same
-/// advice (`site/app/index.html`, `#synctex-notice`); the numbers are the text-only
-/// row of the accuracy table (plan §21.1).
-pub(crate) const SYNCTEX_ADVICE: &str = "no SyncTeX file found, so import runs in text-only mode \
-(on the test corpus: exact words 98.7%, right line 98.0%; worse when the marked phrase repeats in your project). \
-Build with `latexmk -pdf -synctex=1 main.tex`, or on Overleaf download output.synctex.gz from \
-Logs and output files > Other logs and files. \
-See https://github.com/Amet13/proofback#without-synctex-and-on-overleaf";
-
 fn cmd_doctor(start: &Path, json: bool, style: &Style) -> u8 {
     let mut checks: Vec<(&str, &str, String)> = Vec::new();
     let project = Project::discover(start);
@@ -939,7 +930,7 @@ fn cmd_doctor(start: &Path, json: bool, style: &Style) -> u8 {
                         _ => checks.push(("ok", "SyncTeX", st.display().to_string())),
                     }
                 }
-                None => checks.push(("warn", "SyncTeX", SYNCTEX_ADVICE.into())),
+                None => checks.push(("warn", "SyncTeX", crate::output::SYNCTEX_ADVICE.into())),
             }
             match git::head(&p.root) {
                 Some(h) => checks.push(("ok", "git", format!("HEAD {}", &h[..h.len().min(12)]))),
