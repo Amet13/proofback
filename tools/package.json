@@ -9,7 +9,8 @@
   "scripts": {
     "validate": "html-validate ../site/index.html ../site/404.html ../site/app/index.html",
     "smoke": "node site-smoke.mjs",
-    "check": "npm run validate && npm run smoke",
+    "tokens": "node tokens-check.mjs",
+    "check": "npm run validate && npm run tokens && npm run smoke",
     "app": "node app-smoke.mjs"
   },
   "devDependencies": {
