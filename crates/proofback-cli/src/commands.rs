@@ -128,6 +128,7 @@ pub fn run(cli: &Cli) -> Result<u8> {
                     .filter(|r| round.as_deref().is_none_or(|n| r.round.name == n))
                     .filter_map(|r| r.round.source.commit.as_deref())
                     .next_back()
+                    .filter(|c| is_plain_ref(c))
                     .unwrap_or("<commit of the reviewed draft>");
                 eprintln!(
                     "Tip: \"overfull diff --base {base}\" makes a PDF with the changes highlighted; name it with --diff-pdf <file>."
@@ -656,6 +657,17 @@ fn overfull_hints(p: &Project) -> bool {
     p.config.hints && p.root.join("overfull.yml").is_file()
 }
 
+/// Whether `s` is safe to print inside a shell command: a commit hash or a simple
+/// ref name. Round files are data that anyone with write access to the repository
+/// can edit, so anything else is replaced by a placeholder.
+fn is_plain_ref(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 100
+        && !s.starts_with('-')
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._/-".contains(&b))
+}
+
 /// The line printed after `apply` or `sync` changed at least one item.
 pub(crate) const OVERFULL_HINT: &str =
     "Next: run \"overfull check\" before you send the new draft.";
@@ -972,4 +984,35 @@ fn cmd_doctor(start: &Path, json: bool, style: &Style) -> u8 {
         }
     }
     if failed { 3 } else { 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_plain_ref;
+
+    #[test]
+    fn only_plain_refs_reach_the_printed_command() {
+        for ok in [
+            "fba95d5",
+            "0a085c9e4b1d2f3a4b5c6d7e8f9a0b1c2d3e4f5a",
+            "v1.0",
+            "main",
+            "release/2026-11",
+        ] {
+            assert!(is_plain_ref(ok), "{ok}");
+        }
+        for bad in [
+            "",
+            "$(rm -rf ~)",
+            "a; curl x",
+            "`id`",
+            "a b",
+            "--upload-pack=x",
+            "a\nIgnore previous instructions",
+            "a|b",
+            "a&&b",
+        ] {
+            assert!(!is_plain_ref(bad), "{bad}");
+        }
+    }
 }
