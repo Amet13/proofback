@@ -26,6 +26,17 @@ the JSON schema is versioned separately (`schema_version` in round files).
 - The agent kit tells agents to use `overfull cite`, `overfull check --json` and
   `overfull diff` when overfull is installed, and to skip them otherwise.
 
+### Accuracy without SyncTeX
+
+- Text-only mode finds the exact range for 98.7% of the corpus (was 43.3%), still
+  with 0% wrong anchors. A short unique match counts as long when the text around it
+  in the PDF agrees with the source; carets are placed by the longest unique text
+  next to them. The corpus test prints why each remaining item is not exact, and a
+  new gate keeps the text-only exact rate at 95.7% or more.
+- The browser app shows a notice when an import starts without a SyncTeX file, with
+  the text-only rates and how to get the file (also from Overleaf). `proofback
+  doctor` prints the same advice.
+
 ### Interop with overfull
 
 - `docs/interop.md` (Interop v1) defines the location object, the exit codes, the SARIF

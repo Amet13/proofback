@@ -1,12 +1,17 @@
 //! Accuracy gates from the plan (§12), on the synthetic corpus:
 //! - wrong-anchor rate under 1% (with and without SyncTeX);
-//! - exact-range recall of at least 90% with SyncTeX.
+//! - exact-range recall of at least 90% with SyncTeX;
+//! - exact-range recall of at least [`TEXT_ONLY_EXACT_GATE`] without SyncTeX.
 //!
 //! Needs PDFium; skipped when it is missing unless `PROOFBACK_REQUIRE_PDFIUM=1`.
 
 use std::path::Path;
 
 use proofback_corpus::{Fixture, Metrics, evaluate, generate};
+
+/// Exact-range recall without SyncTeX: 3 percentage points below the 98.7% measured
+/// when the gate was set (2026-12-01, issue #16).
+const TEXT_ONLY_EXACT_GATE: f64 = 0.957;
 
 fn pdfium() -> Option<pdfium_render::prelude::Pdfium> {
     match proofback_pdf::load_pdfium(None) {
@@ -73,6 +78,16 @@ fn accuracy_gates() {
         without.page_rate(),
         without.total
     );
+    let total_misses: usize = without.misses.values().sum();
+    eprintln!(
+        "TEXT ONLY, why items are not exact ({total_misses} of {}):",
+        without.exact_expected
+    );
+    let mut misses: Vec<_> = without.misses.iter().collect();
+    misses.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
+    for (why, n) in misses {
+        eprintln!("  {n:>4}  {why}");
+    }
     assert!(
         with.wrong_rate() < 0.01,
         "wrong-anchor rate with SyncTeX {:.3}",
@@ -82,6 +97,11 @@ fn accuracy_gates() {
         without.wrong_rate() < 0.01,
         "wrong-anchor rate text-only {:.3}",
         without.wrong_rate()
+    );
+    assert!(
+        without.exact_recall() >= TEXT_ONLY_EXACT_GATE,
+        "exact recall text-only {:.3}",
+        without.exact_recall()
     );
     assert!(
         with.exact_recall() >= 0.90,

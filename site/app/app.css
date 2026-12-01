@@ -70,4 +70,5 @@ input[type=file] { font: inherit; font-size: var(--fs-s); color: var(--ink); max
 @media (max-width: 640px) {
   .app main { padding: 0 16px 32px; }
 }
+.notice { max-width: 1400px; margin: 0 auto 16px; padding: 10px 14px; border-left: 3px solid var(--yellow-edge); background: var(--paper); color: var(--ink); font-size: var(--fs-s); }
 .app .foot { max-width: 1400px; margin-top: 0; }

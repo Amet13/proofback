@@ -930,11 +930,7 @@ fn cmd_doctor(start: &Path, json: bool, style: &Style) -> u8 {
                         _ => checks.push(("ok", "SyncTeX", st.display().to_string())),
                     }
                 }
-                None => checks.push((
-                    "warn",
-                    "SyncTeX",
-                    "no SyncTeX file found; build with `-synctex=1` for precise anchoring".into(),
-                )),
+                None => checks.push(("warn", "SyncTeX", crate::output::SYNCTEX_ADVICE.into())),
             }
             match git::head(&p.root) {
                 Some(h) => checks.push(("ok", "git", format!("HEAD {}", &h[..h.len().min(12)]))),

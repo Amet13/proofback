@@ -104,11 +104,33 @@ Measured in CI on every pull request (details in [`docs/PLAN.md`](docs/PLAN.md#2
 | Input | Exact range | Wrong anchor |
 |---|---|---|
 | Annotated PDF with SyncTeX | 97.8% | 0.4% |
-| Annotated PDF, text only | 43.3% (95.3% correct line) | 0% |
+| Annotated PDF, text only | 98.7% (98.0% correct line) | 0% |
 | Word round trip | 100% | 0% |
 | Typst | 100% | 0% |
 
 A 322-page thesis with 500 notes imports in about 0.3 s.
+
+The test annotations sit on phrases that occur once in the project. In a real review,
+a marked phrase that repeats elsewhere in your sources falls back to the right line
+without SyncTeX; with SyncTeX it is usually still exact.
+
+### Without SyncTeX and on Overleaf
+
+SyncTeX lets proofback look in the right few lines first, so repeated phrases and
+short marks still get exact positions. To get the file:
+
+- **Local build**: `latexmk -pdf -synctex=1 main.tex` writes `main.synctex.gz` next to
+  `main.pdf`. proofback finds it there.
+- **Overleaf**: Overleaf always writes `output.synctex.gz`. Open **Logs and output
+  files** (next to Recompile), scroll to **Other logs and files**, and download it.
+  The source zip (File, Download as source) leaves generated files out, and Overleaf's
+  documentation does not say that Git clones include them. Then:
+  `proofback import review.pdf --synctex output.synctex.gz`.
+  *Checked against Overleaf's documentation on 2026-12-01; the download step has not
+  yet been tried in the Overleaf interface itself.*
+
+Without the file, `proofback import` runs in text-only mode and says so, and
+`proofback doctor` prints this advice.
 
 ## Repository layout
 
