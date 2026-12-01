@@ -103,13 +103,7 @@ pub fn import(p: &Project, a: &ImportArgs, quiet: bool, style: &Style) -> Result
     p.save_round(&rf)?;
     if a.json {
         let rows: Vec<_> = rf.items.iter().map(row).collect();
-        println!(
-            "{}",
-            serde_json::to_string_pretty(
-                &serde_json::json!({ "round": round_name, "items": rows })
-            )
-            .expect("json")
-        );
+        crate::output::print_json(&serde_json::json!({ "round": round_name, "items": rows }));
     } else if !quiet {
         println!(
             "Imported {} tracked change(s) and comment(s) into round {}.",
