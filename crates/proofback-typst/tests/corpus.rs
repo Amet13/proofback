@@ -1,4 +1,4 @@
-//! Typst accuracy (plan section 16, M8): the LaTeX gates apply. Needs PDFium.
+//! Typst accuracy: the LaTeX gates apply. Needs PDFium.
 
 use std::collections::HashMap;
 use std::path::Path;

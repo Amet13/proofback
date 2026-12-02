@@ -8,7 +8,7 @@
 //! - `truth.json`: for each annotation, the source range it refers to.
 //!
 //! [`load_all`] reads every donation, [`evaluate_real`] scores the import against the
-//! truth with the metrics of plan §12, and [`validate_dir`] checks a donation before
+//! truth with the accuracy metrics, and [`validate_dir`] checks a donation before
 //! it is committed (`cargo xtask real-check <dir>`).
 
 use std::collections::{BTreeMap, HashMap};
@@ -317,7 +317,7 @@ fn pct(x: f64) -> String {
     format!("{:.1}%", x * 100.0)
 }
 
-/// The metrics of plan §12 per application, as a plain-text table.
+/// The accuracy metrics per application, as a plain-text table.
 pub fn table(report: &RealReport) -> String {
     let mut rows = vec![[
         "app".to_owned(),

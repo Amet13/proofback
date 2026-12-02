@@ -10,6 +10,19 @@
 
 pub mod real;
 
+/// PDFium for tests, or `None` (with a note on stderr) when it is missing, unless
+/// `PROOFBACK_REQUIRE_PDFIUM` is set, in which case a missing PDFium fails the test.
+pub fn test_pdfium() -> Option<pdfium_render::prelude::Pdfium> {
+    match proofback_pdf::load_pdfium(None) {
+        Ok(p) => Some(p),
+        Err(e) if std::env::var_os("PROOFBACK_REQUIRE_PDFIUM").is_none() => {
+            eprintln!("skipping: {e}");
+            None
+        }
+        Err(e) => panic!("{e}"),
+    }
+}
+
 use std::collections::HashMap;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -633,7 +646,7 @@ pub enum Miss {
     Macro,
     /// Hyphenation, a ligature or other characters differ between PDF and source.
     HyphenationOrLigature,
-    /// Unique, but shorter than the length that counts as "long" (plan §5.3), so
+    /// Unique, but shorter than the length that counts as "long", so
     /// capped at `line`. A split of "other".
     ShortUnique,
     /// None of the above.

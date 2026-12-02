@@ -38,7 +38,7 @@ const CONTEXT: usize = 40;
 /// Characters of source context stored in quote selectors.
 const QUOTE_CONTEXT: usize = 32;
 
-/// Without SyncTeX, a match counts as "long" (plan §5.3) from this many folded
+/// Without SyncTeX, a match counts as "long" (`docs/reference.md`, "Without SyncTeX") from this many folded
 /// characters; a shorter unique match is capped at `line`.
 pub const LONG_MATCH_CHARS: usize = 20;
 
@@ -644,10 +644,9 @@ fn align_in_windows(
     let min = all.iter().map(|h| h.2).min()?;
     all.retain(|h| h.2 == min);
     let top_line = cands.first().map(|c| (c.0.clone(), c.1));
-    choose(input, all, min, second, &pre, &suf, top_line, query.len())
+    choose(input, all, min, second, &pre, &suf, top_line)
 }
 
-#[allow(clippy::too_many_arguments)]
 fn choose(
     input: &Input<'_>,
     mut hits: Vec<(String, Range<usize>, usize)>,
@@ -656,7 +655,6 @@ fn choose(
     pre: &[char],
     suf: &[char],
     top_line: Option<(String, u32)>,
-    qlen: usize,
 ) -> Option<Found> {
     if hits.is_empty() {
         return None;
@@ -723,7 +721,6 @@ fn choose(
         .unwrap_or_else(|| scored[0].clone());
     let src = input.sources.get(&pick.1)?;
     let range = src.source_range_for_folded(pick.2)?;
-    let _ = qlen;
     Some((
         pick.1,
         range,
@@ -754,7 +751,7 @@ fn context_agreement(src: &SourceFile, r: &Range<usize>, pre: &[char], suf: &[ch
     left + right
 }
 
-/// Whether a unique match without SyncTeX is "long" (plan §5.3): the marked text
+/// Whether a unique match without SyncTeX is "long": the marked text
 /// plus the PDF context that agrees with the source right next to it reach
 /// [`LONG_MATCH_CHARS`].
 pub fn is_long_match(marked_chars: usize, agreeing_context: usize) -> bool {
@@ -785,7 +782,7 @@ fn align_text_only(input: &Input<'_>, m: &MarkedText) -> Option<Found> {
             .map_or(0, |src| context_agreement(src, r, &pre, &suf)),
         _ => 0,
     };
-    let mut found = choose(input, hits, 0, None, &pre, &suf, None, qlen)?;
+    let mut found = choose(input, hits, 0, None, &pre, &suf, None)?;
     // Without SyncTeX, short unique matches are only trusted to the line, unless the
     // text around them in the PDF agrees with the source and makes them long.
     if found.2 == Confidence::Exact && n == 1 && !is_long_match(qlen, agree) {

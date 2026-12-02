@@ -1,4 +1,4 @@
-//! Accuracy gates from the plan (§12), on the synthetic corpus:
+//! Accuracy gates on the synthetic corpus (`docs/reference.md`, "Accuracy"):
 //! - wrong-anchor rate under 1% (with and without SyncTeX);
 //! - exact-range recall of at least 90% with SyncTeX;
 //! - exact-range recall of at least [`TEXT_ONLY_EXACT_GATE`] without SyncTeX.
@@ -13,20 +13,11 @@ use proofback_corpus::{Fixture, Metrics, evaluate, generate};
 /// when the gate was set (2026-12-01, issue #16).
 const TEXT_ONLY_EXACT_GATE: f64 = 0.957;
 
-fn pdfium() -> Option<pdfium_render::prelude::Pdfium> {
-    match proofback_pdf::load_pdfium(None) {
-        Ok(p) => Some(p),
-        Err(e) if std::env::var_os("PROOFBACK_REQUIRE_PDFIUM").is_none() => {
-            eprintln!("skipping: {e}");
-            None
-        }
-        Err(e) => panic!("{e}"),
-    }
-}
-
 #[test]
 fn accuracy_gates() {
-    let Some(pdfium) = pdfium() else { return };
+    let Some(pdfium) = proofback_corpus::test_pdfium() else {
+        return;
+    };
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
     let mut with = Metrics::default();
     let mut without = Metrics::default();

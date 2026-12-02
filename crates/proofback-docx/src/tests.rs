@@ -265,7 +265,7 @@ fn rejects_non_docx() {
     assert!(import(b"not a zip", &Sources::default(), "r").is_err());
 }
 
-/// M7 exit criterion: round trip on fixtures with at least 90% exact anchors and
+/// Round trip on fixtures with at least 90% exact anchors and
 /// no wrong ones.
 #[test]
 fn round_trip_corpus_meets_the_gate() {

@@ -5,6 +5,46 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+## 1.0.0 (2026-12-02)
+
+### Stable from 1.0
+
+- proofback follows Semantic Versioning for the interfaces listed in
+  `docs/stability.md`: the command line and exit codes, command JSON (output schema
+  2), round files (schema 1, frozen for all of 1.x), the locator, the Node package,
+  the MCP tools, Interop v1, the release files and `.proofback/config.toml`. A test
+  pins both published JSON schemas.
+- `SECURITY.md` now holds the threat model and says which versions get security
+  fixes: the latest 1.x release.
+- The real-world accuracy set (`fixtures/real/`) is still empty; accuracy figures
+  come from the synthetic corpus and are labelled that way. A Homebrew tap is not
+  planned for now: install with `install.sh`, `install.ps1` or a release archive.
+
+### Faster
+
+- SyncTeX files are parsed about 15% faster: node records are read as bytes instead
+  of through UTF-8 strings.
+- Matching a marked phrase is 2 to 5 times faster on real text: the aligner stops
+  each column once no cheaper match is possible. Results are identical; a test
+  compares the new aligner with the old one on random input.
+- Normalising sources is about twice as fast for ASCII text.
+- On the 322-page reference thesis, the Rust side of a cold import (SyncTeX,
+  sources and matching) takes about 85 ms instead of 115 ms; the rest is PDFium.
+
+### Documentation
+
+- `docs/reference.md` replaces the internal plan: commands, exit codes, what
+  `import` does with each annotation type, how a mark finds its source, the files in
+  `.proofback/`, performance budgets and accuracy. The plan, its audit log and its
+  decision log are gone.
+- `site/llms.txt` links the reference and the stability page, and its changelog link
+  points at `main`.
+
+### Cleanup
+
+- Removed unused parameters and variables in the matcher and the DOCX importer, and
+  shared one PDFium loader between the corpus tests.
+
 ### Interop with overfull 4.0
 
 - `docs/interop.md` records overfull 4.0's exit code `70` for internal errors

@@ -1,4 +1,4 @@
-//! PDF parsing in an isolated child process (plan section 10).
+//! PDF parsing in an isolated child process (threat model in `SECURITY.md`).
 //!
 //! The parent runs `proofback __extract <pdf>`; the child lowers its own resource
 //! limits, parses the PDF and prints [`proofback_pdf::Extracted`] as JSON. The parent

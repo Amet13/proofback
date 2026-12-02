@@ -781,8 +781,8 @@ fn letter_names_the_changes_pdf() {
     assert!(err.contains("overfull diff --base"), "{err}");
 }
 
-/// What `import` does with each PDF annotation subtype. README.md and PLAN §4.3
-/// carry the same table; `subtype_table_matches_readme` keeps them in step.
+/// What `import` does with each PDF annotation subtype. README.md and
+/// docs/reference.md carry the same table; `subtype_table_matches_readme` keeps them in step.
 const SUBTYPES: &[(&str, &str)] = &[
     ("Highlight", "item"),
     ("StrikeOut", "item"),
@@ -994,10 +994,11 @@ fn subtype_table_matches_readme() {
     let readme =
         std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../README.md"))
             .unwrap();
-    let plan =
-        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/PLAN.md"))
-            .unwrap();
-    for doc in [&readme, &plan] {
+    let reference = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reference.md"),
+    )
+    .unwrap();
+    for doc in [&readme, &reference] {
         for (subtype, result) in SUBTYPES {
             let row = doc
                 .lines()

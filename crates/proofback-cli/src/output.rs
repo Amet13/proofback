@@ -177,7 +177,7 @@ pub fn table(items: &[&Item], style: &Style) -> String {
 
 /// What `doctor` says when there is no SyncTeX file. The browser app shows the same
 /// advice (`site/app/index.html`, `#synctex-notice`); the numbers are the text-only
-/// row of the accuracy table (plan §21.1).
+/// row of the accuracy table in `docs/reference.md`.
 pub const SYNCTEX_ADVICE: &str = "no SyncTeX file found, so import runs in text-only mode \
 (on the test corpus: exact words 98.7%, right line 98.0%; worse when the marked phrase repeats in your project). \
 Build with `latexmk -pdf -synctex=1 main.tex`, or on Overleaf download output.synctex.gz from \

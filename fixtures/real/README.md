@@ -87,4 +87,4 @@ PROOFBACK_REQUIRE_PDFIUM=1 cargo test -p proofback-corpus --test accuracy real_w
 At least 20 annotations per application, mixing highlights, strike-outs, carets and
 sticky notes, on `fixtures/thesis-basic/main.pdf`, from: Adobe Acrobat Reader, macOS
 Preview, Zotero, Okular, and one tablet application. v1.0 needs at least 100 items
-from at least 4 applications (`docs/PLAN.md` §16).
+from at least 4 applications before the exact-range gate applies to it.

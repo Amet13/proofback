@@ -13,6 +13,11 @@ pub struct Folded {
 ///
 /// Lower-cases, unifies quotes, dashes and spaces, and expands ligatures.
 pub fn fold_char(c: char, out: &mut Vec<char>) {
+    // Most text is ASCII: skip the Unicode tables.
+    if c.is_ascii() {
+        out.push(fold_ascii(c));
+        return;
+    }
     match c {
         '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}' | '\u{2032}' | '`' | '´' => {
             out.push('\'');
@@ -35,11 +40,28 @@ pub fn fold_char(c: char, out: &mut Vec<char>) {
     }
 }
 
+/// [`fold_char`] for an ASCII character, which always folds to exactly one.
+fn fold_ascii(c: char) -> char {
+    match c {
+        '`' => '\'',
+        '\t' | '\n' | '\r' => ' ',
+        c => c.to_ascii_lowercase(),
+    }
+}
+
 /// Fold a sequence of characters, collapsing runs of spaces.
 pub fn fold_str<I: IntoIterator<Item = char>>(chars: I) -> Folded {
     let mut f = Folded::default();
     let mut tmp = Vec::with_capacity(3);
     for (i, c) in chars.into_iter().enumerate() {
+        if c.is_ascii() {
+            let fc = fold_ascii(c);
+            if !(fc == ' ' && matches!(f.chars.last(), None | Some(' '))) {
+                f.chars.push(fc);
+                f.origin.push(i);
+            }
+            continue;
+        }
         tmp.clear();
         fold_char(c, &mut tmp);
         for &fc in &tmp {
@@ -51,4 +73,24 @@ pub fn fold_str<I: IntoIterator<Item = char>>(chars: I) -> Folded {
         }
     }
     f
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ascii_fast_path_matches_the_general_rules() {
+        for b in 0u8..128 {
+            let c = char::from(b);
+            let expected: Vec<char> = match c {
+                '`' => vec!['\''],
+                '\t' | '\n' | '\r' => vec![' '],
+                c => c.to_lowercase().collect(),
+            };
+            let mut out = Vec::new();
+            fold_char(c, &mut out);
+            assert_eq!(out, expected, "{c:?}");
+        }
+    }
 }

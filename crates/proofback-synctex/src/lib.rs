@@ -159,13 +159,16 @@ pub struct Hit {
 impl SyncTex {
     /// Parse `SyncTeX` data, transparently decompressing gzip input.
     pub fn parse<R: Read>(reader: R, limits: Limits) -> Result<Self, Error> {
-        let mut buffered = BufReader::new(reader);
+        let mut buffered = BufReader::with_capacity(64 * 1024, reader);
         let is_gzip = {
             let head = buffered.fill_buf()?;
             head.len() >= 2 && head[0] == 0x1f && head[1] == 0x8b
         };
         if is_gzip {
-            Parser::new(limits).run(BufReader::new(MultiGzDecoder::new(buffered)))
+            Parser::new(limits).run(BufReader::with_capacity(
+                64 * 1024,
+                MultiGzDecoder::new(buffered),
+            ))
         } else {
             Parser::new(limits).run(buffered)
         }
@@ -431,6 +434,72 @@ impl Parser {
             while matches!(buf.last(), Some(b'\n' | b'\r')) {
                 buf.pop();
             }
+            let Some(&first) = buf.first() else {
+                if seen_header {
+                    continue;
+                }
+                return Err(Error::NotSyncTex);
+            };
+
+            // Node records are most of the file: parse them as bytes. No preamble
+            // key starts with one of these characters, so checking them first does
+            // not change which lines are keys.
+            if seen_header
+                && matches!(
+                    first,
+                    b'[' | b'(' | b'v' | b'h' | b'x' | b'k' | b'g' | b'$' | b'r'
+                )
+            {
+                let Some(page) = current.as_mut() else {
+                    continue;
+                };
+                let kind = match first {
+                    b'[' => Kind::VBox,
+                    b'(' => Kind::HBox,
+                    b'v' => Kind::VoidVBox,
+                    b'h' => Kind::VoidHBox,
+                    b'x' => Kind::Current,
+                    b'k' => Kind::Kern,
+                    b'g' => Kind::Glue,
+                    b'$' => Kind::Math,
+                    _ => Kind::Rule,
+                };
+                let Some(fields) = parse_node(&buf[1..]) else {
+                    return Err(Error::Malformed {
+                        line: line_no,
+                        reason: "node record",
+                    });
+                };
+                self.records += 1;
+                if self.records > self.limits.max_records {
+                    return Err(Error::LimitExceeded {
+                        what: "record count",
+                        limit: self.limits.max_records as u64,
+                    });
+                }
+                let x_off = self.x_offset;
+                let y_off = self.y_offset;
+                let rec = Record {
+                    kind,
+                    tag: fields.tag,
+                    line: fields.line,
+                    column: fields.column,
+                    // Offsets come from the file: saturate rather than overflow.
+                    x: self.to_bp(fields.x.saturating_add(x_off as i64)),
+                    y: self.to_bp(fields.y.saturating_add(y_off as i64)),
+                    width: self.to_bp(fields.w),
+                    height: self.to_bp(fields.h),
+                    depth: self.to_bp(fields.d),
+                    parent: stack.last().copied(),
+                };
+                let idx = page.records.len() as u32;
+                page.records.push(rec);
+                if matches!(kind, Kind::VBox | Kind::HBox) {
+                    stack.push(idx);
+                }
+                continue;
+            }
+
             let line = String::from_utf8_lossy(&buf);
             let line = line.as_ref();
 
@@ -440,9 +509,6 @@ impl Parser {
                     continue;
                 }
                 return Err(Error::NotSyncTex);
-            }
-            if line.is_empty() {
-                continue;
             }
 
             // Preamble and postamble key/value lines, plus inputs that may appear
@@ -476,7 +542,6 @@ impl Parser {
                 continue;
             }
 
-            let first = line.as_bytes()[0];
             match first {
                 b'{' => {
                     let number: u32 = line[1..].parse().map_err(|_| Error::Malformed {
@@ -503,55 +568,6 @@ impl Parser {
                 }
                 b']' | b')' => {
                     stack.pop();
-                }
-                b'[' | b'(' | b'v' | b'h' | b'x' | b'k' | b'g' | b'$' | b'r' => {
-                    let Some(page) = current.as_mut() else {
-                        continue;
-                    };
-                    let kind = match first {
-                        b'[' => Kind::VBox,
-                        b'(' => Kind::HBox,
-                        b'v' => Kind::VoidVBox,
-                        b'h' => Kind::VoidHBox,
-                        b'x' => Kind::Current,
-                        b'k' => Kind::Kern,
-                        b'g' => Kind::Glue,
-                        b'$' => Kind::Math,
-                        _ => Kind::Rule,
-                    };
-                    let Some(fields) = parse_node(&line[1..]) else {
-                        return Err(Error::Malformed {
-                            line: line_no,
-                            reason: "node record",
-                        });
-                    };
-                    self.records += 1;
-                    if self.records > self.limits.max_records {
-                        return Err(Error::LimitExceeded {
-                            what: "record count",
-                            limit: self.limits.max_records as u64,
-                        });
-                    }
-                    let x_off = self.x_offset;
-                    let y_off = self.y_offset;
-                    let rec = Record {
-                        kind,
-                        tag: fields.tag,
-                        line: fields.line,
-                        column: fields.column,
-                        // Offsets come from the file: saturate rather than overflow.
-                        x: self.to_bp(fields.x.saturating_add(x_off as i64)),
-                        y: self.to_bp(fields.y.saturating_add(y_off as i64)),
-                        width: self.to_bp(fields.w),
-                        height: self.to_bp(fields.h),
-                        depth: self.to_bp(fields.d),
-                        parent: stack.last().copied(),
-                    };
-                    let idx = page.records.len() as u32;
-                    page.records.push(rec);
-                    if matches!(kind, Kind::VBox | Kind::HBox) {
-                        stack.push(idx);
-                    }
                 }
                 // Byte counts, form references and anything newer we do not need.
                 _ => {}
@@ -582,23 +598,29 @@ struct NodeFields {
 }
 
 /// Parse `tag,line[,column]:x,y[:W[,H,D]]`.
-fn parse_node(s: &str) -> Option<NodeFields> {
-    let mut parts = s.split(':');
+///
+/// Numbers follow the rules of `str::parse`: an optional sign (`+` only for the
+/// unsigned fields), then ASCII digits, with overflow rejected. A missing or invalid
+/// column is `None`; a missing or invalid size component is 0; anything after a
+/// third `:` is ignored.
+fn parse_node(s: &[u8]) -> Option<NodeFields> {
+    let mut parts = s.split(|&b| b == b':');
     let link = parts.next()?;
     let pos = parts.next()?;
     let size = parts.next();
-    let mut l = link.split(',');
-    let tag = l.next()?.parse().ok()?;
-    let line = l.next()?.parse().ok()?;
-    let column = l.next().and_then(|c| c.parse().ok());
-    let (x, y) = pos.split_once(',')?;
-    let (x, y) = (x.parse().ok()?, y.parse().ok()?);
+    let mut l = link.split(|&b| b == b',');
+    let tag = parse_u32(l.next()?)?;
+    let line = parse_u32(l.next()?)?;
+    let column = l.next().and_then(parse_u32);
+    let comma = pos.iter().position(|&b| b == b',')?;
+    let x = parse_i64(&pos[..comma])?;
+    let y = parse_i64(&pos[comma + 1..])?;
     let (mut w, mut h, mut d) = (0, 0, 0);
     if let Some(size) = size {
-        let mut it = size.split(',');
-        w = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
-        h = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
-        d = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+        let mut it = size.split(|&b| b == b',');
+        w = it.next().and_then(parse_i64).unwrap_or(0);
+        h = it.next().and_then(parse_i64).unwrap_or(0);
+        d = it.next().and_then(parse_i64).unwrap_or(0);
     }
     Some(NodeFields {
         tag,
@@ -612,6 +634,50 @@ fn parse_node(s: &str) -> Option<NodeFields> {
     })
 }
 
+/// Digits with an optional leading `+`, as `u32::from_str` accepts them.
+fn parse_u32(s: &[u8]) -> Option<u32> {
+    let digits = s.strip_prefix(b"+").unwrap_or(s);
+    if digits.is_empty() {
+        return None;
+    }
+    let mut v: u32 = 0;
+    for &b in digits {
+        let d = b.wrapping_sub(b'0');
+        if d > 9 {
+            return None;
+        }
+        v = v.checked_mul(10)?.checked_add(u32::from(d))?;
+    }
+    Some(v)
+}
+
+/// Digits with an optional leading `+` or `-`, as `i64::from_str` accepts them.
+fn parse_i64(s: &[u8]) -> Option<i64> {
+    let (negative, digits) = match s.first() {
+        Some(b'-') => (true, &s[1..]),
+        Some(b'+') => (false, &s[1..]),
+        _ => (false, s),
+    };
+    if digits.is_empty() {
+        return None;
+    }
+    let mut v: i64 = 0;
+    for &b in digits {
+        let d = b.wrapping_sub(b'0');
+        if d > 9 {
+            return None;
+        }
+        // Accumulate towards the sign so that `i64::MIN` parses.
+        v = v.checked_mul(10)?;
+        v = if negative {
+            v.checked_sub(i64::from(d))?
+        } else {
+            v.checked_add(i64::from(d))?
+        };
+    }
+    Some(v)
+}
+
 /// Read one line, failing if it is longer than `max` bytes.
 fn read_line_limited<R: BufRead>(r: &mut R, buf: &mut Vec<u8>, max: usize) -> Result<usize, Error> {
     let mut read = 0;
@@ -620,7 +686,7 @@ fn read_line_limited<R: BufRead>(r: &mut R, buf: &mut Vec<u8>, max: usize) -> Re
         if available.is_empty() {
             return Ok(read);
         }
-        let (chunk, done) = match available.iter().position(|&b| b == b'\n') {
+        let (chunk, done) = match memchr::memchr(b'\n', available) {
             Some(i) => (&available[..=i], true),
             None => (available, false),
         };
@@ -645,6 +711,87 @@ mod tests {
     use super::*;
 
     const SAMPLE: &str = "SyncTeX Version:1\nInput:1:/work/thesis/./main.tex\nInput:2:/usr/share/texmf/report.cls\nInput:3:/work/thesis/./chapters/a.tex\nOutput:pdf\nMagnification:1000\nUnit:1\nX Offset:0\nY Offset:0\nContent:\n!100\n{1\n[1,5:4736286,45984660:27131904,41248374,0\n(3,4:4736286,10000000:27131904,500000,100000\nx3,4:4736286,10000000\ng3,4:9000000,10000000\nx3,5:15000000,10000000\nk3,5:20000000,10000000:100\n)\n(3,6:4736286,12000000:27131904,500000,100000\nx3,6:4736286,12000000\n$3,7:10000000,12000000\n)\n]\n}1\n!20\nPostamble:\nCount:9\n";
+
+    /// The `str::parse` implementation the byte parser replaced.
+    fn reference_node(s: &str) -> Option<(u32, u32, Option<u32>, i64, i64, i64, i64, i64)> {
+        let mut parts = s.split(':');
+        let link = parts.next()?;
+        let pos = parts.next()?;
+        let size = parts.next();
+        let mut l = link.split(',');
+        let tag = l.next()?.parse().ok()?;
+        let line = l.next()?.parse().ok()?;
+        let column = l.next().and_then(|c| c.parse().ok());
+        let (x, y) = pos.split_once(',')?;
+        let (x, y) = (x.parse().ok()?, y.parse().ok()?);
+        let (mut w, mut h, mut d) = (0, 0, 0);
+        if let Some(size) = size {
+            let mut it = size.split(',');
+            w = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+            h = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+            d = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+        }
+        Some((tag, line, column, x, y, w, h, d))
+    }
+
+    #[test]
+    fn byte_parser_matches_str_parse() {
+        let pieces = [
+            "0",
+            "1",
+            "42",
+            "-7",
+            "+7",
+            "+",
+            "-",
+            "",
+            "-0",
+            "+-1",
+            "4294967295",
+            "4294967296",
+            "9223372036854775807",
+            "9223372036854775808",
+            "-9223372036854775808",
+            "-9223372036854775809",
+            "1a",
+            " 1",
+            "x",
+            ",",
+            ":",
+            "\u{e9}",
+            "07",
+        ];
+        // A small deterministic generator: no extra dependencies.
+        let mut state = 0x2545_f491_4f6c_dd1d_u64;
+        let mut next = |n: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % n as u64) as usize
+        };
+        for _ in 0..200_000 {
+            let mut s = String::new();
+            for _ in 0..next(12) {
+                s.push_str(pieces[next(pieces.len())]);
+                s.push_str([",", ":", ""][next(3)]);
+            }
+            let got = parse_node(s.as_bytes())
+                .map(|f| (f.tag, f.line, f.column, f.x, f.y, f.w, f.h, f.d));
+            assert_eq!(got, reference_node(&s), "{s:?}");
+        }
+        for s in [
+            "1,2:3,4",
+            "1,2,3:-4,+5:6,7,8",
+            "1,2:3,4:",
+            "1,2:3,4:x,9",
+            "1,2:3,4:5:6",
+        ] {
+            let got = parse_node(s.as_bytes())
+                .map(|f| (f.tag, f.line, f.column, f.x, f.y, f.w, f.h, f.d));
+            assert_eq!(got, reference_node(s), "{s:?}");
+            assert!(got.is_some(), "{s:?}");
+        }
+    }
 
     fn sample() -> SyncTex {
         SyncTex::parse(SAMPLE.as_bytes(), Limits::default()).unwrap()

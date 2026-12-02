@@ -1,7 +1,7 @@
 //! Handwritten marks: `/Ink` annotations, the free strokes a tablet writes.
 //!
 //! Ink carries no text, so proofback anchors it to the source lines its bounding
-//! box covers and never claims an exact character range (D-14):
+//! box covers and never claims an exact character range:
 //!
 //! - strokes the application wrote as separate annotations are merged when they
 //!   share page and author and their boxes are closer than [`INK_MERGE_GAP`];

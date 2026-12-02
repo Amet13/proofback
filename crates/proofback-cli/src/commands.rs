@@ -745,7 +745,7 @@ fn cmd_sync(p: &Project, json: bool, dry_run: bool, quiet: bool) -> Result<usize
 }
 
 /// Whether next-step hints about overfull apply: the project has `overfull.yml` and
-/// the config does not turn hints off. proofback never runs overfull (plan §8).
+/// the config does not turn hints off. proofback never runs overfull.
 fn overfull_hints(p: &Project) -> bool {
     p.config.hints && p.root.join("overfull.yml").is_file()
 }

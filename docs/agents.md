@@ -73,7 +73,7 @@ Cursor (`.cursor/mcp.json`):
 
 [overfull](https://github.com/Amet13/overfull) checks a paper before it is sent;
 proofback starts after a reviewer read it. They share conventions, not code:
-proofback never runs overfull (plan §8, decision D-01).
+proofback never runs overfull.
 The handoffs:
 
 | Step | What happens |

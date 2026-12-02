@@ -8,22 +8,13 @@ use std::path::Path;
 
 use proofback_corpus::{Fixture, Metrics, evaluate, generate_ink};
 
-fn pdfium() -> Option<pdfium_render::prelude::Pdfium> {
-    match proofback_pdf::load_pdfium(None) {
-        Ok(p) => Some(p),
-        Err(e) if std::env::var_os("PROOFBACK_REQUIRE_PDFIUM").is_none() => {
-            eprintln!("skipping: {e}");
-            None
-        }
-        Err(e) => panic!("{e}"),
-    }
-}
-
 /// Handwritten marks (`/Ink`), a separate set with its own metrics: never exact, the
 /// wrong-anchor rate under 1% with and without SyncTeX.
 #[test]
 fn ink_set() {
-    let Some(pdfium) = pdfium() else { return };
+    let Some(pdfium) = proofback_corpus::test_pdfium() else {
+        return;
+    };
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
     let mut with = Metrics::default();
     let mut without = Metrics::default();
