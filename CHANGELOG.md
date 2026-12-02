@@ -5,6 +5,15 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Continuous integration
+
+- CI runs only the jobs a commit needs: a documentation-only commit runs none of the
+  build and test jobs, the TeX Live fixture rebuild runs when fixtures change (and
+  weekly), deterministic fuzzing when the parsers change. Build caches are shared
+  from `main`, the fuzz build is cached, and a newer commit cancels an older run.
+- Pull requests test on Linux and Windows; macOS tests run after merge on `main` and
+  weekly, because macOS runners are often unavailable for 15 minutes at a time.
+
 ### Interop with overfull 4.0
 
 - `docs/interop.md` records overfull 4.0's exit code `70` for internal errors
