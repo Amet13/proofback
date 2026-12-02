@@ -1,7 +1,7 @@
 //! JSON views of items for people and agents.
 //!
 //! Reviewer text is returned inside `untrusted_reviewer_text` so that agents can
-//! tell data from instructions (prompt-injection defence, plan section 8).
+//! tell data from instructions (prompt-injection defence, see `SECURITY.md`).
 
 use proofback_anchor::Sources;
 use proofback_model::{Item, Origin};

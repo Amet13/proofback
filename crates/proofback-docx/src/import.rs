@@ -590,7 +590,6 @@ fn locate(c: &Change, files: &[String], sources: &Sources) -> Located {
     // Window: the bookmarked paragraph, or the whole project.
     let bookmark = c.bookmark.as_deref().and_then(|b| parse_bookmark(b, files));
     let (para_fold, para_origin) = fold_docx(&c.paragraph_text);
-    let total_chars = c.paragraph_text.chars().count();
     // Folded range of the change inside the paragraph.
     let fstart = para_origin
         .iter()
@@ -604,7 +603,6 @@ fn locate(c: &Change, files: &[String], sources: &Sources) -> Located {
     let q_start = fstart.saturating_sub(ctx);
     let q_end = (fend + ctx).min(para_fold.len());
     let query: Vec<char> = para_fold[q_start..q_end].to_vec();
-    let _ = total_chars;
     if query.iter().filter(|c| c.is_alphanumeric()).count() < 4 {
         return (
             None,

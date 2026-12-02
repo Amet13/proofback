@@ -90,7 +90,7 @@ impl Config {
 
     pub fn to_toml(&self) -> String {
         let body = toml::to_string_pretty(self).expect("config serialises");
-        format!("# proofback project configuration. See docs/PLAN.md section 7.\n{body}")
+        format!("# proofback project configuration. See docs/reference.md.\n{body}")
     }
 }
 

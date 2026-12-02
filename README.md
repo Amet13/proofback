@@ -6,7 +6,7 @@
   <a href="https://amet13.github.io/proofback/">Website</a> ·
   <a href="https://amet13.github.io/proofback/app/">Browser app</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="docs/PLAN.md">Design notes</a> ·
+  <a href="docs/reference.md">Reference</a> ·
   <a href="docs/agents.md">For agents</a>
 </p>
 
@@ -180,7 +180,7 @@ Many queries go as JSON Lines on `--stdin`; the Node package has the same `locat
 
 ## Accuracy
 
-Measured in CI on every pull request (details in [`docs/PLAN.md`](docs/PLAN.md#21-implementation-notes)):
+Measured in CI on every pull request on generated test annotations; no real-world PDFs have been donated yet (details in [`docs/reference.md`](docs/reference.md#accuracy)):
 
 | Input | Exact range | Wrong anchor |
 |---|---|---|
@@ -237,7 +237,9 @@ PROOFBACK_REQUIRE_PDFIUM=1 cargo test --workspace  # tests and accuracy gates
 cd tools && npm ci && npx playwright install chromium && npm run check   # website
 ```
 
-Rules for changes (accuracy gates, untrusted input, no telemetry) are in
+What 1.0 keeps stable (commands, exit codes, JSON, schemas, Node API, MCP tools) is in
+[`docs/stability.md`](docs/stability.md). Rules for changes (accuracy gates, untrusted
+input, no telemetry) are in
 [`AGENTS.md`](AGENTS.md); releases are automatic ([`docs/releasing.md`](docs/releasing.md)).
 Security reports: [`SECURITY.md`](SECURITY.md).
 

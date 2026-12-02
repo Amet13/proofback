@@ -49,7 +49,7 @@ pub fn classify(a: &PdfAnnotation) -> Classified {
                 Kind::Comment
             }
         }
-        // A handwritten mark is a comment on what it covers (plan §4.3).
+        // A handwritten mark is a comment on what it covers (`docs/reference.md`, "PDF annotations").
         "Ink" => Kind::Comment,
         "Square" | "Circle" | "Polygon" | "PolyLine" | "Line" => Kind::General,
         _ => Kind::General,

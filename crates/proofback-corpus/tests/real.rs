@@ -1,5 +1,5 @@
 //! The real-world set in `fixtures/real/` (PDFs annotated in real applications),
-//! reported separately from the synthetic corpus, with its gates (plan §12):
+//! reported separately from the synthetic corpus, with its gates:
 //! - wrong-anchor rate under 1% (with and without SyncTeX);
 //! - exact-range recall of at least [`REAL_EXACT_GATE`] with SyncTeX, once the set has
 //!   [`REAL_EXACT_MIN_ITEMS`] items.
@@ -30,17 +30,6 @@ fn pdfium_lock() -> std::sync::MutexGuard<'static, ()> {
     PDFIUM
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
-fn pdfium() -> Option<pdfium_render::prelude::Pdfium> {
-    match proofback_pdf::load_pdfium(None) {
-        Ok(p) => Some(p),
-        Err(e) if std::env::var_os("PROOFBACK_REQUIRE_PDFIUM").is_none() => {
-            eprintln!("skipping: {e}");
-            None
-        }
-        Err(e) => panic!("{e}"),
-    }
 }
 
 fn fixtures() -> PathBuf {
@@ -136,7 +125,9 @@ fn empty_set_loads_as_no_data() {
 #[test]
 fn sample_donation_is_scored_per_app() {
     let _pdfium = pdfium_lock();
-    let Some(pdfium) = pdfium() else { return };
+    let Some(pdfium) = proofback_corpus::test_pdfium() else {
+        return;
+    };
     let tmp = tempfile::tempdir().unwrap();
     let (_, n) = sample(&pdfium, tmp.path());
     let set = load_all(&tmp.path().join("real")).unwrap();
@@ -159,7 +150,9 @@ fn sample_donation_is_scored_per_app() {
 #[test]
 fn validation_accepts_a_clean_donation_and_rejects_names() {
     let _pdfium = pdfium_lock();
-    let Some(pdfium) = pdfium() else { return };
+    let Some(pdfium) = proofback_corpus::test_pdfium() else {
+        return;
+    };
     let tmp = tempfile::tempdir().unwrap();
     // The checks look for the project next to fixtures/real.
     let root = tmp.path().join("fixtures");
@@ -247,7 +240,9 @@ fn real_world_set() {
         return;
     }
     let _pdfium = pdfium_lock();
-    let Some(pdfium) = pdfium() else { return };
+    let Some(pdfium) = proofback_corpus::test_pdfium() else {
+        return;
+    };
     let with = evaluate_real(&set, &fixtures, &pdfium, true).unwrap();
     let without = evaluate_real(&set, &fixtures, &pdfium, false).unwrap();
     eprintln!(

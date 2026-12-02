@@ -1,4 +1,4 @@
-//! Notes corpus (plan section 16, M6): notes written the way reviewers write them,
+//! Notes corpus: notes written the way reviewers write them,
 //! with ground truth from unique phrases and the document's section numbering.
 //! Gate: wrong-anchor rate under 1%.
 

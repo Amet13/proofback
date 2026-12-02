@@ -18,20 +18,11 @@ use proofback_model::Origin;
 use proofback_model::locate::Query;
 use proofback_pdf::{Limits, PageText, extract};
 
-fn pdfium() -> Option<pdfium_render::prelude::Pdfium> {
-    match proofback_pdf::load_pdfium(None) {
-        Ok(p) => Some(p),
-        Err(e) if std::env::var_os("PROOFBACK_REQUIRE_PDFIUM").is_none() => {
-            eprintln!("skipping: {e}");
-            None
-        }
-        Err(e) => panic!("{e}"),
-    }
-}
-
 #[test]
 fn locator_matches_import() {
-    let Some(pdfium) = pdfium() else { return };
+    let Some(pdfium) = proofback_corpus::test_pdfium() else {
+        return;
+    };
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
     let mut compared = 0;
     for name in ["thesis-long", "article-twocolumn", "thesis-basic"] {

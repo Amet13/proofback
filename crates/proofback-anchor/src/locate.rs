@@ -1,6 +1,6 @@
 //! The locator: a stateless query from a PDF position to a source range, through the
 //! same pipeline as [`crate::import`] (SyncTeX candidates, then text alignment), and
-//! with the same honesty about confidence (D-14).
+//! with the same honesty about confidence.
 
 use std::collections::HashMap;
 

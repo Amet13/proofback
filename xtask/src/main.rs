@@ -192,8 +192,14 @@ fn pdfium(root: &Path, platform_override: Option<&str>) -> Result<()> {
         .find(|(p, _)| *p == platform)
         .context("platform not pinned")?;
     let dest = root.join("target/pdfium");
+    // Unpack into an empty directory, with the archive outside it: Windows tar can
+    // refuse to overwrite files from an earlier unpack (a restored build cache),
+    // mistaking them for the archive it is reading.
+    if dest.exists() {
+        std::fs::remove_dir_all(&dest)?;
+    }
     std::fs::create_dir_all(&dest)?;
-    let archive = dest.join(format!("pdfium-{platform}.tgz"));
+    let archive = root.join(format!("target/pdfium-{platform}.tgz"));
     let url = format!(
         "https://github.com/bblanchon/pdfium-binaries/releases/download/{}/pdfium-{platform}.tgz",
         PDFIUM_TAG.replace('/', "%2F")

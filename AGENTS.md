@@ -10,7 +10,9 @@ LaTeX project, see `docs/agents.md`.)
 - `fixtures/` LaTeX projects with built PDFs and SyncTeX files (`fixtures/generate.py`,
   `cargo xtask fixtures`).
 - `site/` static website; `tools/` checks for it.
-- `docs/PLAN.md` the plan and decision log. Keep it in sync with behaviour changes.
+- `docs/reference.md` commands, matching, files, performance and accuracy;
+  `docs/stability.md` the 1.x interface promise. Keep both in sync with behaviour
+  changes.
 
 ## Commands
 
