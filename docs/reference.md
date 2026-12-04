@@ -44,6 +44,10 @@ print data take `--json`.
 | `3` | Unreadable or invalid input |
 | `4` | Refused write: the anchored text changed, an encoding cannot round-trip, or a path is outside the project |
 
+When whatever reads proofback's output stops early (`proofback list | head -1`),
+proofback stops quietly with `0`. Any other failure to write standard output, such
+as a full disk, is reported with `3`.
+
 ### JSON output
 
 Command JSON (`--json` and MCP results) carries `tool`, `version` and

@@ -5,6 +5,15 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Fixed
+
+- Piping output into a command that stops reading early, such as
+  `proofback list | head -1`, no longer ends in a panic (exit code 101): proofback
+  stops quietly with exit code 0. Other failures to write standard output, such as a
+  full disk, are reported on one line with exit code 3.
+- Size limits on input files are enforced while reading, not only before it, so a
+  file that grows during an import cannot exceed them.
+
 ## 1.0.0 (2026-12-02)
 
 ### Stable from 1.0

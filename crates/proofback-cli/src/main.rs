@@ -1,6 +1,25 @@
 //! `proofback`: map reviewer feedback on a PDF to the exact line of your LaTeX
 //! source, track what you did about it, and send the answers back.
 
+// Every module prints through these, not the standard macros: `std`'s `print!` and
+// `println!` panic when stdout is closed, so `proofback list | head -1` used to end
+// in a panic (exit 101). They are defined before the modules so they shadow the
+// prelude macros everywhere in the crate.
+macro_rules! print {
+    ($($arg:tt)*) => {
+        $crate::output::write_stdout(::std::format_args!($($arg)*))
+    };
+}
+
+macro_rules! println {
+    () => {
+        $crate::output::write_stdout(::std::format_args!("\n"))
+    };
+    ($($arg:tt)*) => {
+        $crate::output::write_stdout(::std::format_args!("{}\n", ::std::format_args!($($arg)*)))
+    };
+}
+
 mod commands;
 mod docx_cmd;
 mod extract;

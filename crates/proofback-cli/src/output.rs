@@ -18,6 +18,31 @@ pub fn envelope(value: serde_json::Value) -> serde_json::Value {
     }
 }
 
+/// Write to stdout for the crate's `print!` and `println!` (see `main.rs`).
+///
+/// When the reader has gone away (`proofback list | head -1`), the process ends
+/// quietly with exit code 0, as it would by `SIGPIPE` in a C tool: nothing more can
+/// reach the reader, and files are only ever replaced atomically, so stopping here
+/// leaves no half-written state. Any other write error (a full disk, say) is reported
+/// with exit code 3, like other I/O failures.
+pub fn write_stdout(args: std::fmt::Arguments<'_>) {
+    use std::io::Write as _;
+    let mut out = std::io::stdout().lock();
+    // Flush too, so a partial line is not left for the exit-time flush, which
+    // ignores errors.
+    if let Err(e) = out.write_fmt(args).and_then(|()| out.flush()) {
+        stdout_failed(&e);
+    }
+}
+
+fn stdout_failed(e: &std::io::Error) -> ! {
+    if e.kind() == std::io::ErrorKind::BrokenPipe {
+        std::process::exit(0);
+    }
+    eprintln!("proofback: cannot write to standard output: {e}");
+    std::process::exit(3);
+}
+
 /// Print a `--json` result: pretty-printed, with the [`envelope`] fields.
 pub fn print_json<T: serde::Serialize>(value: &T) {
     let v = envelope(serde_json::to_value(value).expect("json"));
