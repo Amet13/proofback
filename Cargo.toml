@@ -36,6 +36,10 @@ format_push_string = "allow"
 format_collect = "allow"
 type_complexity = "allow"
 implicit_hasher = "allow"
+# Placeholders and debugging aids must not reach a release.
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
 
 [profile.release]
 lto = "thin"

@@ -191,16 +191,30 @@ fn emit(path: Option<&Path>, text: &str) -> Result<()> {
     }
 }
 
+/// Read a file of at most `max_mb` MB. The read itself is bounded, so a file that
+/// grows after the size check cannot make it read more.
 pub(crate) fn read_limited(path: &Path, max_mb: u64) -> Result<Vec<u8>> {
-    let meta = std::fs::metadata(path)
-        .map_err(|e| Error::Input(format!("cannot read {}: {e}", path.display())))?;
-    if meta.len() > max_mb * 1024 * 1024 {
-        return Err(Error::Input(format!(
+    use std::io::Read as _;
+    let cannot = |e: std::io::Error| Error::Input(format!("cannot read {}: {e}", path.display()));
+    let limit = max_mb.saturating_mul(1024 * 1024);
+    let too_large = || {
+        Error::Input(format!(
             "{} is larger than the {max_mb} MB limit",
             path.display()
-        )));
+        ))
+    };
+    let file = std::fs::File::open(path).map_err(cannot)?;
+    if file.metadata().map_err(cannot)?.len() > limit {
+        return Err(too_large());
     }
-    std::fs::read(path).map_err(|e| Error::Input(format!("cannot read {}: {e}", path.display())))
+    let mut data = Vec::new();
+    file.take(limit.saturating_add(1))
+        .read_to_end(&mut data)
+        .map_err(cannot)?;
+    if data.len() as u64 > limit {
+        return Err(too_large());
+    }
+    Ok(data)
 }
 
 /// Find the SyncTeX file for a PDF.
