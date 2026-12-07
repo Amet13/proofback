@@ -1,0 +1,32 @@
+# Runs the install script people actually use (the one on the latest release) on a fresh
+# Linux runner, every night, and checks that the installed program starts. A release that
+# ships a broken installer, a missing asset or a bad checksum is found the next morning,
+# not by a user. Linux only: macOS runners cost minutes on a free plan, and the macOS and
+# Windows installers are covered when a release is made. The watchdog opens an issue when
+# the nightly run fails.
+name: Install nightly
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  pull_request:
+    paths: [.github/workflows/install-nightly.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-sh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install the latest release with the published script
+        run: |
+          curl -fsSL --retry 3 https://github.com/Amet13/proofback/releases/latest/download/install.sh | sh
+      - name: The program starts
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          command -v proofback
+          proofback --version
+          proofback --help > /dev/null
