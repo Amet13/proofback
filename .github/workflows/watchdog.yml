@@ -1,0 +1,37 @@
+# Opens one issue per workflow when a run on main, a scheduled run or a release tag run
+# fails, and closes it when the next such run succeeds. GitHub mails nobody about a failed
+# scheduled run. Runs on pull requests are not reported: their authors see them.
+# The logic is in .github/scripts/watchdog.sh.
+name: Watchdog
+
+on:
+  workflow_run:
+    workflows: [Rust, Release, Fuzz, Website]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    if: github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Report or close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NAME: ${{ github.event.workflow_run.name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          URL: ${{ github.event.workflow_run.html_url }}
+        run: bash .github/scripts/watchdog.sh "$NAME" "$CONCLUSION" "$BRANCH" "$EVENT" "$URL"

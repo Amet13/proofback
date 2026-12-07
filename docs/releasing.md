@@ -131,3 +131,15 @@ its name at run time, so renaming the branch does not break releases. The workfl
 pushes the "Release" commit there with the built-in token. If a branch protection
 rule blocks that, allow GitHub Actions to bypass it, or release by merging a version
 bump instead.
+
+## Keeping the repository up to date
+
+Three workflows keep routine work off a person's list:
+
+- **Dependabot auto-merge** labels Dependabot's weekly pull request `automerge` when it
+  holds no major update. Major updates wait for a person.
+- **Automerge** merges a labelled pull request (opened by the owner, a workflow or
+  Dependabot) once every check on its head commit has passed, then starts Rust on `main`.
+  A pull request behind `main` is not merged: an issue asks for "Update branch".
+- **Watchdog** opens "Automation failed: <workflow>" when Rust, Release, Fuzz or Website
+  fails on `main`, on a schedule or on a tag, and closes it when the next run succeeds.
