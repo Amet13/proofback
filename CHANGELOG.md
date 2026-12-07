@@ -5,6 +5,12 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Changed
+
+- The README and the home page lead with the browser app and link the guide shared with
+  overfull, From draft to camera-ready. overfull's `reviewer-flagged-reference` reads
+  the open notes in `.proofback/rounds/`; proofback's output is unchanged.
+
 ## 1.0.1 (2026-12-07)
 
 ### Fixed
