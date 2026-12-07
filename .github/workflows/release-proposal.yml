@@ -1,0 +1,60 @@
+# On the 1st of each month, opens a pull request "Release X.Y.Z" when `## Unreleased` has
+# entries and shipped files changed since the last release: a minor bump when it has an
+# `### Added` section, else a patch bump, never a major one. The pull request only bumps
+# the version (cargo xtask bump). Merging it publishes the release through release.yml,
+# so a person decides; nothing is tagged or published here.
+name: Release proposal
+
+on:
+  schedule:
+    - cron: "11 4 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - name: Propose a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          level="$(bash .github/scripts/release-level.sh)"
+          if [ "$level" = none ]; then
+            echo "Nothing to release."
+            exit 0
+          fi
+          open="$(gh api "repos/$GH_REPO/pulls?state=open&head=${GH_REPO%%/*}:automation/release" --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then
+            echo "Release pull request #$open is already open."
+            exit 0
+          fi
+          cargo xtask bump "$level"
+          v="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B automation/release
+          git commit -qam "Release $v"
+          git push -f origin automation/release
+          body="$(printf '%s\n' \
+            "Proposed by the monthly release workflow: a $level bump from \`## Unreleased\`." \
+            "Merging this pull request publishes v$v through release.yml. Close it to skip a month." )"
+          pr="$(gh api "repos/$GH_REPO/pulls" -f title="Release $v" -f head=automation/release \
+            -f base="${GITHUB_REF_NAME}" -f body="$body" --jq .number)"
+          # A pull request opened with the built-in token starts no checks: start Rust on it.
+          gh workflow run rust.yml --ref automation/release
+          echo "Opened #$pr for v$v."
