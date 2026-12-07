@@ -134,11 +134,11 @@ bump instead.
 
 ## Keeping the repository up to date
 
-Three workflows keep routine work off a person's list:
+Workflows keep routine work off a person's list:
 
-- **Dependabot auto-merge** labels Dependabot's weekly pull request `automerge` when it
-  holds no major update. Major updates wait for a person.
-- **Automerge** merges a labelled pull request (opened by the owner, a workflow or
+- **Automerge** first labels Dependabot's weekly pull request `automerge` when its
+  description lists no major update (major updates, and descriptions it cannot read, wait
+  for a person), then merges a labelled pull request (opened by the owner, a workflow or
   Dependabot) once every check on its head commit has passed, then starts Rust on `main`.
   A pull request behind `main` is not merged: an issue asks for "Update branch".
 - **Watchdog** opens "Automation failed: <workflow>" when Rust, Release, Fuzz or Website
