@@ -1,0 +1,42 @@
+# Labels Dependabot's weekly pull request with `automerge` when it holds only patch, minor
+# and digest updates; automerge.yml merges it once Rust passes. A pull request with a major
+# update stays open for a person. Never checks out the pull request's code.
+name: Dependabot auto-merge
+
+on:
+  pull_request_target:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  label:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+      - name: Label for automerge
+        # One weekly pull request holds every ecosystem (dependabot.yml): label it only
+        # when none of its updates is a major version (digest updates have no type).
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPS: ${{ steps.metadata.outputs.updated-dependencies-json }}
+        run: |
+          majors="$(jq -r '[.[] | select(.updateType == "version-update:semver-major") | .dependencyName] | join(", ")' <<< "${DEPS:-[]}")"
+          if [ -n "$majors" ]; then
+            echo "Not labelled: major updates wait for a person ($majors)."
+            exit 0
+          fi
+          gh label create automerge --repo "$GITHUB_REPOSITORY" --color 0e8a16 \
+            --description "Merged automatically when CI passes" 2>/dev/null || true
+          gh pr edit "$PR_URL" --add-label automerge

@@ -1,0 +1,44 @@
+# Merges a pull request labelled `automerge` (Dependabot patch and minor updates) once
+# every check on its head commit has passed. It runs after Rust finishes, never checks out
+# the pull request's code, and skips pull requests from forks. Without it, every passing
+# weekly update waits for a person.
+#
+# A merge made with GITHUB_TOKEN starts no workflows, so after merging it starts Rust on
+# main itself (.github/scripts/automerge.sh).
+name: Automerge
+
+on:
+  workflow_run:
+    workflows: [Rust]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: automerge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      checks: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Merge when every check passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bash .github/scripts/automerge.sh "$BRANCH" "$SHA"

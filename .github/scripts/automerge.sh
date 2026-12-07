@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Merges the open same-repository pull request for <branch> labelled `automerge` when its
+# head is <sha>, every check run on <sha> passed and the branch is not behind main, then
+# starts the Rust workflow on main (a merge made with GITHUB_TOKEN starts no workflows by
+# itself). Release is not started: it runs on a version change, which these pull
+# requests never make.
+#
+# A branch behind main was tested without main's newest commits, so it is not merged: an
+# issue asks a person to press "Update branch" (a branch updated with GITHUB_TOKEN would
+# start no checks), and the issue closes when the pull request merges.
+#
+# Only pull requests opened by the repository owner, the repository's own workflows or
+# Dependabot are merged; anyone else's is left for a person, even with the label.
+#
+#   .github/scripts/automerge.sh <branch> <sha> [check suite to ignore]
+#
+# Needs GH_TOKEN (contents: write, pull-requests: write, actions: write, checks: read,
+# issues: write) and GH_REPO. Never checks out or runs the pull request's code.
+set -euo pipefail
+branch="$1"
+sha="$2"
+ignore_suite="${3:-0}"
+here="$(cd "$(dirname "$0")" && pwd)"
+owner="${GH_REPO%%/*}"
+
+pr="$(SHA="$sha" OWNER="$owner" gh pr list --head "$branch" --state open \
+  --json number,headRefOid,labels,isCrossRepository,author \
+  --jq '[.[] | select(.isCrossRepository == false and .headRefOid == env.SHA
+      and any(.labels[]; .name == "automerge")
+      and (.author.login | IN(env.OWNER, "app/github-actions", "github-actions[bot]",
+        "app/dependabot", "dependabot[bot]")))][0].number // empty')"
+if [ -z "$pr" ]; then
+  echo "No open same-repository PR labelled automerge at $sha opened by $owner, GitHub Actions or Dependabot."
+  exit 0
+fi
+
+# "failed <name>" or "pending <name>" for every check run that has not passed.
+checks="$(gh api "repos/$GH_REPO/commits/$sha/check-runs?per_page=100" --paginate \
+  --jq ".check_runs[] | select(.check_suite.id != $ignore_suite) |
+    if .status != \"completed\" then \"pending \" + .name
+    elif (.conclusion as \$c | [\"success\",\"skipped\",\"neutral\"] | index(\$c)) then empty
+    else \"failed \" + .name end")"
+if grep -q '^failed ' <<< "$checks"; then
+  echo "Not merging #$pr; failed:"
+  sed -n 's/^failed //p' <<< "$checks"
+  exit 0
+fi
+if [ -n "$checks" ]; then
+  echo "Not merging #$pr yet; waiting for:"
+  sed -n 's/^pending //p' <<< "$checks"
+  exit 0
+fi
+
+behind_title="Automation pull request #$pr is behind main"
+behind="$(gh api "repos/$GH_REPO/compare/main...$sha" --jq .behind_by)"
+if [ "$behind" -gt 0 ]; then
+  body="$(mktemp)"
+  {
+    echo "Pull request #$pr passed CI but is $behind commit(s) behind main. Press \"Update"
+    echo "branch\" on the pull request (CI then runs again and the pull request merges"
+    echo "itself), or close it."
+    echo
+    echo "This issue closes itself when the pull request is merged."
+  } > "$body"
+  bash "$here/issue.sh" "$behind_title" "$body"
+  exit 0
+fi
+
+gh pr merge "$pr" --squash --delete-branch
+empty="$(mktemp)"
+: > "$empty"
+bash "$here/issue.sh" "$behind_title" "$empty" > /dev/null || true
+gh workflow run rust.yml --ref main
+echo "Merged #$pr and started rust on main."
