@@ -6,7 +6,7 @@ name: Watchdog
 
 on:
   workflow_run:
-    workflows: [Rust, Release, Fuzz, Website, Interop, Release proposal]
+    workflows: [Rust, Release, Fuzz, Website, Interop, Release proposal, Install nightly]
     types: [completed]
 
 permissions:
