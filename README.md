@@ -27,6 +27,11 @@ why), and writes your replies back into the reviewer's own PDF or a response let
   as untrusted.
 - **Private.** The core makes no network calls; the browser app never uploads a file.
 
+**Start in your browser.** Writing on Overleaf? Download the source zip and the
+reviewer's PDF and open the [browser app](https://amet13.github.io/proofback/app/):
+nothing to install. The whole loop, from the check before you submit to the reply after
+the reviews, is in [From draft to camera-ready](https://amet13.github.io/overfull/docs/paper-workflow/).
+
 ## Contents
 
 - [Why this exists](#why-this-exists)
@@ -254,6 +259,10 @@ it. proofback starts **after** someone has read it. Together they close the loop
    you work through the items with `apply`, `resolve` and `sync`.
 3. **Before you resubmit**: `overfull check` again, `overfull diff` for a PDF with
    the changes highlighted, and `proofback letter --diff-pdf` for the response.
+
+When an open note sits on a line that cites a reference overfull could not confirm,
+`overfull check` adds `reviewer-flagged-reference` (key, file and line; never the
+reviewer's text). Both tools share [Interop v1](docs/interop.md).
 
 proofback never runs overfull. When the project has `overfull.yml`, `apply` and
 `sync` end with a one-line reminder (`hints = false` in the config turns it off). See

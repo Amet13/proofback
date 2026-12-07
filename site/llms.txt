@@ -7,6 +7,7 @@
 - [Reference](https://github.com/Amet13/proofback/blob/main/docs/reference.md): commands, exit codes, annotation types, matching pipeline, files, performance, accuracy
 - [Stability](https://github.com/Amet13/proofback/blob/main/docs/stability.md): what stays compatible across 1.x releases
 - [Agent guide](https://github.com/Amet13/proofback/blob/main/docs/agents.md): MCP tools, guard rails, JSON output
+- [From draft to camera-ready (with overfull)](https://amet13.github.io/overfull/docs/paper-workflow/): the whole loop for a paper on Overleaf
 - [Browser app](https://amet13.github.io/proofback/app/)
 - [README](https://github.com/Amet13/proofback/blob/main/README.md)
 - [Security policy](https://github.com/Amet13/proofback/blob/main/SECURITY.md)
