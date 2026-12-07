@@ -5,6 +5,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+## 1.0.1 (2026-12-07)
+
 ### Fixed
 
 - Piping output into a command that stops reading early, such as
