@@ -35,6 +35,15 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts
+      - name: Label Dependabot's patch and minor updates
+        # Runs here, after Rust passed, instead of in a pull_request_target workflow
+        # (which never started: startup_failure on every run).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bash .github/scripts/label-dependabot.sh "$BRANCH" "$SHA"
       - name: Merge when every check passed
         env:
           GH_TOKEN: ${{ github.token }}
