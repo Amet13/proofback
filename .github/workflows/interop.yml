@@ -1,0 +1,34 @@
+# docs/interop.md is one specification kept in two repositories (proofback and overfull). A change
+# in one that is not copied to the other makes the two tools disagree on locations,
+# confidence and exit codes. This compares the file with the other repository's on every
+# pull request that touches it, and weekly, so the second pull request cannot be forgotten.
+# The watchdog opens an issue when the weekly run fails.
+name: Interop
+
+on:
+  pull_request:
+    paths: [docs/interop.md, .github/workflows/interop.yml]
+  schedule:
+    - cron: "17 5 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  same-spec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/interop.md
+      - name: Compare with overfull
+        run: |
+          curl -fsSL --retry 3 -o /tmp/other.md \
+            https://raw.githubusercontent.com/Amet13/overfull/main/docs/interop.md
+          if ! diff -u /tmp/other.md docs/interop.md; then
+            echo "::error file=docs/interop.md::differs from overfull/docs/interop.md; carry the change over in a pull request there"
+            exit 1
+          fi

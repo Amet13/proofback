@@ -143,3 +143,6 @@ Three workflows keep routine work off a person's list:
   A pull request behind `main` is not merged: an issue asks for "Update branch".
 - **Watchdog** opens "Automation failed: <workflow>" when Rust, Release, Fuzz or Website
   fails on `main`, on a schedule or on a tag, and closes it when the next run succeeds.
+- **Interop** compares `docs/interop.md` with overfull's copy on every pull request that
+  touches it and weekly; the watchdog reports a difference. Merge the change in both
+  repositories.
