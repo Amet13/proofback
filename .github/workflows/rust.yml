@@ -262,3 +262,42 @@ jobs:
           # About a minute in total; the normaliser does more work per input.
           cargo fuzz run --target x86_64-unknown-linux-gnu synctex -- -seed=1 -runs=1500000 -timeout=10
           cargo fuzz run --target x86_64-unknown-linux-gnu tex_normalize -- -seed=1 -runs=500000 -timeout=10
+
+  # A branch that the automerge workflow brought up to date with main (GITHUB_TOKEN) gets
+  # no approved pull_request run, so it dispatches this workflow on the branch. When that
+  # run passes, this job merges the pull request, if it is labelled `automerge`.
+  automerge:
+    name: Merge the updated pull request
+    needs: [changes, lint, test, msrv, wasm, deny, fixtures, perf, vscode, fuzz]
+    if: >-
+      always() && !cancelled() && github.event_name == 'workflow_dispatch' && needs.lint.result != 'failure' &&
+      (startsWith(github.ref, 'refs/heads/claude/') || startsWith(github.ref, 'refs/heads/dependabot/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      checks: read
+      issues: write
+    steps:
+      # The scripts from main, not from the branch under test.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: main
+          sparse-checkout: .github/scripts
+      - name: Merge when every check passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTS: ${{ toJSON(needs.*.result) }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          if jq -e 'any(.[]; . != "success" and . != "skipped")' <<< "$RESULTS" > /dev/null; then
+            echo "A job did not pass, so nothing is merged."
+            exit 0
+          fi
+          suite="$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq .check_suite_id)"
+          bash .github/scripts/automerge.sh "$BRANCH" "$SHA" "$suite"

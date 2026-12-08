@@ -5,9 +5,12 @@
 # itself). Release is not started: it runs on a version change, which these pull
 # requests never make.
 #
-# A branch behind main was tested without main's newest commits, so it is not merged: an
-# issue asks a person to press "Update branch" (a branch updated with GITHUB_TOKEN would
-# start no checks), and the issue closes when the pull request merges.
+# A branch behind main was tested without main's newest commits, so it is not merged: main
+# is merged into it and the Rust workflow is dispatched on it (a branch updated with
+# GITHUB_TOKEN gets only pull_request runs that wait for a person's approval; the
+# dispatched run does not). That run's `automerge` job calls this script again and merges.
+# When the update fails, an issue asks a person to press "Update branch"; it closes when
+# the pull request merges.
 #
 # Only pull requests opened by the repository owner, the repository's own workflows or
 # Dependabot are merged; anyone else's is left for a person, even with the label.
@@ -54,6 +57,11 @@ fi
 behind_title="Automation pull request #$pr is behind main"
 behind="$(gh api "repos/$GH_REPO/compare/main...$sha" --jq .behind_by)"
 if [ "$behind" -gt 0 ]; then
+  if gh api -X PUT "repos/$GH_REPO/pulls/$pr/update-branch" -f expected_head_sha="$sha" > /dev/null; then
+    gh workflow run rust.yml --ref "$branch"
+    echo "#$pr is $behind commit(s) behind main: merged main into $branch and started rust on it; that run merges it."
+    exit 0
+  fi
   body="$(mktemp)"
   {
     echo "Pull request #$pr passed CI but is $behind commit(s) behind main. Press \"Update"
