@@ -15,7 +15,12 @@
 .opt { font-weight: var(--w-regular); color: var(--muted); font-size: var(--fs-s); margin-left: 6px; }
 .hint { margin: 2px 0 10px; color: var(--muted); font-size: var(--fs-s); }
 .pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: var(--fs-s); color: var(--muted); }
-input[type=file] { font: inherit; font-size: var(--fs-s); color: var(--ink); max-width: 100%; }
+/* Native file inputs are drop targets already; dress them as one. */
+input[type=file] { font: inherit; font-size: var(--fs-s); color: var(--muted); max-width: 100%; min-width: min(100%, 300px); padding: 10px; border: 1.5px dashed var(--muted); border-radius: var(--radius); background: var(--control); cursor: pointer; transition: border-color .12s, background-color .12s; }
+input[type=file]:hover, input[type=file]:focus-visible { border-color: var(--ink); background: var(--yellow-soft); color: var(--on-yellow); }
+input[type=file]::file-selector-button { font: inherit; font-weight: var(--w-strong); color: var(--on-yellow); background: var(--yellow); border: 1px solid var(--yellow-edge); border-radius: 3px; padding: 5px 12px; margin-right: 12px; cursor: pointer; }
+input[type=file]::file-selector-button:hover { background: var(--yellow-hover); }
+@media (prefers-reduced-motion: reduce) { input[type=file] { transition: none; } }
 .setup-actions { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .check { font-size: var(--fs-s); display: flex; gap: 8px; align-items: center; }
 .status-line { margin: 0; font-size: var(--fs-s); color: var(--muted); min-height: 1.4em; }
