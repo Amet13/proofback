@@ -243,3 +243,17 @@ body:not(.app) main > section:not(.intro):not(.viewer) { max-width: 1200px; marg
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media print { .top nav, .viewer, .viewer-hint, .thread { display: none; } body { background: #fff; } }
+
+/* Route: the paper's journey as a row of highlighted stops */
+.route-lead { max-width: 64ch; color: var(--muted); }
+.route-list { list-style: none; margin: 24px 0 16px; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; counter-reset: stop; }
+.route-list li { counter-increment: stop; background: var(--control); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.route-list li::before { content: counter(stop); font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); }
+.route-list b { font-weight: var(--w-strong); }
+.route-list span { font-size: var(--fs-s); color: var(--muted); }
+.route-list em { font-style: normal; color: var(--ink); background: var(--yellow-soft); color: var(--on-yellow); padding: 0 3px; }
+.route-list .here { background: var(--yellow); border-color: var(--yellow-edge); color: var(--on-yellow); }
+.route-list .here::before, .route-list .here span { color: var(--on-yellow); }
+.route-list .here em { background: var(--paper); }
+@media (max-width: 899px) { .route-list { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .route-list { grid-template-columns: 1fr; } }
