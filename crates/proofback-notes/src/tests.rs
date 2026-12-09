@@ -188,6 +188,6 @@ fn imports_a_saved_review_page() {
     assert!(
         notes
             .iter()
-            .all(|n| !n.text.contains("no</p>") && !n.text.contains("<"))
+            .all(|n| !n.text.contains("no</p>") && !n.text.contains('<'))
     );
 }
