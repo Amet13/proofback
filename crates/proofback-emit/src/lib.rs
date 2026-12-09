@@ -268,6 +268,19 @@ fn status_sentence(s: Status) -> &'static str {
     }
 }
 
+/// Where the quoted text was edited since the review, for items `sync` marked changed.
+fn changed_lines(it: &Item) -> Option<String> {
+    if it.anchor.state != proofback_model::AnchorState::Changed {
+        return None;
+    }
+    let t = it.target.as_ref()?;
+    Some(if t.end_line > t.line {
+        format!("{}:{}-{}", t.file, t.line, t.end_line)
+    } else {
+        format!("{}:{}", t.file, t.line)
+    })
+}
+
 fn letter_md(items: &[&Item], title: &str, diff_pdf: Option<&str>) -> String {
     let mut out = format!("# {}\n\n", md_escape(title));
     if let Some(f) = diff_pdf {
@@ -294,6 +307,9 @@ fn letter_md(items: &[&Item], title: &str, diff_pdf: Option<&str>) -> String {
             }
             if let Some(c) = &it.resolution.commit {
                 let _ = writeln!(out, "\n_Change: commit `{c}`._");
+            }
+            if let Some(l) = changed_lines(it) {
+                let _ = writeln!(out, "\n_Changed in `{}`._", l.replace('`', "'"));
             }
             out.push('\n');
         }
@@ -340,6 +356,13 @@ fn letter_tex(items: &[&Item], title: &str, diff_pdf: Option<&str>) -> String {
                     out,
                     "\\emph{{Change: commit \\texttt{{{}}}.}}\n",
                     tex_escape(c)
+                );
+            }
+            if let Some(l) = changed_lines(it) {
+                let _ = writeln!(
+                    out,
+                    "\\emph{{Changed in \\texttt{{{}}}.}}\n",
+                    tex_escape(&l)
                 );
             }
         }
@@ -634,6 +657,20 @@ mod tests {
             Some(RebuttalLimit::Chars(6000))
         );
         assert_eq!(RebuttalLimit::preset("nowhere"), None);
+    }
+
+    #[test]
+    fn letters_name_changed_lines_only_for_edited_text() {
+        let mut it = item();
+        for fmt in [LetterFormat::Markdown, LetterFormat::Latex] {
+            assert!(!letter(&[&it], "R", fmt).contains("Changed in"));
+        }
+        it.anchor.state = AnchorState::Changed;
+        it.target.as_mut().unwrap().end_line = 5;
+        let md = letter(&[&it], "R", LetterFormat::Markdown);
+        assert!(md.contains("_Changed in `ch/a.tex:3-5`._"), "{md}");
+        let tex = letter(&[&it], "R", LetterFormat::Latex);
+        assert!(tex.contains("Changed in \\texttt{ch/a.tex:3-5}."), "{tex}");
     }
 
     #[test]
