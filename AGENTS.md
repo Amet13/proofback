@@ -35,3 +35,14 @@ cargo xtask schema            # after changing proofback-model
 - Use plain English in user-facing text; no em dashes on the website.
 - Note user-visible changes in `CHANGELOG.md` under `## Unreleased`. Releases are
   automatic (`docs/releasing.md`); never tag or publish by hand.
+
+## CI minutes (free plan: keep them low)
+
+- Do not re-run or dispatch `ci`/`Rust` to "kick" automerge. Opening or pushing the PR
+  runs CI once; the automerge workflow merges when it finishes. A re-run of an unchanged
+  commit never helps and costs the same as the first run.
+- If a PR passed CI but is not merged, read the "cannot be merged yet" issue or the
+  automerge run log. A base-branch policy block needs Amet; leave it and move on.
+- Re-run only a job that failed for a runner or network reason, once, and only that job
+  (`rerun-failed-jobs`).
+- Don't push several commits in a row; batch them, each push starts a full run.
