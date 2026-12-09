@@ -5,6 +5,10 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Fixed
+
+- Review import: HotCRP `===== Review #1A =====` and `Reviewer #2 (Score: 3)` headings now split reviewers, `Weaknesses: text` on one line, `**Bold**` headings, en-dash bullets, `(1)` and full-width numbering, numeric HTML entities, and older OpenReview `review` fields are read.
+
 ### Added
 
 - `letter --rebuttal --venue cvpr|iccv|eccv`: the one-page rebuttal limit of the computer vision
