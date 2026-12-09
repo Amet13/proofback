@@ -176,7 +176,7 @@ pub enum Command {
             conflicts_with = "venue"
         )]
         pages: Option<usize>,
-        /// With --rebuttal: a venue's character limit (neurips, icml, iclr). Check the call for papers.
+        /// With --rebuttal: a venue's character limit (neurips, icml, iclr, cvpr, iccv, eccv). Check the call for papers.
         #[arg(long, value_name = "NAME", requires = "rebuttal")]
         venue: Option<String>,
     },

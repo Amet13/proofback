@@ -109,6 +109,8 @@ impl RebuttalLimit {
         match venue.to_ascii_lowercase().as_str() {
             "neurips" => Some(Self::Chars(6000)),
             "icml" | "iclr" => Some(Self::Chars(5000)),
+            // The computer vision conferences allow a one-page rebuttal PDF.
+            "cvpr" | "iccv" | "eccv" => Some(Self::Pages(1)),
             _ => None,
         }
     }
@@ -656,6 +658,8 @@ mod tests {
             RebuttalLimit::preset("NeurIPS"),
             Some(RebuttalLimit::Chars(6000))
         );
+        assert_eq!(RebuttalLimit::preset("CVPR"), Some(RebuttalLimit::Pages(1)));
+        assert_eq!(RebuttalLimit::preset("eccv"), Some(RebuttalLimit::Pages(1)));
         assert_eq!(RebuttalLimit::preset("nowhere"), None);
     }
 
