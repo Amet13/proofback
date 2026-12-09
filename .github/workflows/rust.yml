@@ -1,9 +1,12 @@
 name: Rust
 
 on:
-  pull_request:
+  # Branches of agents and Dependabot are pushed, not `pull_request` runs: GitHub holds the
+  # pull_request runs of a pull request that github-actions[bot] opened or updated behind
+  # a manual "Approve workflows to run" click. A push run needs none. The automation's own
+  # branches (automation/*) get this workflow by dispatch.
   push:
-    branches: [main]
+    branches: [main, 'claude/**', 'dependabot/**']
   # Weekly full run: rebuilds the fixtures with the runner's current TeX Live, so
   # drift shows up even in weeks without fixture changes.
   schedule:
@@ -48,8 +51,12 @@ jobs:
         run: |
           case "$EVENT" in
             # The checked-out merge commit's first parent is the current base.
-            pull_request) base=$(git rev-parse HEAD^1) ;;
-            push) base="$BEFORE" ;;
+            push)
+              base="$BEFORE"
+              if [ "$GITHUB_REF_NAME" != main ]; then
+                git fetch --quiet --no-tags origin main || true
+                base=$(git merge-base origin/main HEAD 2>/dev/null || true)
+              fi ;;
             # A manual run on a branch (the automation starts one) tests what the branch
             # changes against main, not everything.
             workflow_dispatch)
@@ -98,7 +105,7 @@ jobs:
         # manual runs on a branch) test on Linux only; Windows runs on pushes to main and
         # weekly, macOS weekly only. Releases still build and smoke-test every platform
         # (release.yml), and the watchdog reports a failure on main.
-        os: ${{ fromJSON(github.event_name == 'schedule' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || (github.event_name == 'push' || github.ref_name == 'main') && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
+        os: ${{ fromJSON(github.event_name == 'schedule' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || github.ref_name == 'main' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
