@@ -657,13 +657,13 @@ pub fn pdf_date(s: &str) -> String {
     let (h, mi, se) = (part(8, 10, "00"), part(10, 12, "00"), part(12, 14, "00"));
     let rest = &t[digits.len()..];
     let tz = match rest.chars().next() {
-        Some('Z') | None => "Z".to_owned(),
         Some(sign @ ('+' | '-')) => {
             let tzd: String = rest[1..].chars().filter(char::is_ascii_digit).collect();
             let th = tzd.get(0..2).unwrap_or("00");
             let tm = tzd.get(2..4).unwrap_or("00");
             format!("{sign}{th}:{tm}")
         }
+        // `Z`, no designator, or anything unrecognised: UTC.
         _ => "Z".to_owned(),
     };
     format!("{y}-{mo}-{d}T{h}:{mi}:{se}{tz}")
@@ -699,6 +699,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::float_cmp)]
     fn write_then_read_round_trips_with_replies() {
         let pdf = blank_pdf();
         let mut hl = AnnotationSpec::new(1, "Highlight", [100.0, 700.0, 200.0, 712.0]);

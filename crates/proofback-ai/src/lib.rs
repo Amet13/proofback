@@ -165,7 +165,7 @@ fn build(
 /// Send a request and return the model's text answer.
 pub fn send(req: &Request) -> Result<String, Error> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(std::time::Duration::from_secs(180)))
+        .timeout_global(Some(std::time::Duration::from_mins(3)))
         .http_status_as_error(false)
         .build()
         .into();

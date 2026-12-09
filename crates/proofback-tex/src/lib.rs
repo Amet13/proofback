@@ -333,11 +333,7 @@ impl Normalizer<'_> {
                 }
                 b'{' | b'}' => i += 1,
                 b'$' => i = self.math_dollar(i, end),
-                b'~' => {
-                    self.push(' ', i..i + 1);
-                    i += 1;
-                }
-                b'&' => {
+                b'~' | b'&' => {
                     self.push(' ', i..i + 1);
                     i += 1;
                 }
@@ -683,7 +679,9 @@ impl Normalizer<'_> {
         // Arguments that are not typeset.
         k = self.skip_optional_args(k, end);
         match base {
-            "tabular" | "array" | "longtable" | "supertabular" => k = self.skip_arg(k, end),
+            "tabular" | "array" | "longtable" | "supertabular" | "minted" | "thebibliography" => {
+                k = self.skip_arg(k, end);
+            }
             "tabularx" | "tabulary" | "tabular*" => {
                 k = self.skip_arg(k, end);
                 k = self.skip_arg(k, end);
@@ -694,8 +692,6 @@ impl Normalizer<'_> {
                     k = self.skip_arg(k, end);
                 }
             }
-            "minted" => k = self.skip_arg(k, end),
-            "thebibliography" => k = self.skip_arg(k, end),
             _ => {}
         }
         k = self.skip_optional_args(k, end);
