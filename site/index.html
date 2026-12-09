@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-9WgQksU5DcRXJDse1/0sfOL+8zejqK6PQ36P6O8t6g8='; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="color-scheme" content="light dark">
   <title>proofback</title>
@@ -23,7 +23,7 @@
   <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.shared.css">
   <link rel="stylesheet" href="styles.css">
-  <script>try{var t=localStorage.getItem("pb-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <script src="theme.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -35,6 +35,7 @@
       <a href="#agents">Agents</a>
       <a href="#accuracy">Accuracy</a>
       <a href="#install">Install</a>
+      <a href="app/">App</a>
       <a href="https://amet13.github.io/overfull/" class="sib">overfull</a>
       <a href="https://github.com/Amet13/proofback">GitHub</a>
       <button class="theme" type="button" aria-label="Dark theme" aria-pressed="false" title="Toggle dark theme">
