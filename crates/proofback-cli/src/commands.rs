@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 use proofback_anchor::{Input, Sources, import};
+use proofback_emit::RebuttalLimit;
 use proofback_emit::{answer_pdf, letter_with_diff, markdown_checklist, sarif, tex_escape};
 use proofback_model::{
     AnchorState, Confidence, Item, Round, RoundFile, Source, SourceKind, Status, rfc3339_utc,
@@ -112,6 +113,9 @@ pub fn run(cli: &Cli) -> Result<u8> {
             diff_pdf,
             rebuttal,
             limit,
+            max_words,
+            pages,
+            venue,
         } => {
             let p = project()?;
             let rounds = p.rounds()?;
@@ -122,8 +126,19 @@ pub fn run(cli: &Cli) -> Result<u8> {
                         "--rebuttal writes Markdown and does not take --diff-pdf".into(),
                     ));
                 }
-                let r = proofback_emit::rebuttal(&items, title, *limit);
-                for w in r.warnings(*limit) {
+                let lim = match (limit, max_words, pages, venue) {
+                    (Some(n), ..) => Some(RebuttalLimit::Chars(*n)),
+                    (_, Some(n), ..) => Some(RebuttalLimit::Words(*n)),
+                    (_, _, Some(n), _) => Some(RebuttalLimit::Pages(*n)),
+                    (_, _, _, Some(v)) => Some(RebuttalLimit::preset(v).ok_or_else(|| {
+                        Error::Usage(format!(
+                            "unknown venue {v:?}; known: neurips, icml, iclr. Use --limit, --max-words or --pages"
+                        ))
+                    })?),
+                    _ => None,
+                };
+                let r = proofback_emit::rebuttal(&items, title, lim);
+                for w in r.warnings(lim) {
                     eprintln!("warning: {w}");
                 }
                 emit(output.as_deref(), &r.markdown)?;

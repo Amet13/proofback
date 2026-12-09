@@ -163,8 +163,22 @@ pub enum Command {
         #[arg(long)]
         rebuttal: bool,
         /// With --rebuttal: the venue's character limit per reviewer.
-        #[arg(long, value_name = "CHARS", requires = "rebuttal")]
+        #[arg(long, value_name = "CHARS", requires = "rebuttal", conflicts_with_all = ["max_words", "pages", "venue"])]
         limit: Option<usize>,
+        /// With --rebuttal: a word limit per reviewer.
+        #[arg(long, value_name = "WORDS", requires = "rebuttal", conflicts_with_all = ["pages", "venue"])]
+        max_words: Option<usize>,
+        /// With --rebuttal: a page limit per reviewer, estimated at 500 words a page.
+        #[arg(
+            long,
+            value_name = "N",
+            requires = "rebuttal",
+            conflicts_with = "venue"
+        )]
+        pages: Option<usize>,
+        /// With --rebuttal: a venue's character limit (neurips, icml, iclr). Check the call for papers.
+        #[arg(long, value_name = "NAME", requires = "rebuttal")]
+        venue: Option<String>,
     },
     /// Insert comments for items into the source (`% proofback pb_…:` or `\todo{}`).
     Inline {
