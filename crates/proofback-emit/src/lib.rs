@@ -91,12 +91,59 @@ pub fn letter_with_diff(
 /// Start of the sentence that names the changes PDF.
 const DIFF_PDF_SENTENCE: &str = "The PDF with highlighted changes is";
 
+/// Words that fit on one page of a typical single-column rebuttal PDF (an estimate).
+pub const WORDS_PER_PAGE: usize = 500;
+
+/// A venue's limit on one reviewer's response.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RebuttalLimit {
+    Chars(usize),
+    Words(usize),
+    /// A page limit, counted as an estimate of [`WORDS_PER_PAGE`] words per page.
+    Pages(usize),
+}
+
+impl RebuttalLimit {
+    /// Known per-reviewer limits of review sites. Check the venue's call: they change yearly.
+    pub fn preset(venue: &str) -> Option<Self> {
+        match venue.to_ascii_lowercase().as_str() {
+            "neurips" => Some(Self::Chars(6000)),
+            "icml" | "iclr" => Some(Self::Chars(5000)),
+            _ => None,
+        }
+    }
+
+    fn cap(self) -> usize {
+        match self {
+            Self::Chars(n) | Self::Words(n) => n,
+            Self::Pages(n) => n * WORDS_PER_PAGE,
+        }
+    }
+
+    fn used(self, chars: usize, words: usize) -> usize {
+        match self {
+            Self::Chars(_) => chars,
+            Self::Words(_) | Self::Pages(_) => words,
+        }
+    }
+
+    fn unit(self) -> &'static str {
+        match self {
+            Self::Chars(_) => "characters",
+            Self::Words(_) => "words",
+            Self::Pages(_) => "words (estimated page limit)",
+        }
+    }
+}
+
 /// One reviewer's share of a rebuttal.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RebuttalReviewer {
     pub name: String,
     /// Characters of reply text (what the author pastes into the venue's form).
     pub chars: usize,
+    /// Words of reply text.
+    pub words: usize,
     pub points: usize,
     /// Points with no reply yet.
     pub unanswered: usize,
@@ -110,8 +157,8 @@ pub struct Rebuttal {
 }
 
 impl Rebuttal {
-    /// Warnings about unanswered points and the character limit: over it, or past 90%.
-    pub fn warnings(&self, limit: Option<usize>) -> Vec<String> {
+    /// Warnings about unanswered points and the limit: over it, or past 90%.
+    pub fn warnings(&self, limit: Option<RebuttalLimit>) -> Vec<String> {
         let mut w = Vec::new();
         for r in &self.reviewers {
             if r.unanswered > 0 {
@@ -120,20 +167,19 @@ impl Rebuttal {
                     r.name, r.unanswered, r.points
                 ));
             }
-            if let Some(l) = limit {
-                if r.chars > l {
+            if let Some(lim) = limit {
+                let (l, used, unit) = (lim.cap(), lim.used(r.chars, r.words), lim.unit());
+                if used > l {
                     w.push(format!(
-                        "{}: {} characters, {} over the limit of {l}",
+                        "{}: {used} {unit}, {} over the limit of {l}",
                         r.name,
-                        r.chars,
-                        r.chars - l
+                        used - l
                     ));
-                } else if r.chars * 10 >= l * 9 {
+                } else if used * 10 >= l * 9 {
                     w.push(format!(
-                        "{}: {} of {l} characters, {} left",
+                        "{}: {used} of {l} {unit}, {} left",
                         r.name,
-                        r.chars,
-                        l - r.chars
+                        l - used
                     ));
                 }
             }
@@ -144,7 +190,7 @@ impl Rebuttal {
 
 /// Group `items` by reviewer (`author`, in first-seen order) and render a rebuttal.
 /// Only reply text counts toward the limit. Points with no reply are marked, not dropped.
-pub fn rebuttal(items: &[&Item], title: &str, limit: Option<usize>) -> Rebuttal {
+pub fn rebuttal(items: &[&Item], title: &str, limit: Option<RebuttalLimit>) -> Rebuttal {
     let mut groups: Vec<(String, Vec<&Item>)> = Vec::new();
     for it in items {
         let who = it.author.clone().unwrap_or_else(|| "Reviewer".into());
@@ -175,9 +221,13 @@ pub fn rebuttal(items: &[&Item], title: &str, limit: Option<usize>) -> Rebuttal 
         let answered: Vec<&String> = replies.iter().filter(|r| !r.is_empty()).collect();
         let chars = answered.iter().map(|r| r.chars().count()).sum::<usize>()
             + 2 * answered.len().saturating_sub(1);
+        let words = answered
+            .iter()
+            .map(|r| r.split_whitespace().count())
+            .sum::<usize>();
         let counter = match limit {
-            Some(l) => format!("{chars} of {l} characters"),
-            None => format!("{chars} characters"),
+            Some(l) => format!("{} of {} {}", l.used(chars, words), l.cap(), l.unit()),
+            None => format!("{chars} characters, {words} words"),
         };
         let _ = writeln!(md, "## {} ({counter})\n", md_escape(&name));
         for (n, (it, reply)) in group.iter().zip(&replies).enumerate() {
@@ -197,6 +247,7 @@ pub fn rebuttal(items: &[&Item], title: &str, limit: Option<usize>) -> Rebuttal 
         reviewers.push(RebuttalReviewer {
             name,
             chars,
+            words,
             points: replies.len(),
             unanswered: replies.iter().filter(|r| r.is_empty()).count(),
         });
@@ -536,7 +587,7 @@ mod tests {
         let mut b = item();
         b.author = Some("Reviewer 2".into());
         b.replies.clear();
-        let r = rebuttal(&[&a, &b], "R", Some(13));
+        let r = rebuttal(&[&a, &b], "R", Some(RebuttalLimit::Chars(13)));
         assert_eq!(r.reviewers[0].chars, 12);
         assert_eq!(r.reviewers[1].unanswered, 1);
         assert!(
@@ -545,7 +596,7 @@ mod tests {
             r.markdown
         );
         assert!(r.markdown.contains("_No reply yet._"));
-        let w = r.warnings(Some(13));
+        let w = r.warnings(Some(RebuttalLimit::Chars(13)));
         assert!(
             w.iter()
                 .any(|x| x.contains("Reviewer 1: 12 of 13 characters, 1 left")),
@@ -556,7 +607,33 @@ mod tests {
                 .any(|x| x.contains("Reviewer 2: 1 of 1 point(s) have no reply")),
             "{w:?}"
         );
-        assert!(rebuttal(&[&a], "R", Some(5)).warnings(Some(5))[0].contains("7 over"));
+        assert!(
+            rebuttal(&[&a], "R", Some(RebuttalLimit::Chars(5)))
+                .warnings(Some(RebuttalLimit::Chars(5)))[0]
+                .contains("7 over")
+        );
+    }
+
+    #[test]
+    fn rebuttal_counts_words_and_estimates_pages() {
+        let mut a = item();
+        a.author = Some("Reviewer 1".into());
+        a.replies = vec![Reply {
+            author: "me".into(),
+            body: "We added the missing ablation.".into(),
+            at: "2026-12-09T00:00:00Z".into(),
+        }];
+        let r = rebuttal(&[&a], "R", Some(RebuttalLimit::Words(5)));
+        assert_eq!(r.reviewers[0].words, 5);
+        assert!(r.markdown.contains("(5 of 5 words)"), "{}", r.markdown);
+        let w = r.warnings(Some(RebuttalLimit::Words(4)));
+        assert!(w[0].contains("1 over the limit of 4"), "{w:?}");
+        assert_eq!(RebuttalLimit::Pages(2).cap(), 2 * WORDS_PER_PAGE);
+        assert_eq!(
+            RebuttalLimit::preset("NeurIPS"),
+            Some(RebuttalLimit::Chars(6000))
+        );
+        assert_eq!(RebuttalLimit::preset("nowhere"), None);
     }
 
     #[test]

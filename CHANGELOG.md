@@ -7,6 +7,9 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Added
 
+- Rebuttal limits: `proofback letter --rebuttal` also takes `--max-words N`, `--pages N`
+  (estimated at 500 words a page) and `--venue neurips|icml|iclr` (character presets), and
+  every reviewer heading shows the count against the chosen limit.
 - `proofback import` also reads a saved OpenReview (or other) review page: `.html`/`.htm`
   files and pasted HTML are turned into text and split per reviewer like pasted reviews.
 - Rebuttal workspace (first slice): `proofback import <file> --reviews` splits conference
