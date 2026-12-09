@@ -132,7 +132,7 @@ pub fn run(cli: &Cli) -> Result<u8> {
                     (_, _, Some(n), _) => Some(RebuttalLimit::Pages(*n)),
                     (_, _, _, Some(v)) => Some(RebuttalLimit::preset(v).ok_or_else(|| {
                         Error::Usage(format!(
-                            "unknown venue {v:?}; known: neurips, icml, iclr. Use --limit, --max-words or --pages"
+                            "unknown venue {v:?}; known: neurips, icml, iclr, cvpr, iccv, eccv. Use --limit, --max-words or --pages"
                         ))
                     })?),
                     _ => None,

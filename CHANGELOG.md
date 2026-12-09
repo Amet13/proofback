@@ -7,6 +7,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Added
 
+- `letter --rebuttal --venue cvpr|iccv|eccv`: the one-page rebuttal limit of the computer vision
+  conferences (estimated at 500 words a page).
 - `proofback status` lists open points whose quoted source text was edited but that have no
   reply yet (likely addressed, waiting for an answer); `--json` adds `edited_unanswered`.
 - `proofback letter` adds "Changed in file:lines" under each note whose quoted text `sync`
