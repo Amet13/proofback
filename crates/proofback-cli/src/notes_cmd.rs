@@ -117,10 +117,11 @@ pub fn import(p: &Project, a: &ImportArgs, quiet: bool, style: &Style, image: bo
     } else {
         let text = String::from_utf8(bytes.clone())
             .map_err(|_| Error::Input(format!("{} is not UTF-8 text", a.file.display())))?;
-        let json_file = a
-            .file
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("json"));
+        let json_file = a.file.extension().is_some_and(|e| {
+            e.eq_ignore_ascii_case("json")
+                || e.eq_ignore_ascii_case("html")
+                || e.eq_ignore_ascii_case("htm")
+        });
         if a.reviews || json_file {
             proofback_notes::parse_reviews(&text).map_err(Error::Input)?
         } else {
