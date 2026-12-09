@@ -1,12 +1,12 @@
 name: Fuzz
 
-# Nightly exploratory fuzzing with random seeds. Pull requests run a short,
+# Weekly exploratory fuzzing with random seeds. Pull requests run a short,
 # deterministic pass in rust.yml instead. A crash here uploads the input as an
 # artifact; add it as a regression test with the fix.
 
 on:
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 3 * * 0"
   workflow_dispatch:
 
 permissions:
