@@ -246,7 +246,7 @@ What 1.0 keeps stable (commands, exit codes, JSON, schemas, Node API, MCP tools)
 [`docs/stability.md`](docs/stability.md). Rules for changes (accuracy gates, untrusted
 input, no telemetry) are in
 [`AGENTS.md`](AGENTS.md); releases are automatic ([`docs/releasing.md`](docs/releasing.md)).
-Security reports: [`SECURITY.md`](SECURITY.md).
+How to contribute: [`CONTRIBUTING.md`](CONTRIBUTING.md). Security reports: [`SECURITY.md`](SECURITY.md).
 
 ## Related: overfull
 
