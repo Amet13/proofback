@@ -190,8 +190,9 @@ jobs:
 
   perf:
     needs: changes
-    # Installs TeX Live and builds in release mode: main and weekly, not every pull request.
-    if: needs.changes.outputs.perf == 'true' && github.event_name != 'pull_request' && !startsWith(github.ref_name, 'claude/') && !startsWith(github.ref_name, 'dependabot/')
+    # Installs TeX Live and builds in release mode: weekly and on manual runs on main only,
+    # not on every pull request or push.
+    if: needs.changes.outputs.perf == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref_name == 'main'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
