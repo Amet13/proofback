@@ -3,16 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f1e2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1a15" media="(prefers-color-scheme: dark)">
   <meta name="robots" content="noindex">
   <title>Page not found · proofback</title>
   <link rel="icon" href="/proofback/favicon.svg" type="image/svg+xml">
+  <script src="/proofback/theme.js"></script>
   <link rel="stylesheet" href="/proofback/tokens.shared.css">
   <link rel="stylesheet" href="/proofback/styles.css">
 </head>
 <body>
-  <header class="top"><a class="brand" href="/proofback/">proofback</a></header>
+  <header class="top">
+    <a class="brand" href="/proofback/">proofback</a>
+    <nav aria-label="Primary">
+      <a href="/proofback/#how">How it works</a>
+      <a href="/proofback/#agents">Agents</a>
+      <a href="/proofback/#accuracy">Accuracy</a>
+      <a href="/proofback/#install">Install</a>
+      <a href="/proofback/app/">App</a>
+      <a href="https://amet13.github.io/overfull/" class="sib">overfull</a>
+      <a href="https://github.com/Amet13/proofback">GitHub</a>
+      <button class="theme" type="button" aria-label="Dark theme" aria-pressed="false" title="Toggle dark theme">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14Z" fill="currentColor"/></svg>
+      </button>
+    </nav>
+  </header>
   <main class="intro">
     <h1>Page not found.</h1>
     <div class="intro-side">
@@ -20,7 +37,27 @@
     </div>
   </main>
   <footer class="foot">
-    <p class="pair">Before you submit: <a href="https://amet13.github.io/overfull/">overfull</a>. After they read it: proofback.</p>
+    <div>
+      <h2>proofback</h2>
+      <p>Every reviewer mark on your PDF, mapped to the line of LaTeX it is about. Free and open source, MIT or Apache-2.0.</p>
+    </div>
+    <div>
+      <h2>Pages</h2>
+      <ul>
+        <li><a href="/proofback/app/">Browser app</a></li>
+        <li><a href="/proofback/#how">How it works</a></li>
+        <li><a href="https://github.com/Amet13/proofback">GitHub</a></li>
+        <li><a href="/proofback/llms.txt">llms.txt</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Same family</h2>
+      <ul>
+        <li><a href="https://amet13.github.io/overfull/">overfull</a>: before you submit</li>
+        <li>proofback: after they read it</li>
+        <li><a href="https://amet13.github.io/overfull/docs/paper-workflow/">From draft to camera-ready</a></li>
+      </ul>
+    </div>
   </footer>
 </body>
 </html>

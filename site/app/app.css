@@ -1,8 +1,9 @@
 /* proofback app. Uses only the tokens defined in ../styles.css. */
 
 .app .top { max-width: 1400px; }
+.app .panes, .app .toolbar, .app .status-line, .app .check, .app .pick, .app .hint, .app .opt, .app .steps-form label, .app .detail, .app .item-list { font-family: var(--ui); }
 .app main { max-width: 1400px; margin: 0 auto; padding: 0 24px 48px; }
-.local-note { font-size: var(--fs-s); color: var(--muted); }
+.setup .lead { font-size: var(--fs-l); }
 
 /* setup */
 .setup { max-width: 760px; padding-top: 24px; }
@@ -16,9 +17,9 @@
 .hint { margin: 2px 0 10px; color: var(--muted); font-size: var(--fs-s); }
 .pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: var(--fs-s); color: var(--muted); }
 /* Native file inputs are drop targets already; dress them as one. */
-input[type=file] { font: inherit; font-size: var(--fs-s); color: var(--muted); max-width: 100%; min-width: min(100%, 300px); padding: 10px; border: 1.5px dashed var(--muted); border-radius: var(--radius); background: var(--control); cursor: pointer; transition: border-color .12s, background-color .12s; }
+input[type=file] { font: inherit; font-family: var(--ui); font-size: var(--fs-s); color: var(--muted); max-width: 100%; min-width: min(100%, 300px); padding: 10px; border: 1.5px dashed var(--muted); border-radius: var(--radius); background: var(--control); cursor: pointer; transition: border-color .12s, background-color .12s; }
 input[type=file]:hover, input[type=file]:focus-visible { border-color: var(--ink); background: var(--yellow-soft); color: var(--on-yellow); }
-input[type=file]::file-selector-button { font: inherit; font-weight: var(--w-strong); color: var(--on-yellow); background: var(--yellow); border: 1px solid var(--yellow-edge); border-radius: 3px; padding: 5px 12px; margin-right: 12px; cursor: pointer; }
+input[type=file]::file-selector-button { font: inherit; font-family: var(--ui); font-weight: var(--w-strong); color: var(--on-yellow); background: var(--yellow); border: 1px solid var(--yellow-edge); border-radius: 3px; padding: 5px 12px; margin-right: 12px; cursor: pointer; }
 input[type=file]::file-selector-button:hover { background: var(--yellow-hover); }
 @media (prefers-reduced-motion: reduce) { input[type=file] { transition: none; } }
 .setup-actions { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
@@ -70,7 +71,6 @@ input[type=file]::file-selector-button:hover { background: var(--yellow-hover); 
 @media (max-width: 980px) {
   .panes { grid-template-columns: 1fr; height: auto; }
   .panes .pane { border-right: 0; border-bottom: 1px solid var(--line); max-height: 70vh; }
-  .local-note { display: none; }
 }
 @media (max-width: 640px) {
   .app main { padding: 0 16px 32px; }
