@@ -909,3 +909,47 @@ mod tests {
         assert!(r.x.is_finite() && r.y.is_finite());
     }
 }
+
+#[cfg(test)]
+mod proptests {
+    use super::*;
+    use proptest::prelude::*;
+
+    const BASE: &str = "SyncTeX Version:1\nInput:1:/work/./main.tex\nOutput:pdf\nMagnification:1000\nUnit:1\nX Offset:0\nY Offset:0\nContent:\n!100\n{1\n[1,5:4736286,45984660:27131904,41248374,0\n(1,4:4736286,10000000:27131904,500000,100000\nx1,4:4736286,10000000\ng1,4:9000000,10000000\nk1,5:20000000,10000000:100\n)\n]\n}1\nPostamble:\nCount:5\n";
+
+    fn small() -> Limits {
+        Limits {
+            max_bytes: 1 << 20,
+            max_line: 4096,
+            max_records: 10_000,
+            max_pages: 100,
+        }
+    }
+
+    proptest! {
+        /// Arbitrary bytes never panic, whatever the parser decides.
+        #[test]
+        fn arbitrary_bytes_never_panic(bytes in proptest::collection::vec(any::<u8>(), 0..2048)) {
+            if let Ok(s) = SyncTex::parse(bytes.as_slice(), small()) {
+                let _ = s.inverse(1, 1.0, 1.0);
+                let _ = s.forward(1, 1);
+            }
+        }
+
+        /// Byte-level corruption of a valid file never panics and keeps queries finite.
+        #[test]
+        fn mutated_sample_never_panics(
+            edits in proptest::collection::vec((0..BASE.len(), any::<u8>()), 0..12),
+            cut in 0..BASE.len(),
+            x in -1e9f32..1e9, y in -1e9f32..1e9, line in any::<u32>(),
+        ) {
+            let mut data = BASE.as_bytes().to_vec();
+            for (i, b) in edits { data[i] = b; }
+            data.truncate(cut.max(1));
+            if let Ok(s) = SyncTex::parse(data.as_slice(), small()) {
+                for c in s.inverse(1, x, y) { prop_assert!(!c.score.is_nan()); }
+                let _ = s.forward(1, line);
+            }
+        }
+    }
+}

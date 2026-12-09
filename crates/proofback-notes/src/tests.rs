@@ -191,3 +191,21 @@ fn imports_a_saved_review_page() {
             .all(|n| !n.text.contains("no</p>") && !n.text.contains('<'))
     );
 }
+
+mod fuzz {
+    use proptest::prelude::*;
+
+    proptest! {
+        /// Arbitrary text, including odd Unicode and control characters, never panics.
+        #[test]
+        fn parse_never_panics(text in "\\PC{0,400}") {
+            let notes = crate::parse(&text);
+            prop_assert!(notes.len() <= 20_000);
+        }
+
+        #[test]
+        fn parse_structured_never_panics(json in "\\PC{0,300}") {
+            let _ = crate::parse_structured(&json);
+        }
+    }
+}

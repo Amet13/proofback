@@ -340,3 +340,23 @@ fn round_trip_corpus_meets_the_gate() {
         items.len()
     );
 }
+
+mod fuzz {
+    use proptest::prelude::*;
+
+    proptest! {
+        /// Garbage that is not a zip archive is an error, never a panic.
+        #[test]
+        fn read_changes_arbitrary_bytes(bytes in proptest::collection::vec(any::<u8>(), 0..1024)) {
+            let _ = crate::import::read_changes(&bytes);
+        }
+
+        /// A zip magic prefix followed by noise exercises the archive reader's error paths.
+        #[test]
+        fn read_changes_zip_prefix(tail in proptest::collection::vec(any::<u8>(), 0..512)) {
+            let mut data = b"PK\x03\x04".to_vec();
+            data.extend(tail);
+            let _ = crate::import::read_changes(&data);
+        }
+    }
+}
