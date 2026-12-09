@@ -91,6 +91,122 @@ pub fn letter_with_diff(
 /// Start of the sentence that names the changes PDF.
 const DIFF_PDF_SENTENCE: &str = "The PDF with highlighted changes is";
 
+/// One reviewer's share of a rebuttal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RebuttalReviewer {
+    pub name: String,
+    /// Characters of reply text (what the author pastes into the venue's form).
+    pub chars: usize,
+    pub points: usize,
+    /// Points with no reply yet.
+    pub unanswered: usize,
+}
+
+/// A rebuttal: one section per reviewer, each point quoted briefly with its reply.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rebuttal {
+    pub markdown: String,
+    pub reviewers: Vec<RebuttalReviewer>,
+}
+
+impl Rebuttal {
+    /// Warnings about unanswered points and the character limit: over it, or past 90%.
+    pub fn warnings(&self, limit: Option<usize>) -> Vec<String> {
+        let mut w = Vec::new();
+        for r in &self.reviewers {
+            if r.unanswered > 0 {
+                w.push(format!(
+                    "{}: {} of {} point(s) have no reply",
+                    r.name, r.unanswered, r.points
+                ));
+            }
+            if let Some(l) = limit {
+                if r.chars > l {
+                    w.push(format!(
+                        "{}: {} characters, {} over the limit of {l}",
+                        r.name,
+                        r.chars,
+                        r.chars - l
+                    ));
+                } else if r.chars * 10 >= l * 9 {
+                    w.push(format!(
+                        "{}: {} of {l} characters, {} left",
+                        r.name,
+                        r.chars,
+                        l - r.chars
+                    ));
+                }
+            }
+        }
+        w
+    }
+}
+
+/// Group `items` by reviewer (`author`, in first-seen order) and render a rebuttal.
+/// Only reply text counts toward the limit. Points with no reply are marked, not dropped.
+pub fn rebuttal(items: &[&Item], title: &str, limit: Option<usize>) -> Rebuttal {
+    let mut groups: Vec<(String, Vec<&Item>)> = Vec::new();
+    for it in items {
+        let who = it.author.clone().unwrap_or_else(|| "Reviewer".into());
+        match groups.iter_mut().find(|(n, _)| *n == who) {
+            Some((_, v)) => v.push(it),
+            None => groups.push((who, vec![it])),
+        }
+    }
+    let mut md = format!("# {}\n\n", md_escape(title));
+    let mut reviewers = Vec::new();
+    for (name, mut group) in groups {
+        // Imported reviews keep the order of the review text.
+        group.sort_by_key(|it| match &it.origin {
+            Origin::Notes { line, .. } => *line,
+            _ => u32::MAX,
+        });
+        let replies: Vec<String> = group
+            .iter()
+            .map(|it| {
+                it.replies
+                    .iter()
+                    .map(|r| r.body.trim())
+                    .filter(|b| !b.is_empty())
+                    .collect::<Vec<_>>()
+                    .join("\n\n")
+            })
+            .collect();
+        let answered: Vec<&String> = replies.iter().filter(|r| !r.is_empty()).collect();
+        let chars = answered.iter().map(|r| r.chars().count()).sum::<usize>()
+            + 2 * answered.len().saturating_sub(1);
+        let counter = match limit {
+            Some(l) => format!("{chars} of {l} characters"),
+            None => format!("{chars} characters"),
+        };
+        let _ = writeln!(md, "## {} ({counter})\n", md_escape(&name));
+        for (n, (it, reply)) in group.iter().zip(&replies).enumerate() {
+            let short: String = one_line(&it.body).chars().take(100).collect();
+            let ellipsis = if one_line(&it.body).chars().count() > 100 {
+                "..."
+            } else {
+                ""
+            };
+            let _ = writeln!(md, "**{}.** > {}{ellipsis}\n", n + 1, md_escape(&short));
+            if reply.is_empty() {
+                let _ = writeln!(md, "_No reply yet._\n");
+            } else {
+                let _ = writeln!(md, "{}\n", md_escape(reply));
+            }
+        }
+        reviewers.push(RebuttalReviewer {
+            name,
+            chars,
+            points: replies.len(),
+            unanswered: replies.iter().filter(|r| r.is_empty()).count(),
+        });
+    }
+    Rebuttal {
+        markdown: md,
+        reviewers,
+    }
+}
+
 fn status_sentence(s: Status) -> &'static str {
     match s {
         Status::Done => "Addressed.",
@@ -406,6 +522,41 @@ mod tests {
             tex_escape("\\input{/etc/passwd}"),
             "\\textbackslash{}input\\{/etc/passwd\\}"
         );
+    }
+
+    #[test]
+    fn rebuttal_counts_reply_characters_per_reviewer() {
+        let mut a = item();
+        a.author = Some("Reviewer 1".into());
+        a.replies = vec![Reply {
+            author: "me".into(),
+            body: "We added it.".into(),
+            at: "2026-12-09T00:00:00Z".into(),
+        }];
+        let mut b = item();
+        b.author = Some("Reviewer 2".into());
+        b.replies.clear();
+        let r = rebuttal(&[&a, &b], "R", Some(13));
+        assert_eq!(r.reviewers[0].chars, 12);
+        assert_eq!(r.reviewers[1].unanswered, 1);
+        assert!(
+            r.markdown.contains("## Reviewer 1 (12 of 13 characters)"),
+            "{}",
+            r.markdown
+        );
+        assert!(r.markdown.contains("_No reply yet._"));
+        let w = r.warnings(Some(13));
+        assert!(
+            w.iter()
+                .any(|x| x.contains("Reviewer 1: 12 of 13 characters, 1 left")),
+            "{w:?}"
+        );
+        assert!(
+            w.iter()
+                .any(|x| x.contains("Reviewer 2: 1 of 1 point(s) have no reply")),
+            "{w:?}"
+        );
+        assert!(rebuttal(&[&a], "R", Some(5)).warnings(Some(5))[0].contains("7 over"));
     }
 
     #[test]

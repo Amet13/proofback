@@ -124,3 +124,54 @@ fn structured_input_is_validated() {
     assert_eq!(n[1].paragraph, Some(2));
     assert!(parse_structured("not json").is_err());
 }
+
+#[test]
+fn splits_pasted_reviews_per_reviewer() {
+    let text = "Reviewer 1\nSummary:\nA paper about thresholds.\nStrengths:\n- clear\nWeaknesses:\n1. The 'state of the art' claim is unsupported.\n2. No ablation.\n   Please add one.\nQuestions:\n- Why this threshold?\n\nReviewer B\nWeaknesses\nW1: Too long.\n";
+    let notes = parse_reviews(text).expect("parse");
+    let got: Vec<(&str, &str)> = notes
+        .iter()
+        .map(|n| (n.reviewer.as_deref().unwrap(), n.text.as_str()))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("Reviewer 1", "The 'state of the art' claim is unsupported."),
+            ("Reviewer 1", "No ablation. Please add one."),
+            ("Reviewer 1", "Why this threshold?"),
+            ("Reviewer B", "Too long."),
+        ]
+    );
+    assert_eq!(notes[0].quote.as_deref(), Some("state of the art"));
+}
+
+#[test]
+fn unlabelled_review_text_is_all_points() {
+    let notes = parse_review_text("- First.\n- Second?\n");
+    assert_eq!(notes.len(), 2);
+    assert_eq!(notes[0].reviewer.as_deref(), Some("Reviewer 1"));
+}
+
+#[test]
+fn reads_openreview_json_and_skips_other_notes() {
+    let json = r#"{"notes":[
+      {"signatures":["ICLR.cc/2026/Conference/Submission1/Reviewer_Ab12"],
+       "content":{"summary":{"value":"s"},"weaknesses":{"value":"- No baseline.\n- Unclear."},"questions":{"value":"Why?"}}},
+      {"signatures":["ICLR.cc/2026/Conference/Submission1/Authors"],"content":{"comment":{"value":"thanks"}}}]}"#;
+    let notes = parse_reviews(json).expect("parse");
+    assert_eq!(notes.len(), 3);
+    assert!(
+        notes
+            .iter()
+            .all(|n| n.reviewer.as_deref() == Some("Reviewer Ab12"))
+    );
+    assert!(parse_reviews("{\"x\":1}").is_err());
+}
+
+#[test]
+fn imported_reviews_carry_the_reviewer_as_author() {
+    let s = sources();
+    let notes = parse_review_text("Reviewer 2\nWeaknesses:\n- 'strong under noise' is vague\n");
+    let items = locate(&notes, &ctx(&s), "r", false);
+    assert_eq!(items[0].author.as_deref(), Some("Reviewer 2"));
+}

@@ -110,10 +110,25 @@ pub fn run(cli: &Cli) -> Result<u8> {
             title,
             output,
             diff_pdf,
+            rebuttal,
+            limit,
         } => {
             let p = project()?;
             let rounds = p.rounds()?;
             let items = select_round_items(&rounds, round.as_deref());
+            if *rebuttal {
+                if !matches!(format, LetterFormat::Markdown) || diff_pdf.is_some() {
+                    return Err(Error::Usage(
+                        "--rebuttal writes Markdown and does not take --diff-pdf".into(),
+                    ));
+                }
+                let r = proofback_emit::rebuttal(&items, title, *limit);
+                for w in r.warnings(*limit) {
+                    eprintln!("warning: {w}");
+                }
+                emit(output.as_deref(), &r.markdown)?;
+                return Ok(0);
+            }
             let fmt = match format {
                 LetterFormat::Markdown => proofback_emit::LetterFormat::Markdown,
                 LetterFormat::Latex => proofback_emit::LetterFormat::Latex,

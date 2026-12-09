@@ -7,6 +7,7 @@
 //! Notes structured by an AI model (`parse_structured`) start at `page` confidence
 //! until the author confirms them.
 
+mod reviews;
 mod sections;
 
 use std::sync::LazyLock;
@@ -20,6 +21,7 @@ use proofback_tex::fold_str;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
+pub use reviews::{parse_auto as parse_reviews, parse_openreview, parse_text as parse_review_text};
 pub use sections::{Heading, headings};
 
 /// One parsed note.
@@ -45,6 +47,9 @@ pub struct Note {
     pub insert: Option<String>,
     #[serde(default)]
     pub delete: bool,
+    /// Who wrote it, for imported conference reviews (`Reviewer 2`).
+    #[serde(default)]
+    pub reviewer: Option<String>,
 }
 
 static PAGE: LazyLock<Regex> =
@@ -171,6 +176,7 @@ pub fn parse_structured(json: &str) -> Result<Vec<Note>, String> {
                 s.map(|s| s.chars().take(300).collect::<String>())
                     .filter(|s| !s.trim().is_empty())
             };
+            n.reviewer = None;
             n.text = n.text.chars().take(2000).collect();
             n.quote = clip(n.quote);
             n.replacement = clip(n.replacement);
@@ -251,7 +257,7 @@ pub fn locate(notes: &[Note], ctx: &Context<'_>, round: &str, ai_parsed: bool) -
                 id,
                 round: round.to_owned(),
                 kind,
-                author: None,
+                author: n.reviewer.clone(),
                 created: None,
                 body: n.text.clone(),
                 suggestion,
