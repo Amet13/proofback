@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use proofback_anchor::{Input, Sources, import};
 use proofback_emit::{answer_pdf, letter_with_diff, markdown_checklist, sarif, tex_escape};
 use proofback_model::{
-    Confidence, Item, Round, RoundFile, Source, SourceKind, Status, rfc3339_utc,
+    AnchorState, Confidence, Item, Round, RoundFile, Source, SourceKind, Status, rfc3339_utc,
 };
 use proofback_store::edit::{
     Edit, ResolveOptions, apply_in_memory, edit_for, resolve, unified_diff, write_changes,
@@ -152,7 +152,7 @@ pub fn run(cli: &Cli) -> Result<u8> {
             emit(output.as_deref(), &format!("{s}\n"))?;
             Ok(0)
         }
-        Command::Stats { json } => cmd_stats(&project()?, *json),
+        Command::Stats { json, fail_on } => cmd_stats(&project()?, *json, fail_on),
         Command::Doctor { json, pdf } => Ok(cmd_doctor(&start, *json, pdf.as_deref(), &style)),
         Command::Mcp => {
             let p = project()?;
@@ -937,8 +937,50 @@ fn cmd_inline(p: &Project, ids: &[String], todo: bool, dry_run: bool, quiet: boo
     Ok(0)
 }
 
-fn cmd_stats(p: &Project, json: bool) -> Result<u8> {
+/// Items that were answered, but whose source text can no longer be found, so a reply
+/// such as "fixed in Section 3" points at nothing. Computed in memory; nothing is saved.
+fn stale_replies(p: &Project, rounds: &[RoundFile]) -> Result<Vec<String>> {
+    let (sources, _) = p.load_sources()?;
+    let mut stale = Vec::new();
+    for r in rounds {
+        let mut items = r.items.clone();
+        sync_items(&mut items, &sources);
+        for i in &items {
+            if !i.replies.is_empty()
+                && i.status != Status::Open
+                && i.target.is_some()
+                && i.anchor.state == AnchorState::Lost
+            {
+                stale.push(i.id.to_string());
+            }
+        }
+    }
+    Ok(stale)
+}
+
+fn cmd_stats(p: &Project, json: bool, fail_on: &[String]) -> Result<u8> {
+    let mut gates = Vec::new();
+    for w in fail_on {
+        match w.as_str() {
+            "open" | "stale" => gates.push(w.as_str()),
+            "any" => gates.extend(["open", "stale"]),
+            _ => {
+                return Err(Error::Usage(format!(
+                    "unknown --fail-on {w:?}: use open, stale or any"
+                )));
+            }
+        }
+    }
     let rounds = p.rounds()?;
+    let stale = stale_replies(p, &rounds)?;
+    let open_total: usize = rounds
+        .iter()
+        .flat_map(|r| &r.items)
+        .filter(|i| matches!(i.status, Status::Open | Status::Discuss))
+        .count();
+    let failed = (gates.contains(&"open") && open_total > 0)
+        || (gates.contains(&"stale") && !stale.is_empty());
+    let code = u8::from(failed);
     let mut by_status: BTreeMap<&str, usize> = BTreeMap::new();
     let mut by_file: BTreeMap<String, usize> = BTreeMap::new();
     let mut by_author: BTreeMap<String, usize> = BTreeMap::new();
@@ -967,9 +1009,9 @@ fn cmd_stats(p: &Project, json: bool) -> Result<u8> {
             .map(|(k, (t, o))| (*k, serde_json::json!({"total": t, "open": o})))
             .collect();
         crate::output::print_json(
-            &serde_json::json!({"rounds": rounds_json, "status": by_status, "files": by_file, "reviewers": by_author}),
+            &serde_json::json!({"rounds": rounds_json, "status": by_status, "files": by_file, "reviewers": by_author, "open": open_total, "stale_replies": stale}),
         );
-        return Ok(0);
+        return Ok(code);
     }
     for (name, (t, o)) in &by_round {
         println!("{name}: {t} items, {o} open");
@@ -990,7 +1032,20 @@ fn cmd_stats(p: &Project, json: bool) -> Result<u8> {
     );
     println!("files: {}", fmt(&by_file));
     println!("reviewers: {}", fmt(&by_author));
-    Ok(0)
+    if !stale.is_empty() {
+        println!(
+            "warning: {} reply(ies) point at source text that is gone: {}",
+            stale.len(),
+            stale.join(", ")
+        );
+    }
+    if failed {
+        eprintln!(
+            "{open_total} open item(s), {} stale reply(ies).",
+            stale.len()
+        );
+    }
+    Ok(code)
 }
 
 fn cmd_doctor(start: &Path, json: bool, review: Option<&Path>, style: &Style) -> u8 {

@@ -5,6 +5,12 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Added
+
+- `proofback status` (alias of `stats`) gains `--fail-on open|stale|any`, a CI gate that
+  exits 1 while review points are open or under discussion, or when a reply points at
+  source text that no longer exists. `--json` adds `open` and `stale_replies`.
+
 ### Changed
 
 - The README and the home page lead with the browser app and link the guide shared with
