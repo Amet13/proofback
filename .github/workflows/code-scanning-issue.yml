@@ -1,0 +1,47 @@
+# Mirrors the open code-scanning alerts into one issue ("Open code-scanning alerts"),
+# because the tokens the agents run with cannot read the Security tab's alerts API (403).
+# Issues they can read, so the security routine fixes every alert listed here. The issue
+# is updated when the list changes and closed when no alert is open.
+name: code-scanning-issue
+
+on:
+  schedule:
+    - cron: "37 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      security-events: read
+      issues: write
+    steps:
+      - name: Update the alerts issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          title="Open code-scanning alerts"
+          gh api --paginate "repos/$GH_REPO/code-scanning/alerts?state=open&per_page=100" \
+            --jq '.[] | "- #\(.number) `\(.rule.id)` (\(.rule.security_severity_level // .rule.severity)) at `\(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line)`: \(.most_recent_instance.message.text | gsub("\n"; " "))"' > alerts.txt
+          num=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions[bot]&per_page=100" \
+            --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ ! -s alerts.txt ]; then
+            [ -n "$num" ] && gh issue close "$num" --comment "No open code-scanning alerts."
+            exit 0
+          fi
+          {
+            echo "These alerts are open under Security → Code scanning. Fix each in code (not by dismissing it) and open a pull request; the alert closes when the next scan no longer finds it."
+            echo
+            cat alerts.txt
+          } > body.md
+          if [ -n "$num" ]; then
+            gh issue edit "$num" --body-file body.md
+          else
+            gh issue create --title "$title" --body-file body.md
+          fi
