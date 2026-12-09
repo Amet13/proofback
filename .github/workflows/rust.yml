@@ -50,6 +50,14 @@ jobs:
             # The checked-out merge commit's first parent is the current base.
             pull_request) base=$(git rev-parse HEAD^1) ;;
             push) base="$BEFORE" ;;
+            # A manual run on a branch (the automation starts one) tests what the branch
+            # changes against main, not everything.
+            workflow_dispatch)
+              base=""
+              if [ "$GITHUB_REF_NAME" != main ]; then
+                git fetch --quiet --no-tags origin main || true
+                base=$(git merge-base origin/main HEAD 2>/dev/null || true)
+              fi ;;
             *) base="" ;;
           esac
           .github/scripts/ci-changes.sh "$base" HEAD | tee -a "$GITHUB_OUTPUT"
@@ -86,11 +94,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS runners are often short (jobs wait 15 minutes and are cancelled) and
-        # free-plan minutes there count 10x, so macOS runs only in the weekly run and
-        # on manual runs. Pull requests and pushes to main test on Linux and Windows.
-        # Releases still build and smoke-test the macOS binaries (release.yml).
-        os: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
+        # Billed minutes: macOS counts 10x and Windows 2x on the free plan. Pull requests (and
+        # manual runs on a branch) test on Linux only; Windows runs on pushes to main and
+        # weekly, macOS weekly only. Releases still build and smoke-test every platform
+        # (release.yml), and the watchdog reports a failure on main.
+        os: ${{ fromJSON(github.event_name == 'schedule' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || (github.event_name == 'push' || github.ref_name == 'main') && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -182,7 +190,8 @@ jobs:
 
   perf:
     needs: changes
-    if: needs.changes.outputs.perf == 'true'
+    # Installs TeX Live and builds in release mode: main and weekly, not every pull request.
+    if: needs.changes.outputs.perf == 'true' && github.event_name != 'pull_request' && !startsWith(github.ref_name, 'claude/') && !startsWith(github.ref_name, 'dependabot/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
