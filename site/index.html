@@ -8,8 +8,8 @@
   <meta name="color-scheme" content="light dark">
   <title>proofback</title>
   <meta name="description" content="proofback maps every highlight, strike-out and note on a reviewed PDF to the exact line of your LaTeX source, tracks what you did about it, and sends the answers back.">
-  <meta name="theme-color" content="#dfe2e6" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1b1e22" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f1e2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1a15" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="proofback">
   <meta property="og:description" content="Reviewer marks on a PDF, mapped to the exact line of your LaTeX source.">
   <meta property="og:type" content="website">
@@ -35,6 +35,7 @@
       <a href="#agents">Agents</a>
       <a href="#accuracy">Accuracy</a>
       <a href="#install">Install</a>
+      <a href="https://amet13.github.io/overfull/" class="sib">overfull</a>
       <a href="https://github.com/Amet13/proofback">GitHub</a>
       <button class="theme" type="button" aria-label="Dark theme" aria-pressed="false" title="Toggle dark theme">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14Z" fill="currentColor"/></svg>
@@ -44,13 +45,14 @@
 
   <main id="main">
     <section class="intro" aria-labelledby="title">
-      <h1 id="title">Every margin note, back in your source.</h1>
+      <h1 id="title">Every <mark>margin note</mark>, back in your source<span class="caret" aria-hidden="true"></span></h1>
       <div class="intro-side">
         <p>Your supervisor sent back the PDF with forty-seven marks on chapter 3. proofback tells you which file, line and words in your LaTeX each mark is about, keeps track of what you did with it, and puts your replies back into their PDF.</p>
         <p class="actions">
           <a class="btn" href="app/">Open the app</a>
           <a class="textlink" href="#install">Install the CLI</a>
         </p>
+        <dl class="facts" aria-label="At a glance"><div><dt>Reads</dt><dd>Annotated PDFs, email, Word comments, Typst</dd></div><div><dt>Finds</dt><dd>The exact words in 97.8% of marks, the right line in 99.6%</dd></div><div><dt>Keeps</dt><dd>Every reply in <code>.proofback/</code>, in your repository</dd></div></dl>
         <p class="note">Free and open source. The app runs in your browser and uploads nothing. Writing on Overleaf? Read <a href="https://amet13.github.io/overfull/docs/paper-workflow/">From draft to camera-ready</a>.</p>
       </div>
     </section>
@@ -195,8 +197,27 @@
   </main>
 
   <footer class="foot">
-    <p>proofback · MIT or Apache-2.0 · <a href="https://github.com/Amet13/proofback">GitHub</a> · <a href="llms.txt">llms.txt</a></p>
-    <p class="pair">Before you submit: <a href="https://amet13.github.io/overfull/">overfull</a>. After they read it: proofback.</p>
+    <div>
+      <h2>proofback</h2>
+      <p>Every reviewer mark on your PDF, mapped to the line of LaTeX it is about. Free and open source, MIT or Apache-2.0.</p>
+    </div>
+    <div>
+      <h2>Pages</h2>
+      <ul>
+        <li><a href="app/">Browser app</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="https://github.com/Amet13/proofback">GitHub</a></li>
+        <li><a href="llms.txt">llms.txt</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Same family</h2>
+      <ul>
+        <li><a href="https://amet13.github.io/overfull/">overfull</a>: before you submit</li>
+        <li>proofback: after they read it</li>
+        <li><a href="https://amet13.github.io/overfull/docs/paper-workflow/">From draft to camera-ready</a></li>
+      </ul>
+    </div>
   </footer>
 
   <script src="app.js" defer></script>
