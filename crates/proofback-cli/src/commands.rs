@@ -1015,6 +1015,28 @@ fn stale_replies(p: &Project, rounds: &[RoundFile]) -> Result<Vec<String>> {
     Ok(stale)
 }
 
+/// Open or under-discussion points whose anchored text was edited since the review
+/// but that nobody has answered yet: likely addressed, waiting for a reply. In memory
+/// only; nothing is saved.
+fn edited_unanswered(p: &Project, rounds: &[RoundFile]) -> Result<Vec<String>> {
+    let (sources, _) = p.load_sources()?;
+    let mut found = Vec::new();
+    for r in rounds {
+        let mut items = r.items.clone();
+        sync_items(&mut items, &sources);
+        for i in &items {
+            if matches!(i.status, Status::Open | Status::Discuss)
+                && i.replies.is_empty()
+                && i.target.is_some()
+                && i.anchor.state == AnchorState::Changed
+            {
+                found.push(i.id.to_string());
+            }
+        }
+    }
+    Ok(found)
+}
+
 fn cmd_stats(p: &Project, json: bool, fail_on: &[String]) -> Result<u8> {
     let mut gates = Vec::new();
     for w in fail_on {
@@ -1030,6 +1052,7 @@ fn cmd_stats(p: &Project, json: bool, fail_on: &[String]) -> Result<u8> {
     }
     let rounds = p.rounds()?;
     let stale = stale_replies(p, &rounds)?;
+    let edited = edited_unanswered(p, &rounds)?;
     let open_total: usize = rounds
         .iter()
         .flat_map(|r| &r.items)
@@ -1066,7 +1089,7 @@ fn cmd_stats(p: &Project, json: bool, fail_on: &[String]) -> Result<u8> {
             .map(|(k, (t, o))| (*k, serde_json::json!({"total": t, "open": o})))
             .collect();
         crate::output::print_json(
-            &serde_json::json!({"rounds": rounds_json, "status": by_status, "files": by_file, "reviewers": by_author, "open": open_total, "stale_replies": stale}),
+            &serde_json::json!({"rounds": rounds_json, "status": by_status, "files": by_file, "reviewers": by_author, "open": open_total, "stale_replies": stale, "edited_unanswered": edited}),
         );
         return Ok(code);
     }
@@ -1094,6 +1117,13 @@ fn cmd_stats(p: &Project, json: bool, fail_on: &[String]) -> Result<u8> {
             "warning: {} reply(ies) point at source text that is gone: {}",
             stale.len(),
             stale.join(", ")
+        );
+    }
+    if !edited.is_empty() {
+        println!(
+            "note: {} open point(s) have edited source text but no reply yet (likely addressed; answer them with `proofback resolve`): {}",
+            edited.len(),
+            edited.join(", ")
         );
     }
     if failed {

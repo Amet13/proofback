@@ -26,7 +26,7 @@ listed in [`stability.md`](stability.md).
 | `inline` | Optional `% proofback pb_xxx:` comments or `\todo{}` in the source |
 | `docx export` | A DOCX with hidden source anchors for reviewers who use Word |
 | `sarif` | SARIF 2.1.0 for GitHub code scanning |
-| `stats` (alias `status`) | Counts by round, status, file and reviewer; warns about replies whose source text is gone. `--fail-on open\|stale\|any` exits 1 for CI |
+| `stats` (alias `status`) | Counts by round, status, file and reviewer; warns about replies whose source text is gone and lists open points whose text you already edited but have no reply (`edited_unanswered` in `--json`). `--fail-on open\|stale\|any` exits 1 for CI |
 | `doctor` | Check SyncTeX, encodings and the project root; `--pdf <file>` lists the annotation types in a PDF |
 | `mcp` | Run the MCP server on stdio |
 | `schema` | Print the JSON Schema of round files |
