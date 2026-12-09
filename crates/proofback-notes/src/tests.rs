@@ -175,3 +175,19 @@ fn imported_reviews_carry_the_reviewer_as_author() {
     let items = locate(&notes, &ctx(&s), "r", false);
     assert_eq!(items[0].author.as_deref(), Some("Reviewer 2"));
 }
+
+#[test]
+fn imports_a_saved_review_page() {
+    let html = "<!DOCTYPE html><html><head><style>p{}</style><script>var x='<p>no</p>';</script></head><body><h3>Reviewer 1</h3><h4>Weaknesses:</h4><ul><li>The baseline &amp; setup is weak.</li><li>No ablation.</li></ul><h4>Strengths:</h4><p>Clear writing.</p></body></html>";
+    let notes = parse_reviews(html).expect("parse");
+    assert_eq!(notes.len(), 2, "{notes:#?}");
+    assert!(
+        notes.iter().any(|n| n.text.contains("baseline & setup")),
+        "{notes:#?}"
+    );
+    assert!(
+        notes
+            .iter()
+            .all(|n| !n.text.contains("no</p>") && !n.text.contains('<'))
+    );
+}

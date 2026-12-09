@@ -7,6 +7,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Added
 
+- `proofback import` also reads a saved OpenReview (or other) review page: `.html`/`.htm`
+  files and pasted HTML are turned into text and split per reviewer like pasted reviews.
 - Rebuttal workspace (first slice): `proofback import <file> --reviews` splits conference
   reviews, pasted text (`Reviewer 2`, `Weaknesses:`, `Questions:`) or `OpenReview` JSON, into
   one item per point tagged by reviewer, located in the source by quoted text like any note.
