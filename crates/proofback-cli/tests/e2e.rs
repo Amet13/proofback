@@ -187,6 +187,16 @@ fn full_review_round() {
     let (code, out, _) = run(d, &["stats", "--json"]);
     assert_eq!(code, 0);
     assert!(out.contains("\"r1\""), "{out}");
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert!(v["open"].as_u64().unwrap() > 0, "{out}");
+    assert!(v["stale_replies"].as_array().unwrap().is_empty(), "{out}");
+    // `status` is an alias with a CI gate.
+    let (code, _, _) = run(d, &["status", "--fail-on", "open"]);
+    assert_eq!(code, 1);
+    let (code, _, _) = run(d, &["status", "--fail-on", "stale"]);
+    assert_eq!(code, 0);
+    let (code, _, _) = run(d, &["status", "--fail-on", "bogus"]);
+    assert_eq!(code, 2);
 
     let (code, out, err) = run(d, &["doctor"]);
     assert!(code == 0 || code == 1, "{err}");

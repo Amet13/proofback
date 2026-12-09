@@ -83,3 +83,17 @@ always quoted, never interpreted.
 Outputs: `items`, `open`, `sarif`.
 
 In production, pin actions by commit SHA rather than tag.
+
+## Gate a pull request on unanswered review points
+
+Commit `.proofback/` with your answers, then add one step after the build and overfull checks:
+
+```yaml
+- name: Install proofback
+  run: |
+    curl -fsSL https://raw.githubusercontent.com/Amet13/proofback/main/packaging/install.sh | sh
+    echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+- run: proofback status --fail-on any
+```
+
+`--fail-on open` fails while any point is open or under discussion. `--fail-on stale` fails when a reply was written for source text that has since been deleted (for example "fixed in Section 3" after Section 3 was removed). Run it next to overfull's Action so one check says both that the paper builds and meets the rules and that every reviewer point is dealt with.

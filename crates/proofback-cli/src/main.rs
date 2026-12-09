@@ -178,10 +178,16 @@ pub enum Command {
         #[arg(short, long)]
         output: Option<PathBuf>,
     },
-    /// Counts by round, status, file and reviewer.
+    /// Counts by round, status, file and reviewer, and replies that no longer match the
+    /// source. With `--fail-on`, a CI gate for unanswered points.
+    #[command(visible_alias = "status")]
     Stats {
         #[arg(long)]
         json: bool,
+        /// Exit with code 1 when this is true: `open` (points still open or under
+        /// discussion), `stale` (a reply whose source text is lost) or `any`.
+        #[arg(long, value_name = "WHAT")]
+        fail_on: Vec<String>,
     },
     /// Check the project setup.
     Doctor {
