@@ -1047,3 +1047,23 @@ fn doctor_json_and_exit_codes() {
     let (code, _, err) = run(d, &["doctor", "--pdf", "broken.pdf"]);
     assert_eq!(code, 3, "{err}");
 }
+
+/// Mistyped values name the valid ones, and an unknown id points at `list`.
+#[test]
+fn usage_errors_carry_a_fix_hint() {
+    let dir = std::env::temp_dir().join(format!("pb-hint-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("main.tex"), "\\documentclass{article}\n").unwrap();
+    assert_eq!(run(&dir, &["init"]).0, 0);
+    let (code, _, err) = run(&dir, &["list", "--status", "bogus"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("use one of: open, done, wontfix"), "{err}");
+    let (code, _, err) = run(&dir, &["list", "--kind", "bogus"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("use one of: comment, question"), "{err}");
+    let (code, _, err) = run(&dir, &["show", "zzzz"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("proofback list"), "{err}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -526,12 +526,41 @@ fn page_list(pages: &[u32]) -> String {
     format!("page{} {}", if plural { "s" } else { "" }, parts.join(", "))
 }
 
+const KINDS: [&str; 9] = [
+    "comment",
+    "question",
+    "delete",
+    "insert",
+    "replace",
+    "highlight",
+    "figure",
+    "math",
+    "general",
+];
+
+/// Parse a status name, listing the valid ones when it is wrong.
+fn parse_status(s: &str) -> Result<Status> {
+    Status::parse(s).ok_or_else(|| {
+        Error::Usage(format!(
+            "unknown status {s:?}; use one of: open, done, wontfix, discuss, duplicate"
+        ))
+    })
+}
+
 fn filtered<'a>(rounds: &'a [RoundFile], a: &ListArgs) -> Result<Vec<&'a Item>> {
     let statuses: Vec<Status> = a
         .status
         .iter()
-        .map(|s| Status::parse(s).ok_or_else(|| Error::Usage(format!("unknown status {s:?}"))))
+        .map(|s| parse_status(s))
         .collect::<Result<_>>()?;
+    for k in &a.kind {
+        if !KINDS.contains(&k.as_str()) {
+            return Err(Error::Usage(format!(
+                "unknown kind {k:?}; use one of: {}",
+                KINDS.join(", ")
+            )));
+        }
+    }
     Ok(rounds
         .iter()
         .filter(|r| a.round.as_ref().is_none_or(|n| &r.round.name == n))
@@ -643,9 +672,7 @@ fn cmd_resolve(
     json: bool,
     quiet: bool,
 ) -> Result<u8> {
-    let status = status
-        .map(|s| Status::parse(s).ok_or_else(|| Error::Usage(format!("unknown status {s:?}"))))
-        .transpose()?;
+    let status = status.map(parse_status).transpose()?;
     if status.is_none() && reply.is_none() {
         return Err(Error::Usage("give --status and/or --reply".into()));
     }

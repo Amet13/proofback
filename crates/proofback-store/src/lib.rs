@@ -183,8 +183,14 @@ impl Project {
             .iter()
             .flat_map(|r| r.items.iter().map(|i| &i.id))
             .collect();
-        let id =
-            resolve_prefix(ids.iter().copied(), query).map_err(|e| Error::Usage(e.to_string()))?;
+        let id = resolve_prefix(ids.iter().copied(), query).map_err(|e| {
+            let hint = if matches!(e, proofback_model::PrefixError::NotFound(_)) {
+                "; run `proofback list` to see item ids"
+            } else {
+                ""
+            };
+            Error::Usage(format!("{e}{hint}"))
+        })?;
         for (ri, r) in rounds.iter().enumerate() {
             if let Some(it) = r.item(id) {
                 return Ok((ri, it));
