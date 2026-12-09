@@ -1,10 +1,9 @@
 name: Website
 
 on:
-  pull_request:
-    paths: ["site/**", "tools/**", "crates/**", "xtask/**", "npm/**", "fixtures/**", "Cargo.toml", "Cargo.lock", ".github/workflows/pages.yml"]
+  # Branch pushes, not pull_request: see rust.yml.
   push:
-    branches: [main]
+    branches: [main, 'claude/**', 'dependabot/**']
     paths: ["site/**", "tools/**", "crates/**", "xtask/**", "npm/**", "fixtures/**", "Cargo.toml", "Cargo.lock", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
@@ -13,7 +12,7 @@ permissions:
 
 concurrency:
   group: website-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
@@ -91,7 +90,7 @@ jobs:
   # deploy-pages looks it up (in one job, the lookup can race the upload).
   site:
     needs: [check, engine]
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
