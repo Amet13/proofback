@@ -9,6 +9,11 @@
 name: Automerge
 
 on:
+  # Sweep: merges green labelled PRs that no workflow_run event reached (label added after
+  # CI finished). Cheap: one short ubuntu job, no checkout of PR code.
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
   workflow_run:
     workflows: [Rust, Website]
     types: [completed]
@@ -17,12 +22,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: automerge-${{ github.event.workflow_run.head_branch }}
+  group: automerge-${{ github.event.workflow_run.head_branch || 'sweep' }}
   cancel-in-progress: false
 
 jobs:
   merge:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch != 'main'
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch != 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -37,6 +42,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Label Dependabot's patch and minor updates
+        if: github.event_name == 'workflow_run'
         # Runs here, after Rust passed, instead of in a pull_request_target workflow
         # (which never started: startup_failure on every run).
         env:
@@ -46,9 +52,22 @@ jobs:
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: bash .github/scripts/label-dependabot.sh "$BRANCH" "$SHA"
       - name: Merge when every check passed
+        if: github.event_name == 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: bash .github/scripts/automerge.sh "$BRANCH" "$SHA"
+      - name: Sweep labelled pull requests
+        if: github.event_name != 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh pr list --state open --label automerge --json headRefName,headRefOid \
+            --jq '.[] | [.headRefName, .headRefOid] | @tsv' |
+            while IFS=$'\t' read -r branch sha; do
+              echo "== $branch"
+              bash .github/scripts/automerge.sh "$branch" "$sha" || true
+            done
