@@ -19,6 +19,9 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Changed
 
+- Clearer errors: an unknown `--status` or `--kind` lists the valid values, an unknown item id
+  points at `proofback list`, and `doctor` reports a missing PDFium on one line instead of a
+  debug dump. `list --kind` with a misspelled kind now fails (exit 2) rather than printing nothing.
 - The README and the home page lead with the browser app and link the guide shared with
   overfull, From draft to camera-ready. overfull's `reviewer-flagged-reference` reads
   the open notes in `.proofback/rounds/`; proofback's output is unchanged.

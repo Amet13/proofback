@@ -93,7 +93,11 @@ pub fn load_pdfium(hint: Option<&Path>) -> Result<Pdfium, Error> {
         Ok(b) => Ok(Pdfium::new(b)),
         Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized) => Ok(Pdfium::default()),
         Err(e) => {
-            tried.push(format!("system library: {e}"));
+            // The loader's own text is a multi-line debug dump; say what was searched.
+            let _ = e;
+            tried.push(
+                "no libpdfium next to the executable, in PROOFBACK_PDFIUM or on the system".into(),
+            );
             Err(Error::PdfiumMissing(tried.join("; ")))
         }
     }
