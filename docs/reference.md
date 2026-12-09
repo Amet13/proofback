@@ -22,7 +22,7 @@ listed in [`stability.md`](stability.md).
 | `sync` | Re-anchor items to the current source |
 | `answer -o <pdf>` | The reviewer's PDF with a reply on every answered note |
 | `letter --rebuttal` | Rebuttal for review sites: a section per reviewer, a count against `--limit` (characters), `--max-words`, `--pages` (estimated, 500 words a page) or `--venue neurips|icml|iclr`, unanswered points marked. Import the reviews first with `import <file> --reviews` (pasted text or `OpenReview` JSON) |
-| `letter` | Response letter as LaTeX or Markdown; `--diff-pdf <file>` names a PDF with the changes highlighted (made by `overfull diff`) |
+| `letter` | Response letter as LaTeX or Markdown; `--diff-pdf <file>` names a PDF with the changes highlighted (made by `overfull diff`); notes whose text `sync` found edited get "Changed in file:lines" |
 | `inline` | Optional `% proofback pb_xxx:` comments or `\todo{}` in the source |
 | `docx export` | A DOCX with hidden source anchors for reviewers who use Word |
 | `sarif` | SARIF 2.1.0 for GitHub code scanning |

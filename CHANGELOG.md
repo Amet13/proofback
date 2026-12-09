@@ -7,6 +7,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Added
 
+- `proofback letter` adds "Changed in file:lines" under each note whose quoted text `sync`
+  found edited, so the response points to where the draft changed.
 - Rebuttal limits: `proofback letter --rebuttal` also takes `--max-words N`, `--pages N`
   (estimated at 500 words a page) and `--venue neurips|icml|iclr` (character presets), and
   every reviewer heading shows the count against the chosen limit.
