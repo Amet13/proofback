@@ -16,15 +16,17 @@ const MAX_POINT_CHARS: usize = 2000;
 
 static REVIEWER: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?i)^[#*_\s]*(?:official\s+)?review(?:er)?\s*#?\s*([A-Za-z0-9]{1,12})?[\s*_:.\-]*$",
+        r"(?i)^[#*_=\s-]*(?:official\s+)?review(?:er)?\s*#?\s*([A-Za-z0-9]{1,12})?[\s*_:.=\-]*(?:\([^)]{0,60}\))?[\s*_:.=\-]*$",
     )
     .expect("regex")
 });
 static HEADER: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^[#*_\s]*([A-Za-z][A-Za-z /&-]{2,40}?)[\s*_]*:?[\s*_]*$").expect("regex")
 });
-static LEADING_NUMBER: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^(?:[WQLC]\s?)?\d{1,3}\s*[.):]\s+").expect("regex"));
+static LEADING_NUMBER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^(?:[(（]\s*\d{1,3}\s*[)）]\s*|(?:[WQLC]\s?)?\d{1,3}\s*[.):．）]\s+)")
+        .expect("regex")
+});
 
 /// Section titles whose items are points to answer.
 const WANTED: [&str; 8] = [
@@ -61,13 +63,19 @@ fn section_kind(title: &str) -> Option<bool> {
     }
 }
 
+/// A bullet mark followed by a space (so `**Weaknesses**` and `-5%` are not bullets).
+fn bullet_rest(s: &str) -> Option<&str> {
+    let r = s.strip_prefix(['-', '*', '•', '–', '—', '·'])?;
+    r.starts_with(char::is_whitespace).then(|| r.trim_start())
+}
+
 fn is_item_start(s: &str) -> bool {
-    s.starts_with(['-', '*', '•']) || LEADING_NUMBER.is_match(s)
+    bullet_rest(s).is_some() || LEADING_NUMBER.is_match(s)
 }
 
 fn strip_item(s: &str) -> &str {
-    if let Some(r) = s.strip_prefix(['-', '*', '•']) {
-        return r.trim_start();
+    if let Some(r) = bullet_rest(s) {
+        return r;
     }
     match LEADING_NUMBER.find(s) {
         Some(m) => s[m.end()..].trim_start(),
@@ -170,6 +178,23 @@ pub fn parse_text(text: &str) -> Vec<Note> {
             block.sections.push((Some(kind), Vec::new()));
             continue;
         }
+        // `Weaknesses: text on the same line` (CMT, HotCRP exports).
+        if !is_item_start(t)
+            && let Some((head, rest)) = t.split_once(':')
+            && head.chars().count() <= 40
+            && !rest.trim().is_empty()
+            && let Some(h) = HEADER.captures(head.trim_start_matches("##"))
+            && let Some(kind) = section_kind(&h[1])
+        {
+            block.sections.push((Some(kind), Vec::new()));
+            block
+                .sections
+                .last_mut()
+                .expect("pushed")
+                .1
+                .push((i as u32 + 1, rest.trim().to_owned()));
+            continue;
+        }
         if block.sections.is_empty() {
             block.sections.push((None, Vec::new()));
         }
@@ -217,7 +242,9 @@ fn value_text(v: &serde_json::Value) -> Option<&str> {
 }
 
 /// Review fields whose text holds points.
-const FIELDS: [&str; 6] = [
+const FIELDS: [&str; 8] = [
+    "review",
+    "strengths_and_weaknesses",
     "weaknesses",
     "questions",
     "limitations",
@@ -337,6 +364,7 @@ pub fn html_to_text(html: &str) -> String {
             i += next;
         }
     }
+    let out = decode_entities(&out);
     let out = out
         .replace("&nbsp;", " ")
         .replace("&lt;", "<")
@@ -361,6 +389,37 @@ pub fn html_to_text(html: &str) -> String {
         }
     }
     text
+}
+
+/// Numeric entities and the few named ones that reviews use (`&#x27;`, `&rsquo;`, ...).
+fn decode_entities(s: &str) -> String {
+    static ENTITY: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"&(?:#[xX]([0-9a-fA-F]{1,6})|#([0-9]{1,7})|([a-z]{2,8}));").expect("regex")
+    });
+    ENTITY
+        .replace_all(s, |c: &regex::Captures| {
+            let ch = if let Some(h) = c.get(1) {
+                u32::from_str_radix(h.as_str(), 16)
+                    .ok()
+                    .and_then(char::from_u32)
+            } else if let Some(d) = c.get(2) {
+                d.as_str().parse().ok().and_then(char::from_u32)
+            } else {
+                match &c[3] {
+                    "rsquo" | "lsquo" => Some('\u{2019}'),
+                    "ldquo" | "rdquo" => Some('"'),
+                    "mdash" => Some('\u{2014}'),
+                    "ndash" => Some('\u{2013}'),
+                    "hellip" => Some('\u{2026}'),
+                    _ => None,
+                }
+            };
+            match ch {
+                Some(ch) if !ch.is_control() => ch.to_string(),
+                _ => c[0].to_owned(),
+            }
+        })
+        .into_owned()
 }
 
 fn looks_like_html(text: &str) -> bool {
