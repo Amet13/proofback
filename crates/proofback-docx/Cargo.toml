@@ -16,5 +16,8 @@ quick-xml = "0.42.0"
 thiserror = "2.0.21"
 zip = { version = "9.7.3", default-features = false, features = ["deflate-flate2"] }
 
+[dev-dependencies]
+proptest = "1.11.0"
+
 [lints]
 workspace = true
