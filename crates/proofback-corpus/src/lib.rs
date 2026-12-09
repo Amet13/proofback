@@ -864,6 +864,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::float_cmp)]
     fn quad_orders() {
         let c = proofback_pdf::TextChar {
             c: 'a',
