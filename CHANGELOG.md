@@ -7,6 +7,12 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Added
 
+- Rebuttal workspace (first slice): `proofback import <file> --reviews` splits conference
+  reviews, pasted text (`Reviewer 2`, `Weaknesses:`, `Questions:`) or `OpenReview` JSON, into
+  one item per point tagged by reviewer, located in the source by quoted text like any note.
+  `proofback letter --rebuttal [--limit CHARS]` writes one section per reviewer with a
+  character count of the replies, marks points with no reply, and warns on stderr near
+  and over the limit. Page limits are not counted yet.
 - `proofback status` (alias of `stats`) gains `--fail-on open|stale|any`, a CI gate that
   exits 1 while review points are open or under discussion, or when a reply points at
   source text that no longer exists. `--json` adds `open` and `stale_replies`.

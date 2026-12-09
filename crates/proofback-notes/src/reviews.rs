@@ -1,0 +1,297 @@
+//! Conference reviews (pasted text or `OpenReview` JSON) split into numbered points,
+//! one note per weakness or question, tagged with the reviewer.
+//!
+//! Review text is untrusted: every value is bounded, and nothing in it is interpreted
+//! beyond splitting.
+
+use std::sync::LazyLock;
+
+use regex::Regex;
+
+use super::{Note, fill};
+
+const MAX_REVIEWERS: usize = 100;
+const MAX_POINTS: usize = 5000;
+const MAX_POINT_CHARS: usize = 2000;
+
+static REVIEWER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)^[#*_\s]*(?:official\s+)?review(?:er)?\s*#?\s*([A-Za-z0-9]{1,12})?[\s*_:.\-]*$",
+    )
+    .expect("regex")
+});
+static HEADER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^[#*_\s]*([A-Za-z][A-Za-z /&-]{2,40}?)[\s*_]*:?[\s*_]*$").expect("regex")
+});
+static LEADING_NUMBER: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(?:[WQLC]\s?)?\d{1,3}\s*[.):]\s+").expect("regex"));
+
+/// Section titles whose items are points to answer.
+const WANTED: [&str; 8] = [
+    "weakness",
+    "question",
+    "limitation",
+    "concern",
+    "cons",
+    "main review",
+    "comments for",
+    "suggestion",
+];
+/// Section titles that are not.
+const SKIPPED: [&str; 9] = [
+    "summary",
+    "strength",
+    "pros",
+    "rating",
+    "confidence",
+    "soundness",
+    "presentation",
+    "contribution",
+    "recommendation",
+];
+
+fn section_kind(title: &str) -> Option<bool> {
+    let t = title.to_lowercase();
+    if WANTED.iter().any(|w| t.contains(w)) {
+        Some(true)
+    } else if SKIPPED.iter().any(|w| t.contains(w)) {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+fn is_item_start(s: &str) -> bool {
+    s.starts_with(['-', '*', '•']) || LEADING_NUMBER.is_match(s)
+}
+
+fn strip_item(s: &str) -> &str {
+    if let Some(r) = s.strip_prefix(['-', '*', '•']) {
+        return r.trim_start();
+    }
+    match LEADING_NUMBER.find(s) {
+        Some(m) => s[m.end()..].trim_start(),
+        None => s,
+    }
+}
+
+/// Split one block of review text into points: bullets or numbered items when there
+/// are any, otherwise paragraphs. Returns `(1-based line offset, text)`.
+fn split_points(text: &str) -> Vec<(u32, String)> {
+    let lines: Vec<(u32, &str)> = text
+        .lines()
+        .enumerate()
+        .map(|(i, l)| (i as u32 + 1, l.trim()))
+        .collect();
+    let itemised = lines.iter().any(|(_, l)| is_item_start(l));
+    let mut out: Vec<(u32, String)> = Vec::new();
+    let mut open = false;
+    for (n, l) in lines {
+        if l.is_empty() {
+            if !itemised {
+                open = false;
+            }
+            continue;
+        }
+        if itemised && is_item_start(l) {
+            out.push((n, strip_item(l).to_owned()));
+            open = true;
+        } else if open {
+            let last = out.last_mut().expect("open implies a point");
+            last.1.push(' ');
+            last.1.push_str(l);
+        } else if !itemised || !out.is_empty() || !l.is_empty() {
+            // Text before the first item (itemised) is lead-in prose: keep it only
+            // when there are no items at all.
+            if !itemised {
+                out.push((n, l.to_owned()));
+                open = true;
+            }
+        }
+    }
+    out
+}
+
+fn note(reviewer: &str, line: u32, text: &str) -> Note {
+    let mut n = Note {
+        line,
+        text: text.chars().take(MAX_POINT_CHARS).collect(),
+        reviewer: Some(reviewer.to_owned()),
+        ..Note::default()
+    };
+    fill(&mut n);
+    n
+}
+
+/// Pasted review text. Reviews start at lines such as `Reviewer 2` or `Review #3`;
+/// weaknesses, questions and limitations become points. Without those headings,
+/// every bullet, numbered item or paragraph of a review is a point.
+pub fn parse_text(text: &str) -> Vec<Note> {
+    // (name, section filter, lines) per review.
+    struct Block {
+        name: String,
+        sections: Vec<(Option<bool>, Vec<(u32, String)>)>,
+    }
+    let mut blocks: Vec<Block> = Vec::new();
+    for (i, raw) in text.lines().enumerate().take(50_000) {
+        let line = raw.trim_end();
+        let t = line.trim();
+        if let Some(c) = REVIEWER.captures(t) {
+            if blocks.len() >= MAX_REVIEWERS {
+                break;
+            }
+            let name = match c.get(1) {
+                Some(m) => format!("Reviewer {}", m.as_str()),
+                None => format!("Reviewer {}", blocks.len() + 1),
+            };
+            blocks.push(Block {
+                name,
+                sections: Vec::new(),
+            });
+            continue;
+        }
+        if blocks.is_empty() {
+            if t.is_empty() {
+                continue;
+            }
+            blocks.push(Block {
+                name: "Reviewer 1".into(),
+                sections: Vec::new(),
+            });
+        }
+        let block = blocks.last_mut().expect("pushed");
+        let header_title = t.strip_prefix("##").unwrap_or(t);
+        if !t.is_empty()
+            && !is_item_start(t)
+            && t.chars().count() <= 60
+            && let Some(h) = HEADER.captures(header_title)
+            && let Some(kind) = section_kind(&h[1])
+        {
+            block.sections.push((Some(kind), Vec::new()));
+            continue;
+        }
+        if block.sections.is_empty() {
+            block.sections.push((None, Vec::new()));
+        }
+        block
+            .sections
+            .last_mut()
+            .expect("pushed")
+            .1
+            .push((i as u32 + 1, line.to_owned()));
+    }
+    let mut notes = Vec::new();
+    for b in blocks {
+        let has_named = b.sections.iter().any(|(k, _)| *k == Some(true));
+        for (kind, lines) in b.sections {
+            let keep = match kind {
+                Some(k) => k,
+                None => !has_named,
+            };
+            if !keep {
+                continue;
+            }
+            let first = lines.first().map_or(1, |l| l.0);
+            let body: String = lines
+                .iter()
+                .map(|l| l.1.as_str())
+                .collect::<Vec<_>>()
+                .join("\n");
+            for (off, p) in split_points(&body) {
+                if notes.len() >= MAX_POINTS {
+                    return notes;
+                }
+                notes.push(note(&b.name, first + off - 1, &p));
+            }
+        }
+    }
+    notes
+}
+
+fn value_text(v: &serde_json::Value) -> Option<&str> {
+    match v {
+        serde_json::Value::String(s) => Some(s),
+        serde_json::Value::Object(o) => o.get("value").and_then(|x| x.as_str()),
+        _ => None,
+    }
+}
+
+/// Review fields whose text holds points.
+const FIELDS: [&str; 6] = [
+    "weaknesses",
+    "questions",
+    "limitations",
+    "weaknesses_and_questions",
+    "concerns",
+    "main_review",
+];
+
+/// `OpenReview` JSON: a list of notes, or an object with a `notes`, `reviews` or
+/// `details.directReplies` list. Notes without a weaknesses, questions or similar
+/// field (decisions, rebuttals, comments) are skipped.
+pub fn parse_openreview(json: &str) -> Result<Vec<Note>, String> {
+    let root: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| format!("not valid JSON: {e}"))?;
+    let list: &[serde_json::Value] = match &root {
+        serde_json::Value::Array(a) => a,
+        serde_json::Value::Object(o) => ["notes", "reviews"]
+            .iter()
+            .find_map(|k| o.get(*k).and_then(|v| v.as_array()))
+            .or_else(|| {
+                o.get("details")
+                    .and_then(|d| d.get("directReplies"))
+                    .and_then(|v| v.as_array())
+            })
+            .map(Vec::as_slice)
+            .ok_or("no list of notes found (expected `notes` or `reviews`)")?,
+        _ => return Err("expected a list of notes".into()),
+    };
+    let mut notes = Vec::new();
+    let mut reviewers = 0;
+    for (idx, entry) in list.iter().enumerate().take(MAX_REVIEWERS) {
+        let Some(content) = entry.get("content").and_then(|c| c.as_object()) else {
+            continue;
+        };
+        let texts: Vec<&str> = FIELDS
+            .iter()
+            .filter_map(|f| content.get(*f).and_then(value_text))
+            .filter(|s| !s.trim().is_empty())
+            .collect();
+        if texts.is_empty() {
+            continue;
+        }
+        reviewers += 1;
+        let name = entry
+            .get("signatures")
+            .and_then(|s| s.as_array())
+            .and_then(|s| s.first())
+            .and_then(|s| s.as_str())
+            .and_then(|s| s.rsplit('/').next())
+            .and_then(|s| s.strip_prefix("Reviewer_"))
+            .filter(|s| {
+                !s.is_empty() && s.len() <= 12 && s.bytes().all(|b| b.is_ascii_alphanumeric())
+            })
+            .map_or_else(
+                || format!("Reviewer {reviewers}"),
+                |s| format!("Reviewer {s}"),
+            );
+        for t in texts {
+            for (_, p) in split_points(t) {
+                if notes.len() >= MAX_POINTS {
+                    return Ok(notes);
+                }
+                notes.push(note(&name, idx as u32 + 1, &p));
+            }
+        }
+    }
+    Ok(notes)
+}
+
+/// Pick the format: JSON when the text starts with `{` or `[`, otherwise pasted text.
+pub fn parse_auto(text: &str) -> Result<Vec<Note>, String> {
+    if text.trim_start().starts_with(['{', '[']) {
+        parse_openreview(text)
+    } else {
+        Ok(parse_text(text))
+    }
+}

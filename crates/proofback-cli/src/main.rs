@@ -158,6 +158,13 @@ pub enum Command {
         /// overfull makes one: `overfull diff --base <commit of the reviewed draft>`.
         #[arg(long, value_name = "PATH")]
         diff_pdf: Option<PathBuf>,
+        /// Rebuttal for a review site: one section per reviewer with a live character
+        /// count, points without a reply marked, warnings on stderr. Markdown only.
+        #[arg(long)]
+        rebuttal: bool,
+        /// With --rebuttal: the venue's character limit per reviewer.
+        #[arg(long, value_name = "CHARS", requires = "rebuttal")]
+        limit: Option<usize>,
     },
     /// Insert comments for items into the source (`% proofback pb_…:` or `\todo{}`).
     Inline {
@@ -254,6 +261,10 @@ pub struct ImportArgs {
     /// Replace reviewer names with "Reviewer N".
     #[arg(long)]
     pub anonymize_authors: bool,
+    /// Treat the file as conference reviews: pasted text or `OpenReview` JSON, split into
+    /// one item per weakness or question, tagged by reviewer.
+    #[arg(long)]
+    pub reviews: bool,
     /// Ignore SyncTeX even if present (text-only mode).
     #[arg(long)]
     pub no_synctex: bool,
