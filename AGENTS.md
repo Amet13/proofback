@@ -46,3 +46,18 @@ cargo xtask schema            # after changing proofback-model
 - Re-run only a job that failed for a runner or network reason, once, and only that job
   (`rerun-failed-jobs`).
 - Don't push several commits in a row; batch them, each push starts a full run.
+
+## Keeping PRs conflict-free
+
+Many scheduled agents work in parallel, so PRs collide on a few shared files. Before
+starting new work, list your open `claude/*` PRs (`gh api repos/Amet13/proofback/pulls`)
+and bring each one up to date with `main` (merge `origin/main`, never rebase or force-push);
+a PR that is still conflicted gets fixed first, new work waits.
+
+- Never hand-merge generated files (`Cargo.lock`, fixtures' expected output, `CHANGELOG`
+  blocks, built site or npm output). On a conflict, take `main`'s version
+  (`git checkout --theirs <file>`) and regenerate it with its command, then commit.
+- Run that merge right before the final push too, so the PR is current when CI starts.
+- Keep one open PR per role, and claim the issue first; do not start a slice that another
+  open `claude/*` PR already touches.
+- Close a PR that `main` has superseded, with a one-line comment saying which PR replaced it.
