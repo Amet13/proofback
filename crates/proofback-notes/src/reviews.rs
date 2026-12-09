@@ -287,10 +287,99 @@ pub fn parse_openreview(json: &str) -> Result<Vec<Note>, String> {
     Ok(notes)
 }
 
-/// Pick the format: JSON when the text starts with `{` or `[`, otherwise pasted text.
+/// Text of a saved web page (an `OpenReview` forum page saved as HTML): scripts and
+/// styles dropped, block tags turned into line breaks, other tags removed, common
+/// entities decoded. Nothing in the page is interpreted beyond that.
+pub fn html_to_text(html: &str) -> String {
+    let mut out = String::with_capacity(html.len() / 2);
+    let lower = html.to_ascii_lowercase();
+    let mut i = 0;
+    while i < html.len() {
+        let rest = &html[i..];
+        if rest.starts_with('<') {
+            let Some(end) = rest.find('>') else { break };
+            let tag = lower[i + 1..i + end].trim_start_matches('/');
+            let name: String = tag
+                .chars()
+                .take_while(char::is_ascii_alphanumeric)
+                .collect();
+            if (name == "script" || name == "style") && !lower[i + 1..i + end].starts_with('/') {
+                let close = format!("</{name}");
+                match lower[i..].find(&close) {
+                    Some(c) => {
+                        i += c;
+                        continue;
+                    }
+                    None => break,
+                }
+            }
+            if matches!(
+                name.as_str(),
+                "p" | "br"
+                    | "li"
+                    | "div"
+                    | "h1"
+                    | "h2"
+                    | "h3"
+                    | "h4"
+                    | "h5"
+                    | "h6"
+                    | "tr"
+                    | "ul"
+                    | "ol"
+            ) {
+                out.push('\n');
+            }
+            i += end + 1;
+        } else {
+            let next = rest.find('<').unwrap_or(rest.len());
+            out.push_str(&rest[..next]);
+            i += next;
+        }
+    }
+    let out = out
+        .replace("&nbsp;", " ")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&amp;", "&");
+    // Collapse runs of blank lines and trailing spaces.
+    let mut text = String::new();
+    let mut blank = false;
+    for l in out.lines() {
+        let l = l.trim_end();
+        if l.trim().is_empty() {
+            if !blank {
+                text.push('\n');
+            }
+            blank = true;
+        } else {
+            text.push_str(l.trim_start());
+            text.push('\n');
+            blank = false;
+        }
+    }
+    text
+}
+
+fn looks_like_html(text: &str) -> bool {
+    let head: String = text
+        .trim_start()
+        .chars()
+        .take(2000)
+        .collect::<String>()
+        .to_ascii_lowercase();
+    head.starts_with("<!doctype html") || head.contains("<html") || head.contains("<body")
+}
+
+/// Pick the format: JSON when the text starts with `{` or `[`, a saved web page when it
+/// looks like HTML, otherwise pasted text.
 pub fn parse_auto(text: &str) -> Result<Vec<Note>, String> {
     if text.trim_start().starts_with(['{', '[']) {
         parse_openreview(text)
+    } else if looks_like_html(text) {
+        Ok(parse_text(&html_to_text(text)))
     } else {
         Ok(parse_text(text))
     }
