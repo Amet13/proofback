@@ -7,6 +7,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Added
 
+- `proofback status` lists open points whose quoted source text was edited but that have no
+  reply yet (likely addressed, waiting for an answer); `--json` adds `edited_unanswered`.
 - `proofback letter` adds "Changed in file:lines" under each note whose quoted text `sync`
   found edited, so the response points to where the draft changed.
 - Rebuttal limits: `proofback letter --rebuttal` also takes `--max-words N`, `--pages N`

@@ -263,7 +263,7 @@ fn notes_import_locates_quotes_sections_and_pages() {
     let d = dir.path();
     std::fs::write(
         d.join("notes.txt"),
-        "Dear author, some notes:\n\n- Section 3.1: why this threshold?\n- p. 5, para 1: too long\n- \"the variance of the residuals\" is vague\n- Chapter 2 needs a better ending.\n",
+        "Dear author, some notes:\n\n- Section 3.1: why this threshold?\n- p. 5, para 1: too long\n- \"the filtering stage approximates the trade-off\" is vague\n- Chapter 2 needs a better ending.\n",
     )
     .unwrap();
     let (code, out, err) = run(d, &["import", "notes.txt", "--round", "n1", "--json"]);
@@ -1066,4 +1066,43 @@ fn usage_errors_carry_a_fix_hint() {
     assert_eq!(code, 2);
     assert!(err.contains("proofback list"), "{err}");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn status_lists_open_points_whose_text_was_edited() {
+    let dir = project_copy();
+    let d = dir.path();
+    std::fs::write(
+        d.join("notes.txt"),
+        "- \"the filtering stage approximates the trade-off\" is vague\n",
+    )
+    .unwrap();
+    let (code, _, err) = run(d, &["import", "notes.txt", "--round", "n1"]);
+    assert_eq!(code, 0, "{err}");
+    let (code, out, _) = run(d, &["status", "--json"]);
+    assert_eq!(code, 0);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert!(
+        v["edited_unanswered"].as_array().unwrap().is_empty(),
+        "{out}"
+    );
+
+    // The author rewrites the quoted phrase but has not replied yet.
+    let file = d.join("chapters/ch3-method.tex");
+    let tex = std::fs::read_to_string(&file).unwrap();
+    assert!(tex.contains("the filtering stage approximates the trade-off"));
+    std::fs::write(
+        &file,
+        tex.replace(
+            "the filtering stage approximates the trade-off",
+            "the filtering stage balances speed against precision",
+        ),
+    )
+    .unwrap();
+    let (code, out, _) = run(d, &["status", "--json"]);
+    assert_eq!(code, 0);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(v["edited_unanswered"].as_array().unwrap().len(), 1, "{out}");
+    let (_, text, _) = run(d, &["status"]);
+    assert!(text.contains("edited source text but no reply"), "{text}");
 }
