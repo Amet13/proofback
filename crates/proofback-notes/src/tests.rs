@@ -242,3 +242,30 @@ mod fuzz {
         }
     }
 }
+
+#[test]
+fn reads_hotcrp_cmt_and_openreview_pasted_headers() {
+    let who = |t: &str| -> Vec<(String, String)> {
+        parse_reviews(t)
+            .expect("parse")
+            .into_iter()
+            .map(|n| (n.reviewer.unwrap(), n.text))
+            .collect()
+    };
+    // HotCRP, with a byte order mark.
+    let got = who("\u{feff}Review #12A\nWeaknesses\n- a one\n\nReview #12B\nWeaknesses:\n1. x\n");
+    assert_eq!(got[0], ("Reviewer 12A".into(), "a one".into()));
+    assert_eq!(got[1], ("Reviewer 12B".into(), "x".into()));
+    // CMT headers with a trailing title, and Windows line endings.
+    let got = who(
+        "Reviewer #2 \u{2013} Comments to the authors\r\n- a\r\nReviewer #3 (Assigned_Reviewer_3)\r\n- c\r\n",
+    );
+    assert_eq!(got[0].0, "Reviewer 2");
+    assert_eq!(got[1], ("Reviewer 3".into(), "c".into()));
+    // A pasted OpenReview page.
+    let got = who("Official Review of Submission123 by Reviewer aBcD\nWeaknesses:\n- one\n");
+    assert_eq!(got, [("Reviewer aBcD".into(), "one".into())]);
+    // A score line does not run into the last question.
+    let got = who("Review 1\nQuestions:\n- q1\nOverall score: 5\n");
+    assert_eq!(got, [("Reviewer 1".into(), "q1".into())]);
+}

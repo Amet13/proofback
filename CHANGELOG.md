@@ -5,6 +5,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+- `import --reviews` reads more real review pastes: a leading byte order mark, CMT headers such as `Reviewer #2 - Comments to the authors`, pasted OpenReview headers (`Official Review of Submission123 by Reviewer aBcD`), and no longer folds an `Overall score:` line into the last point.
+
 ### Added
 
 - Meta-reviews: `import --reviews` reads a `Meta-review`, `Area chair` or `Decision` block and
