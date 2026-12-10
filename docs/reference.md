@@ -9,7 +9,7 @@ listed in [`stability.md`](stability.md).
 
 | Command | Purpose |
 |---|---|
-| `init` | Create `.proofback/config.toml` and the cache ignore rule |
+| `init [--main FILE]` | Create `.proofback/config.toml` and the cache ignore rule; `--main` names the main LaTeX file (guessed when omitted) |
 | `import <file>` | Import an annotated PDF, a notes file, a DOCX, or (with `--ai`) a photo of handwritten marks as a round |
 | `list` | Items as a table, `--json`, or `--md` (GitHub task list); filters by round, status, file and kind |
 | `show <id>` | One item with source context |
