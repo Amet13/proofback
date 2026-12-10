@@ -174,4 +174,79 @@ mod tests {
         );
         assert_eq!(f.source_range_for_folded(fr).unwrap(), start..start + 6);
     }
+
+    use proptest::prelude::*;
+
+    fn texish() -> impl Strategy<Value = String> {
+        let frag = prop_oneof![
+            "[a-zA-Z ]{0,8}",
+            Just("\\n".to_owned()),
+            Just("\r\n".to_owned()),
+            Just("\\emph{".to_owned()),
+            Just("}".to_owned()),
+            Just("$x^2$".to_owned()),
+            Just("% note\n".to_owned()),
+            Just("\\cite{k}".to_owned()),
+            Just("é\u{301}ß\u{fb01}".to_owned()),
+            "\\PC{0,4}",
+        ];
+        proptest::collection::vec(frag, 0..30).prop_map(|v| v.concat())
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 1500, ..ProptestConfig::default() })]
+
+        #[test]
+        fn lines_and_columns_agree_on_any_text(text in texish()) {
+            let s = Sources::new([("a.tex".to_owned(), text.clone())]);
+            let f = s.get("a.tex").unwrap();
+            prop_assert_eq!(f.line_count(), text.matches('\n').count() + 1);
+            for line in 1..=f.line_count() {
+                let r = f.line_range(line).unwrap();
+                prop_assert!(r.start <= r.end && r.end <= text.len());
+                prop_assert!(text.is_char_boundary(r.start) && text.is_char_boundary(r.end));
+                prop_assert!(!text[r.clone()].contains('\n'));
+                prop_assert_eq!(f.line_col(r.start), (line as u32, 1));
+            }
+            prop_assert!(f.line_range(0).is_none());
+            prop_assert!(f.line_range(f.line_count() + 1).is_none());
+            for (b, _) in text.char_indices() {
+                let (l, c) = f.line_col(b);
+                prop_assert!(l >= 1 && c >= 1);
+            }
+            // Past the end clamps instead of panicking.
+            let _ = f.line_col(text.len() + 10);
+        }
+
+        #[test]
+        fn folded_search_and_range_mapping_never_panic(
+            text in texish(),
+            a in 0usize..64,
+            len in 0usize..16,
+        ) {
+            let s = Sources::new([("a.tex".to_owned(), text.clone())]);
+            let f = s.get("a.tex").unwrap();
+            let n = f.folded.chars.len();
+            prop_assert_eq!(f.folded.origin.len(), n);
+            prop_assert_eq!(f.folded_text.chars().count(), n);
+            // Every occurrence found is a real folded slice.
+            let needle: String = f.folded.chars.iter().skip(a % (n + 1)).take(len).collect();
+            for r in f.find_folded(&needle) {
+                prop_assert!(r.end <= n);
+                prop_assert_eq!(f.folded.chars[r].iter().collect::<String>(), needle.clone());
+            }
+            // Any folded range maps to a valid source range, or to none.
+            let (start, end) = (a.min(n + 2), (a + len).min(n + 3));
+            if let Some(src) = f.source_range_for_folded(start..end) {
+                prop_assert!(src.start <= src.end && src.end <= text.len());
+                prop_assert!(text.is_char_boundary(src.start) && text.is_char_boundary(src.end));
+            }
+            // Any byte range gives a folded range inside the table, or none.
+            let bs = a.min(text.len());
+            let be = (bs + len).min(text.len());
+            if let Some(fr) = f.folded_range_for_source(bs..be) {
+                prop_assert!(fr.start < fr.end && fr.end <= n);
+            }
+        }
+    }
 }

@@ -16,3 +16,6 @@ proofback-tex = { version = "1.0.1", path = "../proofback-tex" }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+proptest = "1.11.0"
