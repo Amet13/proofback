@@ -471,4 +471,56 @@ mod tests {
         assert_eq!(r.confidence, Confidence::Line, "{}", r.reason);
         assert_eq!(r.target.unwrap().quote.exact, "dusky orchard signal");
     }
+
+    use proptest::prelude::*;
+
+    fn rect() -> impl Strategy<Value = [f32; 4]> {
+        (0f32..600.0, 0f32..800.0, 0f32..80.0, 0f32..80.0)
+            .prop_map(|(x, y, w, h)| [x, y, x + w, y + h])
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 1000, ..ProptestConfig::default() })]
+
+        #[test]
+        fn box_gap_is_symmetric_and_non_negative(a in rect(), b in rect()) {
+            let g = box_gap(a, b);
+            prop_assert!(g >= 0.0 && g.is_finite());
+            prop_assert!((g - box_gap(b, a)).abs() < 1e-4);
+            prop_assert!(box_gap(a, a) == 0.0);
+        }
+
+        #[test]
+        fn groups_are_stable_partitions(
+            marks in proptest::collection::vec((1u32..3, 0usize..2, rect()), 0..12)
+        ) {
+            let a: Vec<PdfAnnotation> = marks
+                .iter()
+                .map(|(p, au, r)| ink(*p, ["R", "S"][*au], *r))
+                .collect();
+            let g = merge_groups(&a);
+            prop_assert_eq!(g.len(), a.len());
+            for (i, &r) in g.iter().enumerate() {
+                // The representative is the earliest member and represents itself.
+                prop_assert!(r <= i);
+                prop_assert_eq!(g[r], r);
+                // Members share page and author.
+                prop_assert_eq!(a[i].page, a[r].page);
+                prop_assert_eq!(&a[i].author, &a[r].author);
+            }
+            // Merging a group yields a box covering every member.
+            for first in (0..a.len()).filter(|&i| g[i] == i) {
+                let m = merged(&a, &g, first);
+                let b = ink_box(&m);
+                for (i, x) in a.iter().enumerate().filter(|(i, _)| g[*i] == first) {
+                    let xb = ink_box(x);
+                    prop_assert!(
+                        b[0] <= xb[0] + 1e-3 && b[1] <= xb[1] + 1e-3
+                            && b[2] >= xb[2] - 1e-3 && b[3] >= xb[3] - 1e-3,
+                        "member {} outside union", i
+                    );
+                }
+            }
+        }
+    }
 }
