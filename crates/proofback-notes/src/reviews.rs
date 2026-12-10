@@ -16,9 +16,14 @@ const MAX_POINT_CHARS: usize = 2000;
 
 static REVIEWER: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?i)^[#*_=\s-]*(?:official\s+)?review(?:er)?\s*#?\s*([A-Za-z0-9]{1,12})?[\s*_:.=\-]*(?:\([^)]{0,60}\))?[\s*_:.=\-]*$",
+        r"(?i)^[#*_=\s-]*(?:official\s+)?review(?:er)?\s*#?\s*([A-Za-z0-9]{1,12})?[\s*_:.=\-]*(?:\([^)]{0,60}\))?[\s*_:.=\-]*(?:[–—-]\s+[A-Za-z][A-Za-z ,]{0,40})?$",
     )
     .expect("regex")
+});
+/// `Official Review of Submission123 by Reviewer aBcD` (pasted `OpenReview` pages).
+static OR_REVIEWER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^[#*_=\s-]*official\s+review\s+of\s+submission\s*\d*\s+by\s+reviewer\s+([A-Za-z0-9]{1,12})[\s*_:.=\-]*$")
+        .expect("regex")
 });
 /// A meta-review, area chair or decision block (`OpenReview`, `HotCRP`, CMT).
 static META: LazyLock<Regex> = LazyLock::new(|| {
@@ -47,7 +52,8 @@ const WANTED: [&str; 8] = [
     "suggestion",
 ];
 /// Section titles that are not.
-const SKIPPED: [&str; 9] = [
+const SKIPPED: [&str; 10] = [
+    "score",
     "summary",
     "strength",
     "pros",
@@ -168,6 +174,7 @@ pub fn parse_text(text: &str) -> Vec<Note> {
         sections: Vec<Section>,
     }
     let mut blocks: Vec<Block> = Vec::new();
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     for (i, raw) in text.lines().enumerate().take(50_000) {
         let line = raw.trim_end();
         let t = line.trim();
@@ -182,7 +189,7 @@ pub fn parse_text(text: &str) -> Vec<Note> {
             });
             continue;
         }
-        if let Some(c) = REVIEWER.captures(t) {
+        if let Some(c) = REVIEWER.captures(t).or_else(|| OR_REVIEWER.captures(t)) {
             if blocks.len() >= MAX_REVIEWERS {
                 break;
             }
