@@ -47,16 +47,17 @@ if [ "$runs" = "0" ]; then
   exit 0
 fi
 
-if [ -z "$(gh api "repos/$GH_REPO/commits/$sha/check-runs?per_page=1" --jq '.total_count | select(. > 0)')" ]; then
+# "failed <name>" or "pending <name>" for every check run that has not passed.
+checks="$(gh api "repos/$GH_REPO/commits/$sha/check-runs?per_page=100" --paginate \
+  --jq ".check_runs[] | \"seen\", (select(.check_suite.id != $ignore_suite) |
+    if .status != \"completed\" then \"pending \" + .name
+    elif (.conclusion as \$c | [\"success\",\"skipped\",\"neutral\"] | index(\$c)) then empty
+    else \"failed \" + .name end)")"
+if ! grep -q '^seen$' <<< "$checks"; then
   echo "Not merging #$pr yet: no check has started on $sha."
   exit 0
 fi
-# "failed <name>" or "pending <name>" for every check run that has not passed.
-checks="$(gh api "repos/$GH_REPO/commits/$sha/check-runs?per_page=100" --paginate \
-  --jq ".check_runs[] | select(.check_suite.id != $ignore_suite) |
-    if .status != \"completed\" then \"pending \" + .name
-    elif (.conclusion as \$c | [\"success\",\"skipped\",\"neutral\"] | index(\$c)) then empty
-    else \"failed \" + .name end")"
+checks="$(grep -v '^seen$' <<< "$checks" || true)"
 if grep -q '^failed ' <<< "$checks"; then
   echo "Not merging #$pr; failed:"
   sed -n 's/^failed //p' <<< "$checks"
