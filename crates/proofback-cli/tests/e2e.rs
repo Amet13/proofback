@@ -198,6 +198,31 @@ fn full_review_round() {
     let (code, _, _) = run(d, &["status", "--fail-on", "bogus"]);
     assert_eq!(code, 2);
 
+    // Promise ledger: a reply with a commitment shows up and gates until marked done.
+    let (code, _, err) = run(d, &["promises", "--fail-on", "open"]);
+    assert_eq!(code, 0, "no promises yet: {err}");
+    let (code, _, err) = run(
+        d,
+        &[
+            "resolve",
+            &question,
+            "--status",
+            "discuss",
+            "--reply",
+            "We will add the ablation on X in the camera-ready.",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    let (code, out, _) = run(d, &["promises", "--json", "--fail-on", "open"]);
+    assert_eq!(code, 1, "{out}");
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert!(!v["promises"].as_array().unwrap().is_empty(), "{out}");
+    let (code, out, err) = run(d, &["promises", "--done", &question, "--fail-on", "open"]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains("0 open"), "{out}");
+    let (code, _, _) = run(d, &["promises", "--fail-on", "bogus"]);
+    assert_eq!(code, 2);
+
     let (code, out, err) = run(d, &["doctor"]);
     assert!(code == 0 || code == 1, "{err}");
     assert!(out.contains("project"), "{out}");

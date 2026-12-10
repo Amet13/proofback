@@ -27,6 +27,7 @@ mod git;
 mod locate_cmd;
 mod notes_cmd;
 mod output;
+mod promises;
 mod triage;
 mod typst_cmd;
 
@@ -209,6 +210,18 @@ pub enum Command {
         /// discussion), `stale` (a reply whose source text is lost) or `any`.
         #[arg(long, value_name = "WHAT")]
         fail_on: Vec<String>,
+    },
+    /// List what you promised in replies ("we will add ...") and whether the source
+    /// changed since. With `--fail-on open`, a camera-ready CI gate.
+    Promises {
+        #[arg(long)]
+        json: bool,
+        /// Exit with code 1 while a promise is not marked done (`open`).
+        #[arg(long, value_name = "WHAT")]
+        fail_on: Vec<String>,
+        /// Mark all promises of this point done (an ID or unique prefix; repeatable).
+        #[arg(long, value_name = "ID")]
+        done: Vec<String>,
     },
     /// Check the project setup.
     Doctor {

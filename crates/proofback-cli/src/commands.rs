@@ -183,6 +183,11 @@ pub fn run(cli: &Cli) -> Result<u8> {
             Ok(0)
         }
         Command::Stats { json, fail_on } => cmd_stats(&project()?, *json, fail_on),
+        Command::Promises {
+            json,
+            fail_on,
+            done,
+        } => crate::promises::run(&project()?, *json, fail_on, done),
         Command::Doctor { json, pdf } => Ok(cmd_doctor(&start, *json, pdf.as_deref(), &style)),
         Command::Mcp => {
             let p = project()?;
