@@ -11,6 +11,7 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Added
 
+- `proofback promises`: the promise ledger. Finds commitments in your replies ("we will add", "will be clarified", "in the camera-ready"), lists them with reviewer and source location, hints when the source changed (`possibly-done`), `--done <ID>` closes them and `--fail-on open` gates a camera-ready CI job.
 - `letter --rebuttal --venue cvpr|iccv|eccv`: the one-page rebuttal limit of the computer vision
   conferences (estimated at 500 words a page).
 - `proofback status` lists open points whose quoted source text was edited but that have no

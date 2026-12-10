@@ -96,4 +96,4 @@ Commit `.proofback/` with your answers, then add one step after the build and ov
 - run: proofback status --fail-on any
 ```
 
-`--fail-on open` fails while any point is open or under discussion. `--fail-on stale` fails when a reply was written for source text that has since been deleted (for example "fixed in Section 3" after Section 3 was removed). Run it next to overfull's Action so one check says both that the paper builds and meets the rules and that every reviewer point is dealt with.
+`--fail-on open` fails while any point is open or under discussion. `--fail-on stale` fails when a reply was written for source text that has since been deleted (for example "fixed in Section 3" after Section 3 was removed). `proofback promises --fail-on open` gates a camera-ready job on the things you promised in the rebuttal ("we will add the ablation"): it fails until each is marked done with `proofback promises --done <ID>`. Run it next to overfull's Action so one check says both that the paper builds and meets the rules and that every reviewer point is dealt with.
