@@ -158,6 +158,10 @@ pub struct Hit {
 
 impl SyncTex {
     /// Parse `SyncTeX` data, transparently decompressing gzip input.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if reading fails or the data is malformed or exceeds `limits`.
     pub fn parse<R: Read>(reader: R, limits: Limits) -> Result<Self, Error> {
         let mut buffered = BufReader::with_capacity(64 * 1024, reader);
         let is_gzip = {
@@ -175,6 +179,10 @@ impl SyncTex {
     }
 
     /// Parse a file from disk.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the file cannot be opened or parsed.
     pub fn open(path: impl AsRef<Path>, limits: Limits) -> Result<Self, Error> {
         Self::parse(std::fs::File::open(path)?, limits)
     }
@@ -278,7 +286,9 @@ fn inverse_on_page(page: &Page, px: f32, py: f32) -> Vec<Candidate> {
     // before the point names the source line of the text under the point.
     let mut leaves: Vec<&Record> = recs
         .iter()
-        .filter(|r| !r.kind.is_box() && r.parent == Some(line_idx as u32))
+        .filter(|r| {
+            !r.kind.is_box() && u32::try_from(line_idx).is_ok_and(|idx| r.parent == Some(idx))
+        })
         .collect();
     leaves.sort_by(|a, b| a.x.total_cmp(&b.x));
 
