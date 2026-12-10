@@ -25,6 +25,7 @@ mod docx_cmd;
 mod extract;
 mod git;
 mod locate_cmd;
+mod mandatory;
 mod notes_cmd;
 mod output;
 mod promises;
@@ -207,7 +208,8 @@ pub enum Command {
         #[arg(long)]
         json: bool,
         /// Exit with code 1 when this is true: `open` (points still open or under
-        /// discussion), `stale` (a reply whose source text is lost) or `any`.
+        /// discussion), `mandatory` (an open point required by a meta-review), `stale`
+        /// (a reply whose source text is lost) or `any`.
         #[arg(long, value_name = "WHAT")]
         fail_on: Vec<String>,
     },

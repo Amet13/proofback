@@ -146,6 +146,39 @@ fn splits_pasted_reviews_per_reviewer() {
 }
 
 #[test]
+fn meta_review_required_changes_are_mandatory() {
+    let text = "Reviewer 1\nWeaknesses:\n- No ablation.\n\nMeta-review\nDecision: accept with conditions.\nRequired changes:\n- Add the limitation discussion.\n- Fix the baseline table.\nSuggestions:\n- Consider a shorter title.\n";
+    let notes = parse_reviews(text).expect("parse");
+    let got: Vec<(&str, &str, bool)> = notes
+        .iter()
+        .map(|n| (n.reviewer.as_deref().unwrap(), n.text.as_str(), n.mandatory))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("Reviewer 1", "No ablation.", false),
+            ("Meta-review", "Add the limitation discussion.", true),
+            ("Meta-review", "Fix the baseline table.", true),
+            ("Meta-review", "Consider a shorter title.", false),
+        ]
+    );
+    // HotCRP style: one heading per line, text on the same line.
+    let notes = parse_reviews(
+        "Area chair decision\nConditions for acceptance: Add the ethics statement.\n",
+    )
+    .expect("parse");
+    assert_eq!(notes.len(), 1);
+    assert!(notes[0].mandatory);
+    // Without a meta-review nothing is mandatory.
+    assert!(
+        parse_reviews("Reviewer 1\nWeaknesses:\n- x\n")
+            .unwrap()
+            .iter()
+            .all(|n| !n.mandatory)
+    );
+}
+
+#[test]
 fn unlabelled_review_text_is_all_points() {
     let notes = parse_review_text("- First.\n- Second?\n");
     assert_eq!(notes.len(), 2);
