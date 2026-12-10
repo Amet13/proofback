@@ -47,6 +47,10 @@ if [ "$runs" = "0" ]; then
   exit 0
 fi
 
+if [ -z "$(gh api "repos/$GH_REPO/commits/$sha/check-runs?per_page=1" --jq '.total_count | select(. > 0)')" ]; then
+  echo "Not merging #$pr yet: no check has started on $sha."
+  exit 0
+fi
 # "failed <name>" or "pending <name>" for every check run that has not passed.
 checks="$(gh api "repos/$GH_REPO/commits/$sha/check-runs?per_page=100" --paginate \
   --jq ".check_runs[] | select(.check_suite.id != $ignore_suite) |
