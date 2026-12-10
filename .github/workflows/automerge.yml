@@ -12,8 +12,13 @@ on:
   # Sweep: merges green labelled PRs that no workflow_run event reached (label added after
   # CI finished). Cheap: one short ubuntu job, no checkout of PR code.
   schedule:
-    - cron: '17 */3 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
+  # A pull request opened, labelled or marked ready after CI already finished (agents push
+  # the branch first and open the pull request afterwards) is never reached by the
+  # workflow_run below; this event is. No code of the pull request is checked out.
+  pull_request:
+    types: [opened, reopened, ready_for_review, labeled]
   workflow_run:
     workflows: [Rust, Website]
     types: [completed]
@@ -22,12 +27,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: automerge-${{ github.event.workflow_run.head_branch || 'sweep' }}
+  group: automerge-${{ github.event.workflow_run.head_branch || github.head_ref || 'sweep' }}
   cancel-in-progress: false
 
 jobs:
   merge:
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch != 'main')
+    if: (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch != 'main'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -41,6 +46,26 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts
+      - name: Label and merge this pull request
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          suite="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .check_suite_id)"
+          bash .github/scripts/label-agent.sh "$BRANCH" "$SHA"
+          bash .github/scripts/automerge.sh "$BRANCH" "$SHA" "$suite"
+      - name: Label the owner's agent pull requests
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bash .github/scripts/label-agent.sh "$BRANCH" "$SHA"
       - name: Label Dependabot's patch and minor updates
         if: github.event_name == 'workflow_run'
         # Runs here, after Rust passed, instead of in a pull_request_target workflow
