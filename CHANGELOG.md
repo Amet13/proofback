@@ -5,6 +5,12 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Changed
+
+- Plainer errors: an unreadable input file now says "no such file; check the path" or "it is a
+  folder, not a file" instead of a raw OS error, and `init` warns when the main `.tex` file does
+  not exist yet.
+
 ### Added
 
 - `letter --rebuttal --venue cvpr|iccv|eccv`: the one-page rebuttal limit of the computer vision

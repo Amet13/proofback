@@ -41,6 +41,12 @@ pub fn run(cli: &Cli) -> Result<u8> {
                     p.state_dir().display(),
                     p.config.main
                 );
+                if !p.root.join(&p.config.main).is_file() {
+                    println!(
+                        "Note: {} does not exist here; set `main` in .proofback/config.toml or rerun `proofback init --main <file.tex>`.",
+                        p.config.main
+                    );
+                }
                 println!("Next: proofback import <review.pdf>");
             }
             Ok(0)
@@ -221,11 +227,23 @@ fn emit(path: Option<&Path>, text: &str) -> Result<()> {
     }
 }
 
+/// A "cannot read" error that says what is wrong without the raw OS error number
+/// and hints at the fix for the common cases (typo in the path, a folder instead of a file).
+pub(crate) fn read_error(path: &Path, e: &std::io::Error) -> Error {
+    let why = match e.kind() {
+        std::io::ErrorKind::NotFound => "no such file; check the path".to_owned(),
+        std::io::ErrorKind::PermissionDenied => "permission denied".to_owned(),
+        _ if path.is_dir() => "it is a folder, not a file".to_owned(),
+        _ => e.to_string(),
+    };
+    Error::Input(format!("cannot read {}: {why}", path.display()))
+}
+
 /// Read a file of at most `max_mb` MB. The read itself is bounded, so a file that
 /// grows after the size check cannot make it read more.
 pub(crate) fn read_limited(path: &Path, max_mb: u64) -> Result<Vec<u8>> {
     use std::io::Read as _;
-    let cannot = |e: std::io::Error| Error::Input(format!("cannot read {}: {e}", path.display()));
+    let cannot = |e: std::io::Error| read_error(path, &e);
     let limit = max_mb.saturating_mul(1024 * 1024);
     let too_large = || {
         Error::Input(format!(

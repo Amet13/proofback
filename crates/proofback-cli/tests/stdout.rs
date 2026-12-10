@@ -46,3 +46,31 @@ fn full_disk_is_an_io_error() {
         "stderr: {stderr}"
     );
 }
+
+#[test]
+fn init_warns_when_main_file_is_missing_and_read_errors_are_plain() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = |args: &[&str]| {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_proofback"))
+            .args(args)
+            .current_dir(dir.path())
+            .env("NO_COLOR", "1")
+            .output()
+            .unwrap();
+        (
+            out.status.code().unwrap_or(-1),
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+            String::from_utf8_lossy(&out.stderr).into_owned(),
+        )
+    };
+    let (code, out, _) = run(&["init"]);
+    assert_eq!(code, 0);
+    assert!(out.contains("main.tex does not exist here"), "{out}");
+    let (code, _, err) = run(&["import", "missing.pdf"]);
+    assert_eq!(code, 3);
+    assert!(err.contains("no such file; check the path"), "{err}");
+    assert!(!err.contains("os error"), "{err}");
+    let (code, _, err) = run(&["import", "."]);
+    assert_eq!(code, 3);
+    assert!(err.contains("it is a folder, not a file"), "{err}");
+}

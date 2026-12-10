@@ -61,8 +61,8 @@ pub fn run(start: &Path, a: &LocateArgs, quiet: bool) -> Result<u8> {
     }
     let limits = &project.config.limits;
     let pages: Vec<u32> = queries.iter().map(|q| q.page).collect();
-    let pdf_meta = std::fs::metadata(&a.pdf)
-        .map_err(|e| Error::Input(format!("cannot read {}: {e}", a.pdf.display())))?;
+    let pdf_meta =
+        std::fs::metadata(&a.pdf).map_err(|e| crate::commands::read_error(&a.pdf, &e))?;
     if !pdf_meta.is_file() {
         return Err(Error::Input(format!("{} is not a file", a.pdf.display())));
     }
