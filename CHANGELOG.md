@@ -5,6 +5,12 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Changed
+
+- Plainer errors: an unreadable input file now says "no such file; check the path" or "it is a
+  folder, not a file" instead of a raw OS error, and `init` warns when the main `.tex` file does
+  not exist yet.
+
 ### Fixed
 
 - Review import: HotCRP `===== Review #1A =====` and `Reviewer #2 (Score: 3)` headings now split reviewers, `Weaknesses: text` on one line, `**Bold**` headings, en-dash bullets, `(1)` and full-width numbering, numeric HTML entities, and older OpenReview `review` fields are read.
