@@ -157,6 +157,11 @@ pub fn import(p: &Project, a: &ImportArgs, quiet: bool, style: &Style, image: bo
     };
     let items = proofback_notes::locate(&notes, &ctx, &round_name, a.ai);
     let existing = p.rounds()?.into_iter().find(|r| r.round.name == round_name);
+    crate::mandatory::record(
+        p,
+        &notes.iter().map(|n| n.mandatory).collect::<Vec<_>>(),
+        &items,
+    )?;
     let items = merge_reimport(existing.as_ref(), items);
     let round = Round {
         name: round_name.clone(),

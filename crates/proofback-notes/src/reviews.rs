@@ -20,6 +20,13 @@ static REVIEWER: LazyLock<Regex> = LazyLock::new(|| {
     )
     .expect("regex")
 });
+/// A meta-review, area chair or decision block (`OpenReview`, `HotCRP`, CMT).
+static META: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)^[#*_=\s-]*(?:meta[\s-]?review(?:er)?|area\s+chairs?(?:\s+(?:review|comments?|decision|meta[\s-]?review))?|ac\s+(?:review|decision|comments?)|(?:senior\s+)?(?:area\s+chair|pc\s+chair|program\s+chairs?)\s+(?:review|comments?|decision)|(?:final\s+)?decision)[\s*_:.=\-]*(?:\([^)]{0,60}\))?[\s*_:.=\-]*$",
+    )
+    .expect("regex")
+});
 static HEADER: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^[#*_\s]*([A-Za-z][A-Za-z /&-]{2,40}?)[\s*_]*:?[\s*_]*$").expect("regex")
 });
@@ -52,9 +59,27 @@ const SKIPPED: [&str; 9] = [
     "recommendation",
 ];
 
+/// Section titles of a meta-review that list conditions for acceptance.
+const REQUIRED: [&str; 9] = [
+    "required change",
+    "changes required",
+    "required revision",
+    "revisions required",
+    "required action",
+    "mandatory",
+    "must fix",
+    "must-fix",
+    "condition",
+];
+
+fn is_required(title: &str) -> bool {
+    let t = title.to_lowercase();
+    REQUIRED.iter().any(|w| t.contains(w))
+}
+
 fn section_kind(title: &str) -> Option<bool> {
     let t = title.to_lowercase();
-    if WANTED.iter().any(|w| t.contains(w)) {
+    if is_required(&t) || WANTED.iter().any(|w| t.contains(w)) {
         Some(true)
     } else if SKIPPED.iter().any(|w| t.contains(w)) {
         Some(false)
@@ -135,15 +160,28 @@ fn note(reviewer: &str, line: u32, text: &str) -> Note {
 /// weaknesses, questions and limitations become points. Without those headings,
 /// every bullet, numbered item or paragraph of a review is a point.
 pub fn parse_text(text: &str) -> Vec<Note> {
-    // (name, section filter, lines) per review.
+    // (section filter, required changes, lines) per section of a review.
+    type Section = (Option<bool>, bool, Vec<(u32, String)>);
     struct Block {
         name: String,
-        sections: Vec<(Option<bool>, Vec<(u32, String)>)>,
+        meta: bool,
+        sections: Vec<Section>,
     }
     let mut blocks: Vec<Block> = Vec::new();
     for (i, raw) in text.lines().enumerate().take(50_000) {
         let line = raw.trim_end();
         let t = line.trim();
+        if META.is_match(t) {
+            if blocks.len() >= MAX_REVIEWERS {
+                break;
+            }
+            blocks.push(Block {
+                name: "Meta-review".into(),
+                meta: true,
+                sections: Vec::new(),
+            });
+            continue;
+        }
         if let Some(c) = REVIEWER.captures(t) {
             if blocks.len() >= MAX_REVIEWERS {
                 break;
@@ -154,6 +192,7 @@ pub fn parse_text(text: &str) -> Vec<Note> {
             };
             blocks.push(Block {
                 name,
+                meta: false,
                 sections: Vec::new(),
             });
             continue;
@@ -164,6 +203,7 @@ pub fn parse_text(text: &str) -> Vec<Note> {
             }
             blocks.push(Block {
                 name: "Reviewer 1".into(),
+                meta: false,
                 sections: Vec::new(),
             });
         }
@@ -175,7 +215,9 @@ pub fn parse_text(text: &str) -> Vec<Note> {
             && let Some(h) = HEADER.captures(header_title)
             && let Some(kind) = section_kind(&h[1])
         {
-            block.sections.push((Some(kind), Vec::new()));
+            block
+                .sections
+                .push((Some(kind), is_required(&h[1]), Vec::new()));
             continue;
         }
         // `Weaknesses: text on the same line` (CMT, HotCRP exports).
@@ -186,32 +228,35 @@ pub fn parse_text(text: &str) -> Vec<Note> {
             && let Some(h) = HEADER.captures(head.trim_start_matches("##"))
             && let Some(kind) = section_kind(&h[1])
         {
-            block.sections.push((Some(kind), Vec::new()));
+            block
+                .sections
+                .push((Some(kind), is_required(&h[1]), Vec::new()));
             block
                 .sections
                 .last_mut()
                 .expect("pushed")
-                .1
+                .2
                 .push((i as u32 + 1, rest.trim().to_owned()));
             continue;
         }
         if block.sections.is_empty() {
-            block.sections.push((None, Vec::new()));
+            block.sections.push((None, false, Vec::new()));
         }
         block
             .sections
             .last_mut()
             .expect("pushed")
-            .1
+            .2
             .push((i as u32 + 1, line.to_owned()));
     }
     let mut notes = Vec::new();
     for b in blocks {
-        let has_named = b.sections.iter().any(|(k, _)| *k == Some(true));
-        for (kind, lines) in b.sections {
+        let has_named = b.sections.iter().any(|(k, ..)| *k == Some(true));
+        for (kind, required, lines) in b.sections {
             let keep = match kind {
                 Some(k) => k,
-                None => !has_named,
+                // Decision prose of a meta-review is not a list of points.
+                None => !has_named && !b.meta,
             };
             if !keep {
                 continue;
@@ -226,7 +271,9 @@ pub fn parse_text(text: &str) -> Vec<Note> {
                 if notes.len() >= MAX_POINTS {
                     return notes;
                 }
-                notes.push(note(&b.name, first + off - 1, &p));
+                let mut n = note(&b.name, first + off - 1, &p);
+                n.mandatory = required;
+                notes.push(n);
             }
         }
     }

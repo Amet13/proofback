@@ -248,6 +248,38 @@ fn full_review_round() {
 }
 
 #[test]
+fn meta_review_required_changes_are_mandatory_and_gate() {
+    let dir = project_copy();
+    let d = dir.path();
+    std::fs::write(
+        d.join("reviews.txt"),
+        "Reviewer 1\nWeaknesses:\n- No ablation.\n\nMeta-review\nDecision: accept with conditions.\nRequired changes:\n- Add the limitation discussion.\n- Fix the baseline table.\n",
+    )
+    .unwrap();
+    let (code, _, err) = run(d, &["import", "reviews.txt", "--reviews", "--round", "m1"]);
+    assert_eq!(code, 0, "{err}");
+    let (code, out, _) = run(d, &["status", "--json", "--fail-on", "mandatory"]);
+    assert_eq!(code, 1, "{out}");
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let ids: Vec<String> = v["mandatory_open"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i.as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(ids.len(), 2, "{out}");
+    // A non-mandatory open point does not trip the gate once these are answered.
+    for id in &ids {
+        let (code, _, err) = run(d, &["resolve", id, "--status", "done", "--reply", "Done."]);
+        assert_eq!(code, 0, "{err}");
+    }
+    let (code, out, _) = run(d, &["status", "--fail-on", "mandatory"]);
+    assert_eq!(code, 0, "{out}");
+    let (code, _, _) = run(d, &["status", "--fail-on", "open"]);
+    assert_eq!(code, 1, "the reviewer point is still open");
+}
+
+#[test]
 fn usage_errors_have_exit_code_two() {
     let dir = tempfile::tempdir().unwrap();
     let (code, _, err) = run(dir.path(), &["list"]);

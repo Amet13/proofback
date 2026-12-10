@@ -1,6 +1,6 @@
 //! Command implementations.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use proofback_anchor::{Input, Sources, import};
@@ -150,6 +150,10 @@ pub fn run(cli: &Cli) -> Result<u8> {
                 emit(output.as_deref(), &r.markdown)?;
                 return Ok(0);
             }
+            // Required changes from a meta-review come first (the sort is stable).
+            let mandatory = crate::mandatory::load(&p)?;
+            let mut items = items;
+            items.sort_by_key(|i| !mandatory.contains(&i.id.to_string()));
             let fmt = match format {
                 LetterFormat::Markdown => proofback_emit::LetterFormat::Markdown,
                 LetterFormat::Latex => proofback_emit::LetterFormat::Latex,
@@ -600,12 +604,14 @@ fn filtered<'a>(rounds: &'a [RoundFile], a: &ListArgs) -> Result<Vec<&'a Item>> 
         .collect())
 }
 
-fn sort_items(items: &mut [&Item]) {
+fn sort_items(items: &mut [&Item], mandatory: &BTreeSet<String>) {
     items.sort_by(|a, b| {
         let ka = a.target.as_ref().map(|t| (t.file.clone(), t.range.start));
         let kb = b.target.as_ref().map(|t| (t.file.clone(), t.range.start));
-        ka.is_none()
-            .cmp(&kb.is_none())
+        mandatory
+            .contains(&b.id.to_string())
+            .cmp(&mandatory.contains(&a.id.to_string()))
+            .then(ka.is_none().cmp(&kb.is_none()))
             .then(ka.cmp(&kb))
             .then(a.id.cmp(&b.id))
     });
@@ -614,7 +620,7 @@ fn sort_items(items: &mut [&Item]) {
 fn cmd_list(p: &Project, a: &ListArgs, style: &Style) -> Result<u8> {
     let rounds = p.rounds()?;
     let mut items = filtered(&rounds, a)?;
-    sort_items(&mut items);
+    sort_items(&mut items, &crate::mandatory::load(p)?);
     if a.json {
         let rows: Vec<_> = items.iter().map(|i| row(i)).collect();
         crate::output::print_json(&serde_json::json!({ "items": rows }));
@@ -1064,11 +1070,11 @@ fn cmd_stats(p: &Project, json: bool, fail_on: &[String]) -> Result<u8> {
     let mut gates = Vec::new();
     for w in fail_on {
         match w.as_str() {
-            "open" | "stale" => gates.push(w.as_str()),
+            "open" | "stale" | "mandatory" => gates.push(w.as_str()),
             "any" => gates.extend(["open", "stale"]),
             _ => {
                 return Err(Error::Usage(format!(
-                    "unknown --fail-on {w:?}: use open, stale or any"
+                    "unknown --fail-on {w:?}: use open, stale, mandatory or any"
                 )));
             }
         }
@@ -1081,7 +1087,18 @@ fn cmd_stats(p: &Project, json: bool, fail_on: &[String]) -> Result<u8> {
         .flat_map(|r| &r.items)
         .filter(|i| matches!(i.status, Status::Open | Status::Discuss))
         .count();
+    let mandatory = crate::mandatory::load(p)?;
+    let mandatory_open: Vec<String> = rounds
+        .iter()
+        .flat_map(|r| &r.items)
+        .filter(|i| {
+            mandatory.contains(&i.id.to_string())
+                && matches!(i.status, Status::Open | Status::Discuss)
+        })
+        .map(|i| i.id.to_string())
+        .collect();
     let failed = (gates.contains(&"open") && open_total > 0)
+        || (gates.contains(&"mandatory") && !mandatory_open.is_empty())
         || (gates.contains(&"stale") && !stale.is_empty());
     let code = u8::from(failed);
     let mut by_status: BTreeMap<&str, usize> = BTreeMap::new();
@@ -1112,7 +1129,7 @@ fn cmd_stats(p: &Project, json: bool, fail_on: &[String]) -> Result<u8> {
             .map(|(k, (t, o))| (*k, serde_json::json!({"total": t, "open": o})))
             .collect();
         crate::output::print_json(
-            &serde_json::json!({"rounds": rounds_json, "status": by_status, "files": by_file, "reviewers": by_author, "open": open_total, "stale_replies": stale, "edited_unanswered": edited}),
+            &serde_json::json!({"rounds": rounds_json, "status": by_status, "files": by_file, "reviewers": by_author, "open": open_total, "mandatory_open": mandatory_open, "stale_replies": stale, "edited_unanswered": edited}),
         );
         return Ok(code);
     }
@@ -1135,6 +1152,12 @@ fn cmd_stats(p: &Project, json: bool, fail_on: &[String]) -> Result<u8> {
     );
     println!("files: {}", fmt(&by_file));
     println!("reviewers: {}", fmt(&by_author));
+    if !mandatory_open.is_empty() {
+        println!(
+            "mandatory (meta-review) points still open: {}",
+            mandatory_open.join(", ")
+        );
+    }
     if !stale.is_empty() {
         println!(
             "warning: {} reply(ies) point at source text that is gone: {}",
@@ -1151,7 +1174,8 @@ fn cmd_stats(p: &Project, json: bool, fail_on: &[String]) -> Result<u8> {
     }
     if failed {
         eprintln!(
-            "{open_total} open item(s), {} stale reply(ies).",
+            "{open_total} open item(s), {} mandatory open, {} stale reply(ies).",
+            mandatory_open.len(),
             stale.len()
         );
     }

@@ -5,6 +5,14 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Added
+
+- Meta-reviews: `import --reviews` reads a `Meta-review`, `Area chair` or `Decision` block and
+  marks the bullets under `Required changes` / `Conditions for acceptance` headings as mandatory
+  points. They sort first in `list` and `letter`, `status` lists the open ones, and
+  `status --fail-on mandatory` exits 1 while any is unanswered. The IDs are kept in
+  `.proofback/mandatory.json`; the frozen round-file schema is unchanged. Closes #90.
+
 ### Changed
 
 - Plainer errors: an unreadable input file now says "no such file; check the path" or "it is a

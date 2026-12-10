@@ -50,6 +50,9 @@ pub struct Note {
     /// Who wrote it, for imported conference reviews (`Reviewer 2`).
     #[serde(default)]
     pub reviewer: Option<String>,
+    /// A required change listed by a meta-review or decision.
+    #[serde(default)]
+    pub mandatory: bool,
 }
 
 static PAGE: LazyLock<Regex> =

@@ -21,12 +21,12 @@ listed in [`stability.md`](stability.md).
 | `apply [ids]` | Write those edits (refused if the anchored text changed since import) |
 | `sync` | Re-anchor items to the current source |
 | `answer -o <pdf>` | The reviewer's PDF with a reply on every answered note |
-| `letter --rebuttal` | Rebuttal for review sites: a section per reviewer, a count against `--limit` (characters), `--max-words`, `--pages` (estimated, 500 words a page) or `--venue neurips|icml|iclr|cvpr|iccv|eccv`, unanswered points marked. Import the reviews first with `import <file> --reviews` (pasted text or `OpenReview` JSON) |
+| `letter --rebuttal` | Rebuttal for review sites: a section per reviewer, a count against `--limit` (characters), `--max-words`, `--pages` (estimated, 500 words a page) or `--venue neurips|icml|iclr|cvpr|iccv|eccv`, unanswered points marked. Import the reviews first with `import <file> --reviews` (pasted text or `OpenReview` JSON). In `import --reviews`, a `Meta-review`, `Area chair` or `Decision` block is read too: bullets under `Required changes`, `Conditions for acceptance` or similar headings become mandatory points (saved in `.proofback/mandatory.json`), listed first in `list` and `letter` |
 | `letter` | Response letter as LaTeX or Markdown; `--diff-pdf <file>` names a PDF with the changes highlighted (made by `overfull diff`); notes whose text `sync` found edited get "Changed in file:lines" |
 | `inline` | Optional `% proofback pb_xxx:` comments or `\todo{}` in the source |
 | `docx export` | A DOCX with hidden source anchors for reviewers who use Word |
 | `sarif` | SARIF 2.1.0 for GitHub code scanning |
-| `stats` (alias `status`) | Counts by round, status, file and reviewer; warns about replies whose source text is gone and lists open points whose text you already edited but have no reply (`edited_unanswered` in `--json`). `--fail-on open\|stale\|any` exits 1 for CI |
+| `stats` (alias `status`) | Counts by round, status, file and reviewer; warns about replies whose source text is gone and lists open points whose text you already edited but have no reply (`edited_unanswered` in `--json`). `--fail-on open\|stale\|mandatory\|any` exits 1 for CI (`mandatory`: an open point from a meta-review; `mandatory_open` in `--json`) |
 | `promises` | Lists commitments in your replies ("we will add ...", "will be clarified"; a plain phrase list, no model) with reviewer, source location and state: `open`, `possibly-done` (the source text changed since the review; a hint only) or `done`. `--done <ID>` marks a point's commitments done (saved in `.proofback/promises.json`). `--fail-on open` exits 1 while any is not done, for a camera-ready CI job; `--json` prints the list |
 | `doctor` | Check SyncTeX, encodings and the project root; `--pdf <file>` lists the annotation types in a PDF |
 | `mcp` | Run the MCP server on stdio |
