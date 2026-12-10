@@ -198,6 +198,29 @@ fn full_review_round() {
     let (code, _, _) = run(d, &["status", "--fail-on", "bogus"]);
     assert_eq!(code, 2);
 
+    let (code, out, err) = run(d, &["doctor"]);
+    assert!(code == 0 || code == 1, "{err}");
+    assert!(out.contains("project"), "{out}");
+
+    // Re-import keeps decisions.
+    let (code, _, err) = run(
+        d,
+        &[
+            "import",
+            "review-ch3.pdf",
+            "--synctex",
+            "main.synctex.gz",
+            "--round",
+            "r1",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    let (_, out, _) = run(d, &["show", &question, "--json"]);
+    assert!(
+        out.contains("\"status\": \"done\"") && out.contains("Section 3.4"),
+        "{out}"
+    );
+
     // Promise ledger: a reply with a commitment shows up and gates until marked done.
     let (code, _, err) = run(d, &["promises", "--fail-on", "open"]);
     assert_eq!(code, 0, "no promises yet: {err}");
@@ -222,29 +245,6 @@ fn full_review_round() {
     assert!(out.contains("0 open"), "{out}");
     let (code, _, _) = run(d, &["promises", "--fail-on", "bogus"]);
     assert_eq!(code, 2);
-
-    let (code, out, err) = run(d, &["doctor"]);
-    assert!(code == 0 || code == 1, "{err}");
-    assert!(out.contains("project"), "{out}");
-
-    // Re-import keeps decisions.
-    let (code, _, err) = run(
-        d,
-        &[
-            "import",
-            "review-ch3.pdf",
-            "--synctex",
-            "main.synctex.gz",
-            "--round",
-            "r1",
-        ],
-    );
-    assert_eq!(code, 0, "{err}");
-    let (_, out, _) = run(d, &["show", &question, "--json"]);
-    assert!(
-        out.contains("\"status\": \"done\"") && out.contains("Section 3.4"),
-        "{out}"
-    );
 }
 
 #[test]
