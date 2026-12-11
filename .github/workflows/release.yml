@@ -41,6 +41,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write
+      pull-requests: write
       actions: write
     outputs:
       version: ${{ steps.decide.outputs.version }}
@@ -53,7 +54,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
-      - name: Bump the version, commit it and start the release run
+      - name: Bump the version and open the release pull request
         id: bump
         if: github.event_name == 'workflow_dispatch' && inputs.bump != ''
         env:
@@ -69,12 +70,22 @@ jobs:
           v="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Release $v"
-          git push origin "HEAD:$DEFAULT_BRANCH"
-          # A push made with the built-in token starts no workflows, but a manual
-          # dispatch does: the new run checks out the bump commit and releases it.
-          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"
-          echo "::notice::Committed v$v; a new Release run on $DEFAULT_BRANCH publishes it."
+          # The default branch's ruleset requires the checks to pass before a commit lands,
+          # so the bump goes in through a pull request that the Rust workflow (started by a
+          # dispatch, since a push made with the built-in token starts none) gates and
+          # merges (.github/scripts/automerge.sh); that script then starts this workflow
+          # again on the default branch, which releases the merged version.
+          branch="claude/release-v$v"
+          git checkout -q -b "$branch"
+          git commit -qam "Release $v"
+          git push -q origin "HEAD:refs/heads/$branch"
+          gh label create automerge --repo "$GITHUB_REPOSITORY" --color 0e8a16 \
+            --description "Merged automatically when CI passes" 2>/dev/null || true
+          gh pr create --repo "$GITHUB_REPOSITORY" --base "$DEFAULT_BRANCH" --head "$branch" \
+            --title "Release $v" --label automerge \
+            --body "Version bump for v$v, made by the Release workflow. It merges when the checks pass, and the merge starts the release."
+          gh workflow run rust.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
+          echo "::notice::Opened the Release $v pull request; merging it starts the release run."
           echo "dispatched=true" >> "$GITHUB_OUTPUT"
       - name: Decide what to do
         id: decide
