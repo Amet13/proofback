@@ -95,7 +95,7 @@ jobs:
           python3 -c "import yaml" 2>/dev/null || python3 -m pip install --user --break-system-packages pyyaml==6.0.2
           python3 -m unittest discover -s .github/tests -v
 
-  test:
+  test-matrix:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     strategy:
@@ -122,6 +122,19 @@ jobs:
       - run: cargo test --workspace --locked
         env:
           PROOFBACK_REQUIRE_PDFIUM: "1"
+
+  # Stable required check named `test`: the matrix jobs report as `test-matrix (<os>)`, so the
+  # branch ruleset cannot name them directly. Skipped (no Rust changes) counts as a pass.
+  test:
+    needs: test-matrix
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          case "${{ needs.test-matrix.result }}" in
+            success|skipped) ;;
+            *) echo "test matrix: ${{ needs.test-matrix.result }}"; exit 1 ;;
+          esac
 
   msrv:
     needs: changes
