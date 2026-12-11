@@ -35,19 +35,24 @@ fi
 # Settings that decide what the supply chain accepts are not for an unattended merge either:
 # the package manager's trust settings, dependency-policy files, install scripts, release and
 # packaging files, and the Docker build. Every other file is fine.
-sensitive='^(\.npmrc|\.yarnrc\.yml|deny\.toml|\.cargo/config\.toml|rust-toolchain\.toml|docker/Dockerfile|action\.yml|packaging/install\.(sh|ps1)|\.husky/|SECURITY\.md)$'
+sensitive='^(\.npmrc|\.yarnrc\.yml|deny\.toml|\.cargo/config\.toml|rust-toolchain\.toml|docker/Dockerfile|action\.yml|packaging/install\.(sh|ps1)|SECURITY\.md)$|^\.husky/'
 if grep -qE "$sensitive" <<< "$files"; then
   echo "Not labelled: #$pr changes package-manager, dependency-policy, install or packaging settings; a person merges it."
   exit 0
 fi
-# pnpm-workspace.yaml also carries harmless overrides that security fixes change; only an edit
-# to its trust settings (release age, build scripts, trust policy) waits for a person.
-if grep -qx 'pnpm-workspace.yaml' <<< "$files" &&
-  gh api "repos/$GH_REPO/pulls/$pr/files" --paginate \
-    --jq '.[] | select(.filename == "pnpm-workspace.yaml") | .patch // ""' |
-    grep -qiE '^[-+].*(minimumReleaseAge|allowBuilds|onlyBuiltDependencies|neverBuiltDependencies|trustPolicy|dangerously|ignoredBuiltDependencies|blockExoticSubdeps)' ; then
-  echo "Not labelled: #$pr touches pnpm trust settings; a person merges it."
-  exit 0
+# pnpm-workspace.yaml also carries harmless overrides that security fixes change. Everything
+# outside its top-level `overrides:` block (release age, build scripts, trust policy, package
+# lists) is a trust setting: the file is compared without that block, base against head, and a
+# difference, or any failure to read either version, leaves the pull request for a person.
+if grep -qx 'pnpm-workspace.yaml' <<< "$files"; then
+  strip() { awk '/^overrides:/ { skip = 1; next } skip && /^[^ #]/ { skip = 0 } !skip' ; }
+  base_ref="$(gh api "repos/$GH_REPO/pulls/$pr" --jq .base.sha)" || base_ref=""
+  head_cfg="$(gh api "repos/$GH_REPO/contents/pnpm-workspace.yaml?ref=$sha" -H 'Accept: application/vnd.github.raw+json' | strip)" || head_cfg="?head"
+  base_cfg="$(gh api "repos/$GH_REPO/contents/pnpm-workspace.yaml?ref=$base_ref" -H 'Accept: application/vnd.github.raw+json' | strip)" || base_cfg="?base"
+  if [ -z "$base_ref" ] || [ "$head_cfg" != "$base_cfg" ]; then
+    echo "Not labelled: #$pr changes pnpm-workspace.yaml outside its overrides (or it could not be compared); a person merges it."
+    exit 0
+  fi
 fi
 gh label create automerge --repo "$GH_REPO" --color 0e8a16 \
   --description "Merged automatically when CI passes" 2>/dev/null || true
