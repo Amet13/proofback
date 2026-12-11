@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Decides the next release from CHANGELOG.md and the commits since the last tag.
-# Prints "none", "patch" or "minor" (never "major": that stays a person's decision).
+# Prints "none", "patch" or "minor" (never "major": the release-readiness agent starts a major release, see RELEASING.md).
 #
 #   .github/scripts/release-level.sh [changelog] [last tag]
 #

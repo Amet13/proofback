@@ -1,13 +1,17 @@
-# On the 1st of each month, opens a pull request "Release X.Y.Z" when `## Unreleased` has
-# entries and shipped files changed since the last release: a minor bump when it has an
-# `### Added` section, else a patch bump, never a major one. The pull request only bumps
-# the version (cargo xtask bump). Merging it publishes the release through release.yml,
-# so a person decides; nothing is tagged or published here.
+# Starts a release by itself; nobody approves it (RELEASING.md). Every Monday it decides
+# whether a release is due and, when it is, runs release.yml with the bump:
+#   - none when `## Unreleased` has no entries or no shipped file changed since the last tag;
+#   - patch at least 7 days after the last release; minor (an `### Added` section) at least
+#     14 days after it; never major (a major release is started by the release-readiness
+#     agent after the checklist in RELEASING.md);
+#   - only when Rust (the full CI) passed on the head of the default branch.
+# release.yml bumps the version, commits it, builds, tags and publishes. A run started by
+# hand skips the wait but not the other checks.
 name: Release proposal
 
 on:
   schedule:
-    - cron: "11 4 1 * *"
+    - cron: "11 4 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -18,17 +22,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
       actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with:
-          toolchain: stable
-      - name: Propose a release
+      - name: Decide and start the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -38,23 +38,22 @@ jobs:
             echo "Nothing to release."
             exit 0
           fi
-          open="$(gh api "repos/$GH_REPO/pulls?state=open&head=${GH_REPO%%/*}:automation/release" --jq '.[0].number // empty')"
-          if [ -n "$open" ]; then
-            echo "Release pull request #$open is already open."
+          tag="$(git describe --tags --abbrev=0)"
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            age=$(( ( $(date +%s) - $(git log -1 --format=%ct "$tag") ) / 86400 ))
+            need=7; [ "$level" = minor ] && need=14
+            if [ "$age" -lt "$need" ]; then
+              echo "$tag is $age days old; a $level release waits until it is $need days old."
+              exit 0
+            fi
+          fi
+          ok="$(gh api "repos/$GH_REPO/actions/workflows/rust.yml/runs?head_sha=$GITHUB_SHA&per_page=50" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')"
+          if [ "$ok" -eq 0 ]; then
+            echo "Rust has not passed on $GITHUB_SHA; the next run tries again."
             exit 0
           fi
-          cargo xtask bump "$level"
-          v="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B automation/release
-          git commit -qam "Release $v"
-          git push -f origin automation/release
-          body="$(printf '%s\n' \
-            "Proposed by the monthly release workflow: a $level bump from \`## Unreleased\`." \
-            "Merging this pull request publishes v$v through release.yml. Close it to skip a month." )"
-          pr="$(gh api "repos/$GH_REPO/pulls" -f title="Release $v" -f head=automation/release \
-            -f base="${GITHUB_REF_NAME}" -f body="$body" --jq .number)"
-          # A pull request opened with the built-in token starts no checks: start Rust on it.
-          gh workflow run rust.yml --ref automation/release
-          echo "Opened #$pr for v$v."
+          running="$(gh run list --workflow release.yml --json status --jq '[.[] | select(.status != "completed")] | length')"
+          if [ "$running" -gt 0 ]; then echo "A release is already running."; exit 0; fi
+          gh workflow run release.yml --ref "${GITHUB_REF_NAME}" -f bump="$level"
+          echo "Started a $level release."

@@ -5,8 +5,6 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
-- `import --reviews` reads more real review pastes: a leading byte order mark, CMT headers such as `Reviewer #2 - Comments to the authors`, pasted OpenReview headers (`Official Review of Submission123 by Reviewer aBcD`), and no longer folds an `Overall score:` line into the last point.
-
 ### Added
 
 - Meta-reviews: `import --reviews` reads a `Meta-review`, `Area chair` or `Decision` block and
@@ -14,19 +12,6 @@ the JSON schema is versioned separately (`schema_version` in round files).
   points. They sort first in `list` and `letter`, `status` lists the open ones, and
   `status --fail-on mandatory` exits 1 while any is unanswered. The IDs are kept in
   `.proofback/mandatory.json`; the frozen round-file schema is unchanged. Closes #90.
-
-### Changed
-
-- Plainer errors: an unreadable input file now says "no such file; check the path" or "it is a
-  folder, not a file" instead of a raw OS error, and `init` warns when the main `.tex` file does
-  not exist yet.
-
-### Fixed
-
-- Review import: HotCRP `===== Review #1A =====` and `Reviewer #2 (Score: 3)` headings now split reviewers, `Weaknesses: text` on one line, `**Bold**` headings, en-dash bullets, `(1)` and full-width numbering, numeric HTML entities, and older OpenReview `review` fields are read.
-
-### Added
-
 - `proofback promises`: the promise ledger. Finds commitments in your replies ("we will add", "will be clarified", "in the camera-ready"), lists them with reviewer and source location, hints when the source changed (`possibly-done`), `--done <ID>` closes them and `--fail-on open` gates a camera-ready CI job.
 - `letter --rebuttal --venue cvpr|iccv|eccv`: the one-page rebuttal limit of the computer vision
   conferences (estimated at 500 words a page).
@@ -51,12 +36,20 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Changed
 
+- Plainer errors: an unreadable input file now says "no such file; check the path" or "it is a
+  folder, not a file" instead of a raw OS error, and `init` warns when the main `.tex` file does
+  not exist yet.
 - Clearer errors: an unknown `--status` or `--kind` lists the valid values, an unknown item id
   points at `proofback list`, and `doctor` reports a missing PDFium on one line instead of a
   debug dump. `list --kind` with a misspelled kind now fails (exit 2) rather than printing nothing.
 - The README and the home page lead with the browser app and link the guide shared with
   overfull, From draft to camera-ready. overfull's `reviewer-flagged-reference` reads
   the open notes in `.proofback/rounds/`; proofback's output is unchanged.
+
+### Fixed
+
+- `import --reviews` reads more real review pastes: a leading byte order mark, CMT headers such as `Reviewer #2 - Comments to the authors`, pasted OpenReview headers (`Official Review of Submission123 by Reviewer aBcD`), and no longer folds an `Overall score:` line into the last point.
+- Review import: HotCRP `===== Review #1A =====` and `Reviewer #2 (Score: 3)` headings now split reviewers, `Weaknesses: text` on one line, `**Bold**` headings, en-dash bullets, `(1)` and full-width numbering, numeric HTML entities, and older OpenReview `review` fields are read.
 
 ## 1.0.1 (2026-12-07)
 
