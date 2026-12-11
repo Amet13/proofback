@@ -5,6 +5,11 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Fixed
+
+- Imported reviews no longer turn a placeholder answer such as `None.` or `N/A` (for example under
+  Limitations) into a point to address.
+
 ### Changed
 
 - Internal: the CLI serializes its JSON output through one shared `pretty_json` helper instead of six
