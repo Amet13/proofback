@@ -240,9 +240,10 @@ fn emit(path: Option<&Path>, text: &str) -> Result<()> {
 /// and hints at the fix for the common cases (typo in the path, a folder instead of a file).
 pub(crate) fn read_error(path: &Path, e: &std::io::Error) -> Error {
     let why = match e.kind() {
+        // Windows reports a folder as "permission denied", so test for it first.
+        _ if path.is_dir() => "it is a folder, not a file".to_owned(),
         std::io::ErrorKind::NotFound => "no such file; check the path".to_owned(),
         std::io::ErrorKind::PermissionDenied => "permission denied".to_owned(),
-        _ if path.is_dir() => "it is a folder, not a file".to_owned(),
         _ => e.to_string(),
     };
     Error::Input(format!("cannot read {}: {why}", path.display()))
