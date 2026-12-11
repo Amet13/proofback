@@ -49,7 +49,7 @@ version and the draft notes, and is closed when the release is published.
 
 ## Exit checklist (after publishing)
 
-- [ ] The Release run finished green: tag, GitHub Release, archives, checksums, provenance, `install.sh`, `install.ps1`, `proofback.rb`, `.vsix`, `.tgz`.
+- [ ] The Release run finished green: tag, GitHub Release, archives, checksums, provenance, `install.sh`, `install.ps1`, `.vsix`, `.tgz`.
 - [ ] Smoke test: `install.sh` from the release installs a binary whose `--version` is the new version.
 - [ ] The release notes match the changelog section.
 - [ ] If the interop contract or `proofback-node.tgz` changed, overfull's pin is updated in a pull request there.

@@ -24,8 +24,7 @@ Merging a pull request that changes the version (for example one made with
 workflow checks whether the version in `Cargo.toml` has been released, and releases
 it if not. Pushes that leave the version alone build nothing.
 
-An exact version with a suffix, such as `1.0.0-rc.1`, becomes a GitHub pre-release,
-and the Homebrew tap is left alone.
+An exact version with a suffix, such as `1.0.0-rc.1`, becomes a GitHub pre-release.
 
 If the version fields or the changelog disagree, the run fails before anything is
 built or published.
@@ -38,8 +37,7 @@ built or published.
 | build | Archives for Linux, macOS and Windows (x86_64 and ARM64) with PDFium, SHA-256 files and signed build provenance. Linux links against glibc 2.17; each binary is run before upload |
 | vsix | VS Code extension, tested and packed as `proofback-vscode.vsix` |
 | node | Node package, checked against the native result and packed as `proofback-node.tgz` |
-| publish | Checks the release-file contract (below), then tags `vX.Y.Z` and publishes the GitHub Release with the changelog section as notes and all of the above, plus `install.sh`, `install.ps1` and `proofback.rb` |
-| homebrew | Optional: commits `Formula/proofback.rb` to a tap repository |
+| publish | Checks the release-file contract (below), then tags `vX.Y.Z` and publishes the GitHub Release with the changelog section as notes and all of the above, plus `install.sh` and `install.ps1` |
 
 Everything ships through the GitHub Release; no npm or Marketplace account is used.
 The installers and the files above have stable "latest" links:
@@ -108,15 +106,6 @@ the batch and it merges once. Automerge merges it when CI passes and it lists no
 
 `.github/tests/test_dependabot.py` (run by the lint job) keeps every entry in the
 `weekly` group and keeps these rules.
-
-## Optional: Homebrew tap
-
-A tap is an ordinary repository on the same GitHub account, so no new account is
-needed. To turn it on, create the repository (default `Amet13/homebrew-tap`; set the
-`HOMEBREW_TAP_REPO` variable to use another) and add a fine-grained token with Contents
-read and write on that repository only as the `HOMEBREW_TAP_TOKEN` secret. Users then
-install with `brew install amet13/tap/proofback`. Without the secret the job prints a
-notice and the formula is still attached to the release.
 
 ## Checking a release without publishing
 
