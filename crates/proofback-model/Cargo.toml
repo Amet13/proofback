@@ -17,3 +17,6 @@ thiserror = "2.0.21"
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+proptest = "1.11.0"

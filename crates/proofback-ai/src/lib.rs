@@ -400,4 +400,28 @@ mod tests {
             raw.contains("x-api-key: secret-key") && raw.contains("anthropic-version: 2023-06-01")
         );
     }
+
+    mod fuzz {
+        use super::super::*;
+        use proptest::prelude::*;
+
+        proptest! {
+            #[test]
+            fn answer_parsing_never_panics(s in "\\PC{0,300}") {
+                let _ = parse_suggestion(&s);
+                let t = strip_fences(&s);
+                prop_assert_eq!(strip_fences(t).len() <= t.len(), true);
+            }
+
+            #[test]
+            fn fenced_answers_parse_like_plain_ones(text in "\\PC{0,60}", why in "\\PC{0,60}") {
+                let body = json!({"new_text": text, "rationale": why}).to_string();
+                let plain = parse_suggestion(&body).unwrap();
+                prop_assert_eq!(&plain.rationale, &why);
+                for fenced in [format!("```json\n{body}\n```"), format!("```\n{body}\n```"), format!("  {body}  ")] {
+                    prop_assert_eq!(parse_suggestion(&fenced).unwrap(), plain.clone());
+                }
+            }
+        }
+    }
 }

@@ -17,3 +17,6 @@ ureq = "3.5.2"
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+proptest = "1.11.0"
