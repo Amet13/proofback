@@ -53,8 +53,10 @@ if [ -z "$pr_files" ] || [ "$(wc -l <<< "$pr_files")" -ge 2900 ]; then
 fi
 # shellcheck source=protected-files.sh
 . "$here/protected-files.sh"
-case "$author" in
-  app/dependabot | dependabot\[bot\]) ;;
+dependabot=false
+case "$author" in app/dependabot | dependabot\[bot\]) only_dependabot_commits "$pr" && dependabot=true ;; esac
+case "$dependabot" in
+  true) ;;
   *)
     if grep -qE "$PROTECTED_ALL" <<< "$pr_files" ||
       { [ "$author" = "$owner" ] && grep -qE "$PROTECTED_AGENT" <<< "$pr_files"; } ||
