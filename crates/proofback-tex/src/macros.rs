@@ -105,3 +105,46 @@ fn group_end(b: &[u8], start: usize) -> Option<usize> {
     }
     None
 }
+
+#[cfg(test)]
+mod tests {
+    use super::collect_macros;
+
+    #[test]
+    fn collects_every_parameterless_form() {
+        let m = collect_macros(
+            "\\newcommand{\\a}{one}\\renewcommand*\\b{two}\\providecommand{ \\c }{three}\n\\def\\d{four}\\gdef\\e{five}",
+        );
+        assert_eq!(m["a"], "one");
+        assert_eq!(m["b"], "two");
+        assert_eq!(m["c"], "three");
+        assert_eq!(m["d"], "four");
+        assert_eq!(m["e"], "five");
+    }
+
+    #[test]
+    fn skips_macros_with_parameters() {
+        let m = collect_macros("\\newcommand{\\f}[1]{x#1}\\def\\g#1{y#1}\\newcommand{\\h}{ok}");
+        assert!(!m.contains_key("f") && !m.contains_key("g"));
+        assert_eq!(m["h"], "ok");
+    }
+
+    #[test]
+    fn keeps_nested_braces_and_escaped_braces() {
+        let m = collect_macros("\\newcommand{\\n}{a {b {c}} \\} d}");
+        assert_eq!(m["n"], "a {b {c}} \\} d");
+    }
+
+    #[test]
+    fn ignores_longer_keywords_and_malformed_input() {
+        let m =
+            collect_macros("\\defined{\\x}{y} \\newcommand{x}{y} \\def\\z \\newcommand{\\u}{open");
+        assert!(m.is_empty(), "{m:?}");
+    }
+
+    #[test]
+    fn later_definition_wins() {
+        let m = collect_macros("\\def\\k{1}\\renewcommand{\\k}{2}");
+        assert_eq!(m["k"], "2");
+    }
+}
