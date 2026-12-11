@@ -124,4 +124,7 @@ empty="$(mktemp)"
 : > "$empty"
 bash "$here/issue.sh" "$behind_title" "$empty" > /dev/null || true
 gh workflow run rust.yml --ref main
+# A release pull request (opened by release.yml): the merge starts no workflow, so start the
+# run that releases the merged version (no bump: it releases the unreleased version).
+case "$branch" in claude/release-v*) gh workflow run release.yml --ref main ;; esac
 echo "Merged #$pr and started rust on main."
