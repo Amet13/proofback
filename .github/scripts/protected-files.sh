@@ -6,7 +6,7 @@
 # PROTECTED_ALL: nobody but Dependabot may change these without a person merging.
 # PROTECTED_AGENT: also protected for the owner's own (agent) pull requests; the repository's
 # workflows legitimately change some of them (pin updates, release manifests).
-PROTECTED_ALL='^(\.github/|scripts/lockfile-prereleases\.mjs$|\.npmrc$|\.yarnrc\.yml$|deny\.toml$|\.cargo/config\.toml$|rust-toolchain\.toml$|action\.yml$|(packaging/)?install\.(sh|ps1)$|\.husky/)'
+PROTECTED_ALL='^(\.github/|scripts/lockfile-prereleases\.mjs$|\.npmrc$|\.yarnrc\.yml$|deny\.toml$|action\.yml$|(packaging/)?install\.(sh|ps1)$|\.husky/)|(^|/)\.cargo/config(\.toml)?$|(^|/)rust-toolchain(\.toml)?$'
 PROTECTED_AGENT='^(docker/Dockerfile$|flake\.nix$|server\.json$|SECURITY\.md$|Formula/|bucket/)'
 
 # pnpm-workspace.yaml also carries harmless overrides that security fixes change. Everything
