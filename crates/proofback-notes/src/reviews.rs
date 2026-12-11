@@ -151,6 +151,17 @@ fn split_points(text: &str) -> Vec<(u32, String)> {
     out
 }
 
+/// `None.` or `N/A` under a Limitations heading is an answer, not a point to address.
+fn is_placeholder(p: &str) -> bool {
+    let t = p
+        .trim()
+        .trim_matches(|c: char| !c.is_alphanumeric() && c != '/');
+    matches!(
+        t.to_lowercase().as_str(),
+        "none" | "n/a" | "na" | "nil" | "no" | "nothing" | "not applicable" | ""
+    )
+}
+
 fn note(reviewer: &str, line: u32, text: &str) -> Note {
     let mut n = Note {
         line,
@@ -275,6 +286,9 @@ pub fn parse_text(text: &str) -> Vec<Note> {
                 .collect::<Vec<_>>()
                 .join("\n");
             for (off, p) in split_points(&body) {
+                if is_placeholder(&p) {
+                    continue;
+                }
                 if notes.len() >= MAX_POINTS {
                     return notes;
                 }

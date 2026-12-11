@@ -269,3 +269,16 @@ fn reads_hotcrp_cmt_and_openreview_pasted_headers() {
     let got = who("Review 1\nQuestions:\n- q1\nOverall score: 5\n");
     assert_eq!(got, [("Reviewer 1".into(), "q1".into())]);
 }
+
+#[test]
+fn placeholder_answers_are_not_points() {
+    let got = parse_reviews(
+        "Review 1\r\nWeaknesses\r\n- Missing ablation.\r\nLimitations\r\nNone.\r\nQuestions\r\n- N/A\r\n- Why \u{3bb}=0.1? \u{6570}\u{636e}\r\n",
+    )
+    .expect("parse");
+    let texts: Vec<_> = got.iter().map(|n| n.text.as_str()).collect();
+    assert_eq!(
+        texts,
+        ["Missing ablation.", "Why \u{3bb}=0.1? \u{6570}\u{636e}"]
+    );
+}
