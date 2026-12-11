@@ -232,7 +232,7 @@ fixtures/               LaTeX and Typst projects with built PDFs and SyncTeX fil
 site/                   website and browser app, static
 npm/                    npm package
 integrations/           agent kit, VS Code extension
-packaging/              installers, Homebrew formula, GitHub Action helper
+packaging/              installers, GitHub Action helper
 docs/                   plan, agent guide, GitHub Action guide, interop spec
 ```
 

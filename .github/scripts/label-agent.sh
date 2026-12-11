@@ -24,12 +24,21 @@ if [ -z "$pr" ]; then
 fi
 # Fail closed: the list is read into a variable first (a pipe into grep -q would end the
 # gh call with SIGPIPE on a long list), and an API error labels nothing.
-if ! files="$(gh api "repos/$GH_REPO/pulls/$pr/files" --paginate --jq '.[].filename')" || [ -z "$files" ]; then
+if ! files="$(gh api "repos/$GH_REPO/pulls/$pr/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')" || [ -z "$files" ] || [ "$(wc -l <<< "$files")" -ge 2900 ]; then
   echo "Not labelled: the changed files of #$pr could not be read."
   exit 0
 fi
 if grep -qE '^(\.github/|scripts/lockfile-prereleases\.mjs$)' <<< "$files"; then
   echo "Not labelled: #$pr changes .github/ (workflows, scripts) or the pre-release guard; a person merges it."
+  exit 0
+fi
+# Settings that decide what the supply chain accepts are not for an unattended merge either
+# (protected-files.sh); automerge.sh re-checks them at merge time.
+# shellcheck source=protected-files.sh
+. "$(dirname "$0")/protected-files.sh"
+if grep -qE "$PROTECTED_AGENT" <<< "$files" || grep -qE "$PROTECTED_ALL" <<< "$files" ||
+  pnpm_trust_changed "$pr" "$sha" "$files"; then
+  echo "Not labelled: #$pr changes package-manager, dependency-policy, install or packaging settings; a person merges it."
   exit 0
 fi
 gh label create automerge --repo "$GH_REPO" --color 0e8a16 \

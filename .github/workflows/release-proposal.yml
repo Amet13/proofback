@@ -5,7 +5,7 @@
 #     14 days after it; never major (a major release is started by the release-readiness
 #     agent after the checklist in RELEASING.md);
 #   - only when Rust (the full CI) passed on the head of the default branch.
-# release.yml bumps the version, commits it, builds, tags and publishes. A run started by
+# release.yml opens a version-bump pull request that merges itself and then builds, tags and publishes. A run started by
 # hand skips the wait but not the other checks.
 name: Release proposal
 
@@ -28,6 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Decide and start the release
         env:
           GH_TOKEN: ${{ github.token }}

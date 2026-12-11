@@ -37,6 +37,36 @@ if [ -z "$pr" ]; then
   exit 0
 fi
 
+# The checks that decide a merge run the branch's own workflow files, and the label can be
+# put on by anyone who can write to the repository (a workflow on any branch can open a pull
+# request as the GitHub Actions bot and label it). So whoever opened it, a pull request that
+# changes .github/ (workflows, these scripts), the pre-release guard or supply-chain
+# settings is never merged here: a person merges it. Only Dependabot's pull requests, which
+# GitHub itself authors, may bump action pins. Fails closed when the files cannot be read.
+author="$(gh pr list --head "$branch" --state open --json number,author \
+  --jq ".[] | select(.number == $pr) | .author.login")" || author=""
+# A rename lists both paths (the old one may be protected); the API stops at 3000 files.
+pr_files="$(gh api "repos/$GH_REPO/pulls/$pr/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')" || pr_files=""
+if [ -z "$pr_files" ] || [ "$(wc -l <<< "$pr_files")" -ge 2900 ]; then
+  echo "Not merging #$pr: its changed files could not be read."
+  exit 0
+fi
+# shellcheck source=protected-files.sh
+. "$here/protected-files.sh"
+dependabot=false
+case "$author" in app/dependabot | dependabot\[bot\]) only_dependabot_commits "$pr" && dependabot=true ;; esac
+case "$dependabot" in
+  true) ;;
+  *)
+    if grep -qE "$PROTECTED_ALL" <<< "$pr_files" ||
+      { [ "$author" = "$owner" ] && grep -qE "$PROTECTED_AGENT" <<< "$pr_files"; } ||
+      pnpm_trust_changed "$pr" "$sha" "$pr_files"; then
+      echo "Not merging #$pr: it changes .github/ or supply-chain settings; a person merges it."
+      exit 0
+    fi
+    ;;
+esac
+
 # A push made with GITHUB_TOKEN (an agent's, update-branch) starts no workflow, so a head
 # commit can have no rust.yml run at all and would wait forever. Dispatch one (a dispatch
 # made with GITHUB_TOKEN is allowed); the run's own automerge step merges when it passes.
@@ -94,4 +124,7 @@ empty="$(mktemp)"
 : > "$empty"
 bash "$here/issue.sh" "$behind_title" "$empty" > /dev/null || true
 gh workflow run rust.yml --ref main
+# A release pull request (opened by release.yml): the merge starts no workflow, so start the
+# run that releases the merged version (no bump: it releases the unreleased version).
+case "$branch" in claude/release-v*) gh workflow run release.yml --ref main ;; esac
 echo "Merged #$pr and started rust on main."
