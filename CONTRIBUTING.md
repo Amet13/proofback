@@ -16,6 +16,9 @@ cargo build
 PROOFBACK_REQUIRE_PDFIUM=1 cargo test --workspace   # tests and accuracy gates
 ```
 
+No local toolchain? Open the repository in a dev container (VS Code "Reopen in
+Container", or GitHub Codespaces); it installs Rust 1.92, fetches PDFium and builds.
+
 Before you push, run what CI runs:
 
 ```bash
