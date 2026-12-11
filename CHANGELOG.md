@@ -5,6 +5,11 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Changed
+
+- Internal: the CLI serializes its JSON output through one shared `pretty_json` helper instead of six
+  separate `expect("json")` calls. No change in output.
+
 ## 1.1.0 (2026-12-11)
 
 ### Added
