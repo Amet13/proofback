@@ -315,7 +315,7 @@ pub fn run(p: &Project, json: bool, fail_on: &[String], done_ids: &[String]) -> 
             let (_, item) = p.find_item(&rounds, q)?;
             marks.done.insert(item.id.to_string());
         }
-        let mut s = serde_json::to_string_pretty(&marks).expect("json");
+        let mut s = crate::output::pretty_json(&marks);
         s.push('\n');
         write_atomic(&marks_path(p), s.as_bytes())?;
     }

@@ -187,8 +187,7 @@ pub fn run(cli: &Cli) -> Result<u8> {
             let p = project()?;
             let rounds = p.rounds()?;
             let items: Vec<&Item> = rounds.iter().flat_map(|r| r.items.iter()).collect();
-            let s = serde_json::to_string_pretty(&sarif(&items, env!("CARGO_PKG_VERSION")))
-                .expect("json");
+            let s = crate::output::pretty_json(&sarif(&items, env!("CARGO_PKG_VERSION")));
             emit(output.as_deref(), &format!("{s}\n"))?;
             Ok(0)
         }
@@ -211,7 +210,7 @@ pub fn run(cli: &Cli) -> Result<u8> {
         Command::Schema => {
             println!(
                 "{}",
-                serde_json::to_string_pretty(&proofback_model::round_file_schema()).expect("json")
+                crate::output::pretty_json(&proofback_model::round_file_schema())
             );
             Ok(0)
         }

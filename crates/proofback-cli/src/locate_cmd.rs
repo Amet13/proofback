@@ -95,10 +95,7 @@ pub fn run(start: &Path, a: &LocateArgs, quiet: bool) -> Result<u8> {
             println!("{}", serde_json::to_string(r).expect("json"));
         }
     } else if a.json {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&results[0]).expect("json")
-        );
+        println!("{}", crate::output::pretty_json(&results[0]));
     } else {
         println!("{}", human(&results[0]));
     }
