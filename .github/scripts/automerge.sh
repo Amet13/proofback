@@ -45,8 +45,9 @@ fi
 # GitHub itself authors, may bump action pins. Fails closed when the files cannot be read.
 author="$(gh pr list --head "$branch" --state open --json number,author \
   --jq ".[] | select(.number == $pr) | .author.login")" || author=""
-pr_files="$(gh api "repos/$GH_REPO/pulls/$pr/files" --paginate --jq '.[].filename')" || pr_files=""
-if [ -z "$pr_files" ]; then
+# A rename lists both paths (the old one may be protected); the API stops at 3000 files.
+pr_files="$(gh api "repos/$GH_REPO/pulls/$pr/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')" || pr_files=""
+if [ -z "$pr_files" ] || [ "$(wc -l <<< "$pr_files")" -ge 2900 ]; then
   echo "Not merging #$pr: its changed files could not be read."
   exit 0
 fi

@@ -24,7 +24,7 @@ if [ -z "$pr" ]; then
 fi
 # Fail closed: the list is read into a variable first (a pipe into grep -q would end the
 # gh call with SIGPIPE on a long list), and an API error labels nothing.
-if ! files="$(gh api "repos/$GH_REPO/pulls/$pr/files" --paginate --jq '.[].filename')" || [ -z "$files" ]; then
+if ! files="$(gh api "repos/$GH_REPO/pulls/$pr/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')" || [ -z "$files" ] || [ "$(wc -l <<< "$files")" -ge 2900 ]; then
   echo "Not labelled: the changed files of #$pr could not be read."
   exit 0
 fi
