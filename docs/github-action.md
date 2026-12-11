@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Amet13/proofback@v1.0.1
+      - uses: Amet13/proofback@v1.1.0
         with:
           pdf: reviews/supervisor-ch3.pdf
           synctex: build/main.synctex.gz
@@ -57,7 +57,7 @@ jobs:
           name: proofback-review
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
-      - uses: Amet13/proofback@v1.0.1
+      - uses: Amet13/proofback@v1.1.0
         with:
           mode: comment
 ```

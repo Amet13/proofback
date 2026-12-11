@@ -9,10 +9,10 @@ homepage.workspace = true
 publish.workspace = true
 
 [dependencies]
-proofback-model = { version = "1.0.1", path = "../proofback-model" }
-proofback-pdf = { version = "1.0.1", path = "../proofback-pdf" }
-proofback-synctex = { version = "1.0.1", path = "../proofback-synctex" }
-proofback-tex = { version = "1.0.1", path = "../proofback-tex" }
+proofback-model = { version = "1.1.0", path = "../proofback-model" }
+proofback-pdf = { version = "1.1.0", path = "../proofback-pdf" }
+proofback-synctex = { version = "1.1.0", path = "../proofback-synctex" }
+proofback-tex = { version = "1.1.0", path = "../proofback-tex" }
 
 [lints]
 workspace = true

@@ -5,6 +5,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+## 1.1.0 (2026-12-11)
+
 ### Added
 
 - Meta-reviews: `import --reviews` reads a `Meta-review`, `Area chair` or `Decision` block and
