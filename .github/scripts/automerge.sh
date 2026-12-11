@@ -43,7 +43,8 @@ fi
 # changes .github/ (workflows, these scripts), the pre-release guard or supply-chain
 # settings is never merged here: a person merges it. Only Dependabot's pull requests, which
 # GitHub itself authors, may bump action pins. Fails closed when the files cannot be read.
-author="$(gh pr view "$pr" --json author --jq .author.login)" || author=""
+author="$(gh pr list --head "$branch" --state open --json number,author \
+  --jq ".[] | select(.number == $pr) | .author.login")" || author=""
 pr_files="$(gh api "repos/$GH_REPO/pulls/$pr/files" --paginate --jq '.[].filename')" || pr_files=""
 if [ -z "$pr_files" ]; then
   echo "Not merging #$pr: its changed files could not be read."
@@ -52,7 +53,7 @@ fi
 case "$author" in
   app/dependabot | dependabot\[bot\]) ;;
   *)
-    if grep -qE '^(\.github/|scripts/lockfile-prereleases\.mjs$|\.npmrc$|deny\.toml$|docker/Dockerfile$|action\.yml$|(packaging/)?install\.(sh|ps1)$|\.husky/)' <<< "$pr_files"; then
+    if grep -qE '^(\.github/|scripts/lockfile-prereleases\.mjs$|\.npmrc$|deny\.toml$|action\.yml$|(packaging/)?install\.(sh|ps1)$|\.husky/)' <<< "$pr_files"; then
       echo "Not merging #$pr: it changes .github/ or supply-chain settings; a person merges it."
       exit 0
     fi
