@@ -52,7 +52,7 @@ fi
 case "$author" in
   app/dependabot | dependabot\[bot\]) ;;
   *)
-    if grep -qE '^(\.github/|scripts/lockfile-prereleases\.mjs$|\.npmrc$|deny\.toml$|docker/Dockerfile$|action\.yml$|packaging/install\.(sh|ps1)$|\.husky/)' <<< "$pr_files"; then
+    if grep -qE '^(\.github/|scripts/lockfile-prereleases\.mjs$|\.npmrc$|deny\.toml$|docker/Dockerfile$|action\.yml$|(packaging/)?install\.(sh|ps1)$|\.husky/)' <<< "$pr_files"; then
       echo "Not merging #$pr: it changes .github/ or supply-chain settings; a person merges it."
       exit 0
     fi

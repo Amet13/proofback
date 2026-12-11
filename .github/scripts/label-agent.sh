@@ -35,7 +35,7 @@ fi
 # Settings that decide what the supply chain accepts are not for an unattended merge either:
 # the package manager's trust settings, dependency-policy files, install scripts, release and
 # packaging files, and the Docker build. Every other file is fine.
-sensitive='^(\.npmrc|\.yarnrc\.yml|deny\.toml|\.cargo/config\.toml|rust-toolchain\.toml|docker/Dockerfile|action\.yml|packaging/install\.(sh|ps1)|SECURITY\.md)$|^\.husky/'
+sensitive='^(\.npmrc|\.yarnrc\.yml|deny\.toml|\.cargo/config\.toml|rust-toolchain\.toml|docker/Dockerfile|action\.yml|(packaging/)?install\.(sh|ps1)|flake\.nix|server\.json|SECURITY\.md)$|^(Formula|bucket)/|^\.husky/'
 if grep -qE "$sensitive" <<< "$files"; then
   echo "Not labelled: #$pr changes package-manager, dependency-policy, install or packaging settings; a person merges it."
   exit 0
