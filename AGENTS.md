@@ -34,7 +34,8 @@ cargo xtask schema            # after changing proofback-model
 - No network access in the core; no telemetry.
 - Use plain English in user-facing text; no em dashes on the website.
 - Note user-visible changes in `CHANGELOG.md` under `## Unreleased`. Releases are
-  automatic (`docs/releasing.md`); never tag or publish by hand.
+  automatic and need no approval (`RELEASING.md`, `docs/releasing.md`); never tag by hand. When the
+  entry checklist is a GO and `main` is green, release; fix failed release jobs yourself.
 
 ## CI minutes (free plan: keep them low)
 

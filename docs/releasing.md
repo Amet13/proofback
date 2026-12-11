@@ -1,6 +1,7 @@
 # Releasing
 
-Releases are automatic; nobody clones, tags or builds by hand.
+Releases are automatic and need no approval; nobody clones, tags or builds by hand.
+The cadence, goals, checklists and gates are in [RELEASING.md](../RELEASING.md).
 `.github/workflows/release.yml` does everything.
 
 ## How to release
@@ -96,8 +97,7 @@ on the same branch. `.github/tests/test_ci_changes.py` checks the selection.
 Dependabot opens one pull request a week, on Monday, for every ecosystem together:
 GitHub Actions, Cargo, and npm in `tools/` and `integrations/vscode/`
 (`.github/dependabot.yml`, one multi-ecosystem group named `weekly`). CI runs once on
-the batch and it merges once. Nothing merges it automatically; review and merge it
-like any other pull request.
+the batch and it merges once. Automerge merges it when CI passes and it lists no major update.
 
 - New versions wait 7 days before Dependabot proposes them (`cooldown`), since a
   hijacked release is usually found and pulled within days. Security updates are
@@ -146,8 +146,7 @@ Workflows keep routine work off a person's list:
 - **Interop** compares `docs/interop.md` with overfull's copy on every pull request that
   touches it and weekly; the watchdog reports a difference. Merge the change in both
   repositories.
-- **Release proposal** opens "Release X.Y.Z" on the 1st of each month when
-  `## Unreleased` has entries and shipped files changed: a minor bump when it has an
-  `### Added` section, else a patch bump, never a major one. Merging it publishes the
-  release; close it to skip a month. It needs the setting "Allow GitHub Actions to create
-  and approve pull requests" (Settings, Actions, General).
+- **Release proposal** runs every Monday and, when `## Unreleased` has entries and shipped
+  files changed, starts the Release workflow itself: a patch at least 7 days and a minor
+  (it has an `### Added` section) at least 14 days after the last release, only when Rust
+  passed on `main`, never a major one.
