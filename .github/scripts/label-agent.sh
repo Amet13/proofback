@@ -32,6 +32,23 @@ if grep -qE '^(\.github/|scripts/lockfile-prereleases\.mjs$)' <<< "$files"; then
   echo "Not labelled: #$pr changes .github/ (workflows, scripts) or the pre-release guard; a person merges it."
   exit 0
 fi
+# Settings that decide what the supply chain accepts are not for an unattended merge either:
+# the package manager's trust settings, dependency-policy files, install scripts, release and
+# packaging files, and the Docker build. Every other file is fine.
+sensitive='^(\.npmrc|\.yarnrc\.yml|deny\.toml|\.cargo/config\.toml|rust-toolchain\.toml|docker/Dockerfile|action\.yml|packaging/install\.(sh|ps1)|\.husky/|SECURITY\.md)$'
+if grep -qE "$sensitive" <<< "$files"; then
+  echo "Not labelled: #$pr changes package-manager, dependency-policy, install or packaging settings; a person merges it."
+  exit 0
+fi
+# pnpm-workspace.yaml also carries harmless overrides that security fixes change; only an edit
+# to its trust settings (release age, build scripts, trust policy) waits for a person.
+if grep -qx 'pnpm-workspace.yaml' <<< "$files" &&
+  gh api "repos/$GH_REPO/pulls/$pr/files" --paginate \
+    --jq '.[] | select(.filename == "pnpm-workspace.yaml") | .patch // ""' |
+    grep -qiE '^[-+].*(minimumReleaseAge|allowBuilds|onlyBuiltDependencies|neverBuiltDependencies|trustPolicy|dangerously|ignoredBuiltDependencies|blockExoticSubdeps)' ; then
+  echo "Not labelled: #$pr touches pnpm trust settings; a person merges it."
+  exit 0
+fi
 gh label create automerge --repo "$GH_REPO" --color 0e8a16 \
   --description "Merged automatically when CI passes" 2>/dev/null || true
 gh pr edit "$pr" --repo "$GH_REPO" --add-label automerge
