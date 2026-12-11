@@ -42,7 +42,12 @@ cargo xtask schema            # after changing proofback-model
 - Opening, labelling or readying a PR starts automerge by itself (pull_request event), and
   every finished CI run does too; nothing needs a re-run to "kick" it.
 - A red PR is fixed by pushing a fix (the push runs CI once). Never re-run an unchanged
-  commit. If a PR head has no CI run at all, dispatch `rust.yml` on its branch once.
+  commit. If a PR head has no push/`pull_request` CI run
+  (for example the head is a `web-flow`/bot merge commit from "Update branch" or automerge),
+  never dispatch `rust.yml` (a dispatched run does not satisfy the required checks) and never use
+  "Update branch". Push a real commit with your own credentials instead: rebase the `claude/*`
+  branch onto main and `git push --force-with-lease`, or add a small genuine commit (a CHANGELOG
+  line); never an empty commit.
 - If a PR passed CI but is not merged, read the "cannot be merged yet" issue or the
   automerge run log and fix the cause (conflict: merge main into the branch).
 - Re-run only a job that failed for a runner or network reason, once, and only that job
