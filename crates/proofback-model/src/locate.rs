@@ -193,4 +193,42 @@ mod tests {
             s.contains(LOCATE_SCHEMA_URL) && s.contains("\"Query\"") && s.contains("\"Location\"")
         );
     }
+
+    mod fuzz {
+        use super::super::*;
+        use proptest::prelude::*;
+
+        proptest! {
+            #[test]
+            fn arbitrary_input_never_panics(s in "\\PC{0,400}") {
+                let _ = parse_queries(&s);
+            }
+
+            #[test]
+            fn valid_queries_round_trip(
+                page in 1u32..100_000,
+                rect in proptest::option::of([-1000.0f32..1000.0, -1000.0f32..1000.0, -1000.0f32..1000.0, -1000.0f32..1000.0]),
+                text in proptest::option::of("[a-z ]{0,20}"),
+            ) {
+                let q = Query { page, rect, text };
+                if q.validate().is_ok() {
+                    let line = serde_json::to_string(&q).unwrap();
+                    let back = parse_queries(&format!("\n{line}\n\n{line}\n")).unwrap();
+                    prop_assert_eq!(back.len(), 2);
+                    prop_assert_eq!(&back[0], &q);
+                }
+            }
+
+            #[test]
+            fn errors_name_the_offending_line(junk in "[^\\n{}\"]{1,20}", before in 0usize..4) {
+                let good = "{\"page\": 1, \"text\": \"a\"}\n";
+                let input = format!("{}{junk}\n", good.repeat(before));
+                if !junk.trim().is_empty() {
+                    let e = parse_queries(&input).unwrap_err();
+                    let want = format!("line {}", before + 1);
+                    prop_assert!(e.contains(&want), "{}", e);
+                }
+            }
+        }
+    }
 }

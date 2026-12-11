@@ -105,4 +105,31 @@ mod tests {
         assert!(Config::parse("mian = \"x.tex\"").is_err());
         assert_eq!(Config::parse("").unwrap(), Config::default());
     }
+
+    mod fuzz {
+        use super::super::*;
+        use proptest::prelude::*;
+
+        proptest! {
+            #[test]
+            fn arbitrary_text_never_panics(s in "\\PC{0,300}") {
+                let _ = Config::parse(&s);
+            }
+
+            #[test]
+            fn any_config_round_trips(
+                main in "\\PC{0,30}", build_dir in "\\PC{0,30}", author in "\\PC{0,30}",
+                hints in any::<bool>(), anon in any::<bool>(),
+                pages in any::<usize>(), mb in 0u64..(i64::MAX as u64),
+                model in "\\PC{0,30}",
+            ) {
+                let mut c = Config { main, build_dir, author, hints, ..Config::default() };
+                c.import.anonymize_authors = anon;
+                c.limits.max_pages = pages.min(i64::MAX as usize);
+                c.limits.max_pdf_mb = mb;
+                c.suggest.model = model;
+                prop_assert_eq!(Config::parse(&c.to_toml()).unwrap(), c);
+            }
+        }
+    }
 }

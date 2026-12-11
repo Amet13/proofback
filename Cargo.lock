@@ -2756,6 +2756,7 @@ name = "proofback-ai"
 version = "1.0.1"
 dependencies = [
  "base64 0.23.1",
+ "proptest",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -2855,6 +2856,7 @@ dependencies = [
 name = "proofback-model"
 version = "1.0.1"
 dependencies = [
+ "proptest",
  "schemars",
  "serde",
  "serde_json",
@@ -2892,6 +2894,7 @@ version = "1.0.1"
 dependencies = [
  "proofback-anchor",
  "proofback-model",
+ "proptest",
  "serde",
  "sha2 0.11.3",
  "similar",
