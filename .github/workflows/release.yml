@@ -320,6 +320,9 @@ jobs:
     if: ${{ !contains(needs.prepare.outputs.version, '-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Lets HOMEBREW_TAP_TOKEN live in this environment (limited to main) instead of being a
+    # repository secret that a workflow on any branch could read.
+    environment: homebrew-tap
     env:
       TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
       TAP_REPO: ${{ vars.HOMEBREW_TAP_REPO || 'Amet13/homebrew-tap' }}
