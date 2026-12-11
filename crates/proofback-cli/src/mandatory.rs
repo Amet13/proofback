@@ -44,7 +44,7 @@ pub fn record(p: &Project, flags: &[bool], items: &[Item]) -> Result<()> {
     }
     let mut ids = load(p)?;
     ids.extend(new);
-    let mut s = serde_json::to_string_pretty(&Marks { ids }).expect("json");
+    let mut s = crate::output::pretty_json(&Marks { ids });
     s.push('\n');
     write_atomic(&path(p), s.as_bytes())
 }

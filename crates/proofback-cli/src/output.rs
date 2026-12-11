@@ -43,10 +43,15 @@ fn stdout_failed(e: &std::io::Error) -> ! {
     std::process::exit(3);
 }
 
+/// Pretty-print any serialisable value as JSON (these types cannot fail to serialise).
+pub fn pretty_json<T: serde::Serialize>(value: &T) -> String {
+    serde_json::to_string_pretty(value).expect("json")
+}
+
 /// Print a `--json` result: pretty-printed, with the [`envelope`] fields.
 pub fn print_json<T: serde::Serialize>(value: &T) {
     let v = envelope(serde_json::to_value(value).expect("json"));
-    println!("{}", serde_json::to_string_pretty(&v).expect("json"));
+    println!("{}", pretty_json(&v));
 }
 
 /// Whether to use colour on stdout.
