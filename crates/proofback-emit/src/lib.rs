@@ -107,7 +107,7 @@ impl RebuttalLimit {
     /// Known per-reviewer limits of review sites. Check the venue's call: they change yearly.
     pub fn preset(venue: &str) -> Option<Self> {
         match venue.to_ascii_lowercase().as_str() {
-            "neurips" => Some(Self::Chars(6000)),
+            "neurips" => Some(Self::Chars(10_000)),
             "icml" | "iclr" => Some(Self::Chars(5000)),
             // The computer vision conferences allow a one-page rebuttal PDF.
             "cvpr" | "iccv" | "eccv" => Some(Self::Pages(1)),
@@ -656,7 +656,7 @@ mod tests {
         assert_eq!(RebuttalLimit::Pages(2).cap(), 2 * WORDS_PER_PAGE);
         assert_eq!(
             RebuttalLimit::preset("NeurIPS"),
-            Some(RebuttalLimit::Chars(6000))
+            Some(RebuttalLimit::Chars(10_000))
         );
         assert_eq!(RebuttalLimit::preset("CVPR"), Some(RebuttalLimit::Pages(1)));
         assert_eq!(RebuttalLimit::preset("eccv"), Some(RebuttalLimit::Pages(1)));
