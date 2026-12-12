@@ -1,4 +1,4 @@
-/* paper pipeline design system v2
+/* paper pipeline design system v3
    One design system for the four tool sites: paperlock, overfull, proofback, shipout.
    Shared byte for byte (site/pipeline.shared.css in each repository; in overfull
    site/src/styles/pipeline.shared.css). Change it only together with the version in the
@@ -107,7 +107,7 @@
 .pl-main p code, .pl-table td code { overflow-wrap: anywhere; }
 
 /* ---- the pipeline cards: the same four cards in every footer ---- */
-.pl-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0 0; }
+.pl-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 16px 0 0; }
 .pl-card { display: block; border: 1px solid var(--pl-line); background: var(--pl-paper); padding: 12px 14px; box-shadow: inset 3px 0 0 var(--pl-dot); }
 .pl-card b { display: flex; align-items: center; gap: 8px; font: 700 15px var(--mono); }
 .pl-card span { color: var(--pl-muted); font-size: 14px; }
@@ -120,6 +120,9 @@
   .pl-bar nav { gap: 4px 12px; }
   .pl-bar ol { gap: 2px 12px; }
   .pl-bar li + li::before { margin-right: 12px; }
+  .pl-bar nav > span { display: none; }
+  .pl-card { padding: 8px 10px; }
+  .pl-card span { display: none; }
   .pl-hero { padding-top: 36px; }
   .pl-lead { font-size: 18px; }
 }

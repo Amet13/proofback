@@ -17,8 +17,8 @@ const RECORD = {
   sha256: '5d53bfa844c790a91ae9e112ee9b5c98f6effbad0acb236db14d707ca036bea5',
 };
 const RECORD_PIPELINE = {
-  version: 'v2',
-  sha256: 'd9ab2c8c6133c531e30f4340ae00a3b349f785734a499efc5c3d322a36738952',
+  version: 'v3',
+  sha256: '1ab2956173d87b90b24167f91d5e51052e267f935819d3e448c0c4c329ef2e95',
 };
 const failures = [];
 
