@@ -9,6 +9,10 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 - Site: one design system for all four tool sites (`site/pipeline.shared.css`, shared byte for byte): the same pipeline bar on top, header, sections, terminal, table and pipeline cards, one accent colour per tool, one shared theme choice across the four sites. Changing it needs all four repositories updated together; a check records its hash.
 
+
+- `letter --rebuttal --venue neurips` now uses the NeurIPS 2026 per-review limit of 10,000 characters
+  (it was 6,000, so valid rebuttals were flagged as over the limit). Source: the NeurIPS 2026 Main
+  Track Handbook, "Author Responses". ICML (5,000 per reviewer) is unchanged.
 - Imported reviews no longer turn a placeholder answer such as `None.` or `N/A` (for example under
   Limitations) into a point to address.
 
