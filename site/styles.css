@@ -18,6 +18,7 @@
 @font-face { font-family: "Libertinus Serif"; src: url("fonts/libertinus-serif-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 
 :root {
+  --pl-measure: 1200px; --pl-gutter: 24px;
   /* type: one scale for everything */
   --ui: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
   /* --mono and --tex come from tokens.shared.css */
@@ -35,7 +36,7 @@
   --sans: var(--ui);
 
   /* page colours (light) */
-  --bg: #f6f1e2;
+  --bg: var(--pl-bg);
   --well: #e4dcc4;
   --paper: #fffdf6;
   --control: #fffdf6;
@@ -70,7 +71,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #1c1a15; --well: #12110d; --paper: #ece8da; --control: #28251d; --ink: #ebe8dd; --muted: #aca695;
+    --bg: var(--pl-bg); --well: #12110d; --paper: #ece8da; --control: #28251d; --ink: #ebe8dd; --muted: #aca695;
     --line: #3b372c; --red: #ff4d55; --blue: #6d9cff; --blue-soft: rgba(109, 156, 255, .16);
     --ed-bg: #0f1114; color-scheme: dark;
   }
@@ -81,7 +82,7 @@
   --ok: #86d39a; --warn: #f0c35e; --error: #ff8a78; --info: #92bdf5; --focus: #8cc8ff;
 }
 :root[data-theme="dark"] {
-  --bg: #1c1a15; --well: #12110d; --paper: #ece8da; --control: #28251d; --ink: #ebe8dd; --muted: #aca695;
+  --bg: var(--pl-bg); --well: #12110d; --paper: #ece8da; --control: #28251d; --ink: #ebe8dd; --muted: #aca695;
   --line: #3b372c; --red: #ff4d55; --blue: #6d9cff; --blue-soft: rgba(109, 156, 255, .16);
   --ed-bg: #0f1114; color-scheme: dark;
 }
@@ -284,3 +285,8 @@ body:not(.app) main > section:not(.intro):not(.viewer) > h2::before, .agents > d
 .route-list .here b { background: color-mix(in srgb, var(--yellow) 78%, transparent); align-self: flex-start; padding: 0 4px; margin-left: -4px; }
 @media (max-width: 899px) { .route-list { grid-template-columns: 1fr 1fr; row-gap: 12px; } .route-list li::before { right: -20px; } .route-list li:nth-child(2n)::before { right: 0; } }
 @media (max-width: 480px) { .route-list { grid-template-columns: 1fr; } .route-list li::before { right: 0; } }
+
+/* pipeline design system (pipeline.shared.css) */
+.foot .pl-cards { grid-column: 1 / -1; }
+.foot .pl-card { color: var(--ink); }
+@media (max-width: 720px) { .pl-bar nav { padding-left: 16px; padding-right: 16px; } }
