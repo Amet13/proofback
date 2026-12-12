@@ -3,3 +3,6 @@ fixtures/** -text
 *.pdf binary
 *.synctex.gz binary
 *.woff2 binary
+
+# The shared design system CSS is hashed byte for byte by a test, also on Windows checkouts.
+*.css text eol=lf
