@@ -1,6 +1,9 @@
 // Checks for the design tokens shared with overfull (site/tokens.shared.css):
 // 1. the file matches the recorded SHA-256 unless the version in its first comment
 //    changed (then update RECORD here and the copy in overfull together);
+// 1b. pipeline.shared.css (the design system shared by all four tool sites) matches its
+//     recorded hash unless its version changed (then update RECORD_PIPELINE and the
+//     copies in overfull, paperlock and shipout together);
 // 2. WCAG 2.2 AA contrast (4.5:1) of every status colour on the proofback surfaces
 //    where status text appears, in both themes;
 // 3. the self-hosted font payload stays under 150 KB.
@@ -12,6 +15,10 @@ const site = fileURLToPath(new URL('../site/', import.meta.url));
 const RECORD = {
   version: 'v1',
   sha256: '5d53bfa844c790a91ae9e112ee9b5c98f6effbad0acb236db14d707ca036bea5',
+};
+const RECORD_PIPELINE = {
+  version: 'v3',
+  sha256: '1ab2956173d87b90b24167f91d5e51052e267f935819d3e448c0c4c329ef2e95',
 };
 const failures = [];
 
@@ -26,6 +33,18 @@ else if (version !== RECORD.version) {
   failures.push(`tokens.shared.css changed without a version change (sha256 ${sha}); bump "shared tokens ${version}" and change overfull's copy too`);
 }
 
+// 1b. Pipeline design system.
+const pipeline = await readFile(site + 'pipeline.shared.css', 'utf8');
+const pVersion = /^\/\* paper pipeline design system (v\d+)\b/.exec(pipeline)?.[1];
+const pSha = createHash('sha256').update(pipeline).digest('hex');
+if (!pVersion) failures.push('pipeline.shared.css must start with "/* paper pipeline design system vN"');
+else if (pVersion !== RECORD_PIPELINE.version) failures.push(`pipeline.shared.css is ${pVersion}, the record says ${RECORD_PIPELINE.version}: update RECORD_PIPELINE here and the copies in overfull, paperlock and shipout`);
+else if (pSha !== RECORD_PIPELINE.sha256) failures.push(`pipeline.shared.css changed without a version change (sha256 ${pSha}); bump the version and change all four repositories together`);
+for (const page of ['index.html', '404.html', 'app/index.html']) {
+  const html = await readFile(site + page, 'utf8');
+  if (!html.includes('data-tool="proofback"') || !html.includes('class="pl-bar"')) failures.push(`${page} must set data-tool and carry the pipeline bar`);
+}
+
 // 2. Contrast. Values are read from the CSS so the check follows the files.
 const block = (css, selector) => {
   const i = css.indexOf(selector);
@@ -36,8 +55,12 @@ const block = (css, selector) => {
   return Object.fromEntries([...body.slice(0, end).matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]));
 };
 const styles = await readFile(site + 'styles.css', 'utf8');
+const pl = { light: block(pipeline, ':root {'), dark: block(pipeline, ':root[data-theme="dark"]') };
 const shared = { light: block(text, ':root {'), dark: block(text, ':root[data-theme="dark"]') };
 const own = { light: block(styles, ':root {'), dark: { ...block(styles, ':root {'), ...block(styles, ':root[data-theme="dark"]') } };
+// --bg is the shared page colour (pipeline.shared.css).
+own.light['--bg'] = pl.light['--pl-bg'];
+own.dark['--bg'] = pl.dark['--pl-bg'];
 const editor = block(styles, '.pane-src, .term, .install li');
 
 const lum = (hex) => {
