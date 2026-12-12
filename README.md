@@ -268,6 +268,16 @@ proofback never runs overfull. When the project has `overfull.yml`, `apply` and
 `sync` end with a one-line reminder (`hints = false` in the config turns it off). See
 [`docs/agents.md`](docs/agents.md#with-overfull).
 
+## The paper pipeline
+
+proofback is one of four tools that cover a paper from experiment to camera-ready:
+[paperlock](https://github.com/Amet13/paperlock) checks that the numbers in the paper match
+your results, [overfull](https://github.com/Amet13/overfull) checks the build and the venue's rules before you submit,
+proofback handles the reviews, and
+[shipout](https://github.com/Amet13/shipout) packs the final source for the venue and arXiv.
+Each works alone and they share one contract (exit codes, `file:line  rule-id  message`, `--json`).
+See [the pipeline](https://github.com/Amet13/shipout/blob/main/docs/pipeline.md).
+
 ## License
 
 Code: [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
