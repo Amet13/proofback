@@ -26,6 +26,7 @@ Secondary: theses and journals (overfull and proofback already cover them), work
 One sentence: **A set of small, offline, deterministic tools that take a LaTeX paper from experiment to camera-ready without a silent mistake.**
 
 Principles, shared by all four tools (these are the product):
+
 1. Offline and private by default. No telemetry, no accounts. Network lookups (reference checks) are explicit and documented.
 2. Fixed rules, no model decides. A model may write the paper; it never decides a check. Output states "unknown" rather than guess.
 3. One contract: `file:line  rule-id  message`, `--json`, exit codes 0/1/2, stable rule ids, plain config in the repo root, one GitHub Action each.
@@ -33,6 +34,7 @@ Principles, shared by all four tools (these are the product):
 5. Agent-ready: every tool is callable by a coding agent with predictable output and documented safe use.
 
 Against alternatives:
+
 - Overleaf checks and venue style files: form only, inside one editor, no CI, no references. We complement them and work on the exported source.
 - arxiv-latex-cleaner, latex2arxiv, texlive `chktex`/`lacheck`: one narrow job each, no lifecycle, no stable machine contract. We borrow the good ideas (see arXiv's TeX rules) and unify them.
 - Hallucinated-citation checkers (e.g. [HalluCiteChecker](https://arxiv.org/pdf/2604.26835)): research tools for one failure. overfull does this inside a full preflight, with venue rules.
@@ -43,7 +45,7 @@ Moat: venue profiles with sources and check dates (a maintenance routine, run by
 
 ## 4. How the four tools fit
 
-```
+```text
 experiment ─► paperlock ─► overfull ─► (reviews) proofback ─► shipout ─► arXiv / camera-ready
 ```
 
@@ -55,6 +57,7 @@ experiment ─► paperlock ─► overfull ─► (reviews) proofback ─► sh
 | shipout | Camera-ready | Flat, clean, anonymous-or-not bundle for venue and arXiv | New: first slice |
 
 Integration surface, in priority order:
+
 1. **Shared finding format** (JSON schema `paper-pipeline/finding/v1`: tool, rule, severity, file, line, message, fix hint, docs url). One schema file, versioned, vendored in each repo, validated in each repo's CI. Lets one dashboard, one SARIF export and one agent skill serve all four.
 2. **One GitHub Action surface** with identical inputs (`path`, `main`, `json`, `sarif`, `fail-on`), plus a composite "paper-pipeline" workflow template that runs whichever tools are configured.
 3. **SARIF output** so findings show up as GitHub code-scanning annotations on PRs.
@@ -68,14 +71,16 @@ Brand: no new umbrella brand. The descriptive name is "the paper pipeline"; each
 
 Milestone names are outcomes. Rough timing is in weeks from 2026-12-12; scheduled agents build, so scope is the constraint, not dates.
 
-**M1 Foundations (weeks 0-3)**
+### M1 Foundations (weeks 0-3)
+
 - Shared finding schema v1 and docs (this strategy, conventions page).
 - paperlock: results bindings for JSON/CSV, `check` and `sync`, tables and macros, release pipeline, Action.
 - shipout: `check` (comments, anonymity, flat source), `pack` (flatten, strip, bundle), release pipeline, Action.
 - Cross-links and the shared header strip in all four sites and READMEs.
 - Release pipelines, binaries, install scripts for paperlock and shipout matching overfull/proofback.
 
-**M2 Integrated flow (weeks 3-8)**
+### M2 Integrated flow (weeks 3-8)
+
 - SARIF output in all four. `fail-on` severity in all four Actions.
 - Composite workflow template and Overleaf-gallery template repo.
 - shipout: venue profiles (NeurIPS, ICLR, ICML, CVPR, ACL), arXiv metadata and license check, clean-build verification of the packed bundle.
@@ -83,12 +88,14 @@ Milestone names are outcomes. Rough timing is in weeks from 2026-12-12; schedule
 - overfull: leftover edit marks, deeper anonymity, required sections per venue (issues already open).
 - proofback: OpenReview-style rebuttal workspace, review-point CI gate.
 
-**M3 Reach and trust (weeks 8-16)**
+### M3 Reach and trust (weeks 8-16)
+
 - Launch posts timed to deadlines (ICML late Jan, ARR, NeurIPS May); awesome-list PRs; GitHub Marketplace; pre-commit hooks; VS Code and Open VSX for proofback.
 - JOSS paper and Zenodo DOI for the pipeline as a whole.
 - Corpus tests: run all tools on a public set of real arXiv sources; publish false-positive rates.
 
-**M4 Self-improving (ongoing)**
+### M4 Self-improving (ongoing)
+
 - Monthly venue-profile freshness agent per tool (sources re-checked, dates updated).
 - A "rule request" intake: issues labelled `rule-idea` are triaged by an agent weekly into a ranked list.
 - Telemetry-free feedback loop: opt-in `--report` that prints an issue template with anonymized rule ids; users paste it themselves.
@@ -96,11 +103,13 @@ Milestone names are outcomes. Rough timing is in weeks from 2026-12-12; schedule
 ## 6. Success metrics
 
 No telemetry means we measure from public signals only.
+
 - Adoption: GitHub stars, release downloads (per tool, per OS), Action uses (GitHub dependents), npm/crates/PyPI installs where applicable, GitHub traffic API sampled weekly.
 - Reach: number of venues/labs/templates referencing a tool; awesome-list inclusions.
 - Quality: false-positive rate on the corpus (target under 2% per rule at `error` severity); time-to-fix for reported false positives (target 7 days); share of rules with a documented source and check date (target 100%).
 - Integration: number of repos using two or more tools in one workflow (GitHub code search weekly).
 - Health: CI green on main, median PR-to-merge time, open agent-authored issues age.
+
 Review monthly in a rolling doc maintained by the scheduled agents.
 
 ## 7. Risks
