@@ -1,0 +1,128 @@
+/* paper pipeline design system v3
+   One design system for the four tool sites: paperlock, overfull, proofback, shipout.
+   Shared byte for byte (site/pipeline.shared.css in each repository; in overfull
+   site/src/styles/pipeline.shared.css). Change it only together with the version in the
+   first line, in all four repositories; the check in each repository records its hash.
+   Set <html data-tool="paperlock|overfull|proofback|shipout"> to take that tool's accent.
+   Pairs with tokens.shared.css (status colours, focus ring, fonts). */
+
+:root {
+  /* shared surface and ink: warm paper */
+  --pl-bg: #fbfaf6;
+  --pl-paper: #fffdf6;
+  --pl-ink: #1a1813;
+  --pl-muted: #5a5546;
+  --pl-line: #d8d2bf;
+  --pl-term: #0f1114;
+  --pl-term-ink: #e8e6df;
+  /* one accent per tool: fill is for marks and bars, text is safe for words on --pl-bg */
+  --pl-c-paperlock: #1d4ed8;
+  --pl-c-overfull: #0b0f19;
+  --pl-c-proofback: #ffd400;
+  --pl-c-shipout: #0f766e;
+  --pl-t-paperlock: #1d4ed8;
+  --pl-t-overfull: #0b0f19;
+  --pl-t-proofback: #7a5f00;
+  --pl-t-shipout: #0f766e;
+  --pl-accent: var(--pl-c-paperlock);
+  --pl-accent-text: var(--pl-t-paperlock);
+  --pl-on-accent: #ffffff;
+  /* layout and rhythm */
+  --pl-measure: 880px;
+  --pl-gutter: 20px;
+  --pl-radius: 2px;
+  --pl-space: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --pl-bg: #17160f; --pl-paper: #1f1d15; --pl-ink: #ebe8dd; --pl-muted: #aca695; --pl-line: #3b372c;
+    --pl-c-paperlock: #8cb4ff; --pl-c-overfull: #e9efe8; --pl-c-shipout: #6ee7d8;
+    --pl-t-paperlock: #8cb4ff; --pl-t-overfull: #e9efe8; --pl-t-proofback: #ffd400; --pl-t-shipout: #6ee7d8;
+  }
+}
+:root[data-theme="dark"] {
+  --pl-bg: #17160f; --pl-paper: #1f1d15; --pl-ink: #ebe8dd; --pl-muted: #aca695; --pl-line: #3b372c;
+  --pl-c-paperlock: #8cb4ff; --pl-c-overfull: #e9efe8; --pl-c-shipout: #6ee7d8;
+  --pl-t-paperlock: #8cb4ff; --pl-t-overfull: #e9efe8; --pl-t-proofback: #ffd400; --pl-t-shipout: #6ee7d8;
+}
+:root[data-tool="paperlock"] { --pl-accent: var(--pl-c-paperlock); --pl-accent-text: var(--pl-t-paperlock); }
+:root[data-tool="overfull"]  { --pl-accent: var(--pl-c-overfull);  --pl-accent-text: var(--pl-t-overfull); --pl-on-accent: var(--pl-bg); }
+:root[data-tool="proofback"] { --pl-accent: var(--pl-c-proofback); --pl-accent-text: var(--pl-t-proofback); --pl-on-accent: #15171a; }
+:root[data-tool="shipout"]   { --pl-accent: var(--pl-c-shipout);   --pl-accent-text: var(--pl-t-shipout); }
+:root[data-tool="paperlock"][data-theme="dark"] { --pl-on-accent: #0b1a3a; }
+:root[data-tool="shipout"][data-theme="dark"] { --pl-on-accent: #04201d; }
+@media (prefers-color-scheme: dark) {
+  :root[data-tool="paperlock"]:not([data-theme="light"]) { --pl-on-accent: #0b1a3a; }
+  :root[data-tool="shipout"]:not([data-theme="light"]) { --pl-on-accent: #04201d; }
+}
+
+/* ---- the pipeline bar: the same strip on top of every site, current tool marked ---- */
+.pl-bar { background: var(--pl-paper); border-bottom: 1px solid var(--pl-line); font: 13px/1.2 var(--mono); }
+.pl-bar nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; max-width: var(--pl-measure); margin: 0 auto; padding: 8px var(--pl-gutter); color: var(--pl-muted); }
+.pl-bar ol { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0; padding: 0; }
+.pl-bar a, .pl-card { text-decoration: none; color: var(--pl-ink); }
+.pl-bar a { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 4px 0; }
+.pl-bar a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pl-bar a[aria-current="page"] { font-weight: 700; }
+.pl-bar a::before, .pl-card b::before { content: ""; width: .6em; height: .6em; background: var(--pl-dot, var(--pl-accent)); display: inline-block; flex: none; }
+.pl-bar li + li::before { content: "→"; color: var(--pl-muted); margin-right: 16px; }
+.pl-bar li { display: inline-flex; }
+[data-t="paperlock"] { --pl-dot: var(--pl-c-paperlock); }
+[data-t="overfull"] { --pl-dot: var(--pl-c-overfull); }
+[data-t="proofback"] { --pl-dot: var(--pl-c-proofback); }
+[data-t="shipout"] { --pl-dot: var(--pl-c-shipout); }
+.pl-bar [data-t="overfull"]::before, .pl-card[data-t="overfull"] b::before { outline: 1px solid var(--pl-line); }
+
+/* ---- header: wordmark with the tool's accent square, nav, theme toggle ---- */
+.pl-head { display: flex; gap: 12px 24px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; max-width: var(--pl-measure); margin: 0 auto; padding: 18px var(--pl-gutter); border-bottom: 1px solid var(--pl-line); }
+.pl-brand { font: 700 22px var(--tex); color: var(--pl-ink); text-decoration: none; }
+.pl-brand::after { content: ""; display: inline-block; width: .42em; height: .42em; margin-left: .22em; background: var(--pl-accent); outline: 1px solid var(--pl-line); }
+.pl-head nav { display: flex; gap: 6px 18px; align-items: baseline; font-size: 15px; flex-wrap: wrap; }
+.pl-head nav a { color: var(--pl-ink); text-underline-offset: 3px; text-decoration-color: var(--pl-accent-text); text-decoration-thickness: 2px; }
+.pl-head nav a[aria-current="page"] { text-decoration-line: underline; }
+.pl-theme { font: 13px var(--mono); background: transparent; color: var(--pl-ink); border: 1px solid var(--pl-line); border-radius: var(--pl-radius); padding: 3px 9px; cursor: pointer; }
+.pl-theme:hover { border-color: var(--pl-accent-text); }
+.pl-theme::before { content: "Dark"; }
+.pl-theme[aria-pressed="true"]::before { content: "Light"; }
+
+/* ---- page: hero, numbered sections, terminal, table, buttons, notes ---- */
+.pl-main, .pl-foot { max-width: var(--pl-measure); margin: 0 auto; padding-left: var(--pl-gutter); padding-right: var(--pl-gutter); }
+.pl-kicker { font: 13px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--pl-muted); margin: 0 0 12px; }
+.pl-hero { padding: 56px 0 24px; }
+.pl-hero h1 { font: 700 clamp(34px, 5vw, 54px)/1.1 var(--tex); margin: 0 0 20px; text-wrap: balance; }
+.pl-lead { font-size: 20px; color: var(--pl-muted); max-width: 42em; }
+.pl-actions { display: flex; gap: 12px 20px; flex-wrap: wrap; align-items: center; margin-top: 20px; }
+.pl-btn { display: inline-block; font: 600 15px var(--tex); text-decoration: none; padding: 9px 16px; border: 2px solid var(--pl-accent); background: var(--pl-accent); color: var(--pl-on-accent); border-radius: var(--pl-radius); }
+.pl-btn:hover { filter: brightness(1.08); }
+.pl-btn.alt { background: transparent; color: var(--pl-ink); border-color: var(--pl-ink); }
+.pl-section { padding: 28px 0; border-top: 1px solid var(--pl-line); }
+.pl-section h2 { font: 700 26px var(--tex); margin: 0 0 12px; }
+.pl-section h2 span { font: 14px var(--mono); color: var(--pl-accent-text); margin-right: 10px; }
+.pl-term { background: var(--pl-term); color: var(--pl-term-ink); padding: 16px; overflow: auto; border-radius: var(--pl-radius); margin: 16px 0; }
+.pl-term code { font-size: 13px; color: inherit; }
+.pl-table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.pl-table th, .pl-table td { text-align: left; padding: 8px 10px; border-top: 1px solid var(--pl-line); vertical-align: top; }
+.pl-table th { border-top: 2px solid var(--pl-ink); border-bottom: 1px solid var(--pl-ink); font-size: 14px; }
+.pl-note { color: var(--pl-muted); font-size: 15px; }
+.pl-main p code, .pl-table td code { overflow-wrap: anywhere; }
+
+/* ---- the pipeline cards: the same four cards in every footer ---- */
+.pl-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 16px 0 0; }
+.pl-card { display: block; border: 1px solid var(--pl-line); background: var(--pl-paper); padding: 12px 14px; box-shadow: inset 3px 0 0 var(--pl-dot); }
+.pl-card b { display: flex; align-items: center; gap: 8px; font: 700 15px var(--mono); }
+.pl-card span { color: var(--pl-muted); font-size: 14px; }
+.pl-card[aria-current="page"] { border-color: var(--pl-ink); }
+.pl-card:hover { border-color: var(--pl-ink); }
+.pl-foot { padding-top: 24px; padding-bottom: 48px; border-top: 1px solid var(--pl-line); color: var(--pl-muted); font-size: 15px; }
+.pl-foot h2 { font: 700 16px var(--tex); color: var(--pl-ink); margin: 0 0 8px; }
+
+@media (max-width: 560px) {
+  .pl-bar nav { gap: 4px 12px; }
+  .pl-bar ol { gap: 2px 12px; }
+  .pl-bar li + li::before { margin-right: 12px; }
+  .pl-bar nav > span { display: none; }
+  .pl-card { padding: 8px 10px; }
+  .pl-card span { display: none; }
+  .pl-hero { padding-top: 36px; }
+  .pl-lead { font-size: 18px; }
+}
