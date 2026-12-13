@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-tool="proofback">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,8 +8,8 @@
   <meta name="color-scheme" content="light dark">
   <title>proofback</title>
   <meta name="description" content="proofback maps every highlight, strike-out and note on a reviewed PDF to the exact line of your LaTeX source, tracks what you did about it, and sends the answers back.">
-  <meta name="theme-color" content="#f6f1e2" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1c1a15" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17160f" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="proofback">
   <meta property="og:description" content="Reviewer marks on a PDF, mapped to the exact line of your LaTeX source.">
   <meta property="og:type" content="website">
@@ -22,11 +22,13 @@
   <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
   <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.shared.css">
+  <link rel="stylesheet" href="pipeline.shared.css">
   <link rel="stylesheet" href="styles.css">
   <script src="theme.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
+<div class="pl-bar"><nav aria-label="The paper pipeline"><span>The paper pipeline</span><ol><li><a data-t="paperlock" href="https://amet13.github.io/paperlock/">paperlock</a></li><li><a data-t="overfull" href="https://amet13.github.io/overfull/">overfull</a></li><li><a data-t="proofback" href="https://amet13.github.io/proofback/" aria-current="page">proofback</a></li><li><a data-t="shipout" href="https://amet13.github.io/shipout/">shipout</a></li></ol></nav></div>
 
   <header class="top">
     <a class="brand" href="./">proofback</a>
@@ -36,7 +38,6 @@
       <a href="#accuracy">Accuracy</a>
       <a href="#install">Install</a>
       <a href="app/">App</a>
-      <a href="https://amet13.github.io/overfull/" class="sib">overfull</a>
       <a href="https://github.com/Amet13/proofback">GitHub</a>
       <button class="theme" type="button" aria-label="Dark theme" aria-pressed="false" title="Toggle dark theme">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14Z" fill="currentColor"/></svg>
@@ -212,13 +213,13 @@
       </ul>
     </div>
     <div>
-      <h2>Same family</h2>
+      <h2>Guides</h2>
       <ul>
-        <li><a href="https://amet13.github.io/overfull/">overfull</a>: before you submit</li>
-        <li>proofback: after they read it</li>
         <li><a href="https://amet13.github.io/overfull/docs/paper-workflow/">From draft to camera-ready</a></li>
+        <li><a href="https://github.com/Amet13/proofback/blob/main/CHANGELOG.md">Changelog</a></li>
       </ul>
     </div>
+    <nav class="pl-cards" aria-label="The four pipeline tools"><a class="pl-card" data-t="paperlock" href="https://amet13.github.io/paperlock/"><b>paperlock</b><span>experiment results</span></a><a class="pl-card" data-t="overfull" href="https://amet13.github.io/overfull/"><b>overfull</b><span>layout and checks</span></a><a class="pl-card" data-t="proofback" href="https://amet13.github.io/proofback/" aria-current="page"><b>proofback</b><span>reviewer comments</span></a><a class="pl-card" data-t="shipout" href="https://amet13.github.io/shipout/"><b>shipout</b><span>camera-ready</span></a></nav>
   </footer>
 
   <script src="app.js" defer></script>
