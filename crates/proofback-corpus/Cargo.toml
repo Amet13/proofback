@@ -10,7 +10,7 @@ publish.workspace = true
 
 [dependencies]
 lopdf = { version = "0.47.0", default-features = false }
-pdfium-render = { version = "0.9.6", default-features = false, features = ["pdfium_latest"] }
+pdfium-render = { version = "=0.9.6", default-features = false, features = ["pdfium_latest"] }
 proofback-anchor = { version = "1.1.0", path = "../proofback-anchor" }
 proofback-model = { version = "1.1.0", path = "../proofback-model" }
 proofback-pdf = { version = "1.1.0", path = "../proofback-pdf" }
@@ -24,7 +24,7 @@ toml = "1.2.3"
 workspace = true
 
 [dev-dependencies]
-pdfium-render = { version = "0.9.6", default-features = false, features = ["pdfium_latest"] }
+pdfium-render = { version = "=0.9.6", default-features = false, features = ["pdfium_latest"] }
 tempfile = "3.27.0"
 proofback-notes = { path = "../proofback-notes" }
 proofback-store = { path = "../proofback-store" }

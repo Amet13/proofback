@@ -12,7 +12,7 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-pdfium-render = { version = "0.9.6", default-features = false, features = ["pdfium_latest"] }
+pdfium-render = { version = "=0.9.6", default-features = false, features = ["pdfium_latest"] }
 proofback-anchor = { version = "1.1.0", path = "../proofback-anchor" }
 proofback-emit = { version = "1.1.0", path = "../proofback-emit" }
 proofback-model = { version = "1.1.0", path = "../proofback-model" }
