@@ -26,6 +26,9 @@ updates:
       # Minor and patch only, as before: Cargo majors are raised by hand.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # ureq 3.6 defaults rustls to aws-lc-rs, which crashes the e2e tests.
+      - dependency-name: "ureq"
+        versions: [">=3.6.0"]
   - package-ecosystem: "npm"
     directories: ["/tools", "/integrations/vscode"]
     multi-ecosystem-group: "weekly"
