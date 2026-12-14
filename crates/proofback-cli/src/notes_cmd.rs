@@ -187,7 +187,10 @@ pub fn import(p: &Project, a: &ImportArgs, quiet: bool, style: &Style, image: bo
     p.save_round(&rf)?;
     if a.json {
         let rows: Vec<_> = rf.items.iter().map(row).collect();
-        crate::output::print_json(&serde_json::json!({ "round": round_name, "items": rows }));
+        let findings = crate::commands::findings_of(rf.items.iter(), &crate::mandatory::load(p)?);
+        crate::output::print_json(
+            &serde_json::json!({ "round": round_name, "items": rows, "findings": findings }),
+        );
     } else if !quiet {
         println!(
             "Imported {} note(s) into round {}.",

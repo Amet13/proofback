@@ -590,6 +590,49 @@ fn check_envelope(v: &serde_json::Value) {
     assert_eq!(v["schema_version"], 2, "{v}");
 }
 
+/// Hand-written check of `paper-pipeline/finding/v1`.
+fn check_finding(f: &serde_json::Value) {
+    let kebab = |s: &str| {
+        !s.is_empty()
+            && !s.starts_with('-')
+            && !s.ends_with('-')
+            && s.chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+    };
+    assert_eq!(f["tool"], "proofback", "{f}");
+    assert!(kebab(f["rule"].as_str().unwrap()), "{f}");
+    assert!(
+        ["error", "warning", "info"].contains(&f["severity"].as_str().unwrap()),
+        "{f}"
+    );
+    assert!(!f["message"].as_str().unwrap().is_empty(), "{f}");
+    if let Some(file) = f.get("file") {
+        let file = file.as_str().unwrap();
+        assert!(
+            !file.starts_with('/')
+                && !file.contains('\\')
+                && !file.contains(':')
+                && !file.split('/').any(|c| c == ".."),
+            "{f}"
+        );
+    }
+    for k in ["line", "column"] {
+        if let Some(n) = f.get(k) {
+            assert!(n.as_u64().unwrap() >= 1, "{f}");
+        }
+    }
+    if f.get("line").is_some() {
+        assert!(f.get("file").is_some(), "{f}");
+    }
+    if f.get("column").is_some() {
+        assert!(f.get("line").is_some(), "{f}");
+    }
+    assert!(
+        f["docs_url"].as_str().unwrap().starts_with("https://"),
+        "{f}"
+    );
+}
+
 #[test]
 fn interop_v1_location_and_envelope() {
     let Some((dir, _review)) = setup() else {
@@ -625,6 +668,17 @@ fn interop_v1_location_and_envelope() {
         for k in ["file", "line", "column", "end_line", "end_column", "page"] {
             assert!(it.get(k).is_none(), "flat {k} in {it}");
         }
+    }
+
+    // `findings`: the same items in `paper-pipeline/finding/v1` (overfull's
+    // `docs/schema/finding.v1.schema.json`, checked by hand: no schema crate).
+    let findings = v["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), items.len());
+    for (f, it) in findings.iter().zip(items) {
+        check_finding(f);
+        assert_eq!(f["rule"], it["kind"], "{f}");
+        assert_eq!(f["file"], it["location"]["file"], "{f}");
+        assert_eq!(f["line"], it["location"]["line"], "{f}");
     }
 
     let id = items[0]["id"].as_str().unwrap();

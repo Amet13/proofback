@@ -7,6 +7,7 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Added
 
+- `list --json` and `import --json` carry a top-level `findings` array in the shared `paper-pipeline/finding/v1` format (tool, rule, severity, message, file, line, column, fix, docs_url), one per item, so paperlock, overfull and shipout read proofback with one parser. See `docs/reference.md`.
 - GitHub Action: open review items appear as warning annotations on their source lines in the pull request (input `annotate`, on by default, first 50). `fail-on-open` and SARIF upload were already there.
 
 ### Fixed

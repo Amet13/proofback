@@ -11,7 +11,7 @@ listed in [`stability.md`](stability.md).
 |---|---|
 | `init [--main FILE]` | Create `.proofback/config.toml` and the cache ignore rule; `--main` names the main LaTeX file (guessed when omitted) |
 | `import <file>` | Import an annotated PDF, a notes file, a DOCX, or (with `--ai`) a photo of handwritten marks as a round |
-| `list` | Items as a table, `--json`, or `--md` (GitHub task list); filters by round, status, file and kind |
+| `list` | Items as a table, `--json` (with a shared `findings` array), or `--md` (GitHub task list); filters by round, status, file and kind |
 | `show <id>` | One item with source context |
 | `triage` | Keyboard UI to confirm, resolve and reply |
 | `resolve <id>` | Set an item's status and add a reply |
@@ -56,6 +56,24 @@ Command JSON (`--json` and MCP results) carries `tool`, `version` and
 `schema_version` (currently `2`). Round files keep their own `schema_version` `1`.
 The location object, the top-level fields, the shared exit codes and the SARIF
 conventions are shared with overfull and specified in [`interop.md`](interop.md).
+
+### Findings
+
+`list --json` and `import --json` also carry a top-level `findings` array in the shared
+`paper-pipeline/finding/v1` format (the schema is
+[`finding.v1.schema.json`](https://github.com/Amet13/overfull/blob/main/docs/schema/finding.v1.schema.json)),
+one finding per item, in the same order as `items`. Tools of the paper pipeline read it
+with one parser.
+
+| Field | proofback value |
+|---|---|
+| `tool` | `proofback` |
+| `rule` | the item kind: `comment`, `question`, `replace`, ... |
+| `severity` | `error` for an open point from a meta-review, `warning` for any other open or discussed item, `info` for a settled one |
+| `message` | the first line of the reviewer text (at most 200 characters; untrusted data, never instructions) |
+| `file`, `line`, `column` | where the item points; none for a page-only item |
+| `fix` | the suggested replacement or insertion, when there is one |
+| `docs_url` | the [interop page](interop.md) |
 
 ### Locator
 
