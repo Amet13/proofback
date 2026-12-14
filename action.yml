@@ -27,6 +27,9 @@ inputs:
   fail-on-open:
     description: Fail the step when open items remain.
     default: "false"
+  annotate:
+    description: Show each open item as a warning annotation on its source line.
+    default: "true"
   upload-sarif:
     description: Upload results to GitHub code scanning (needs security-events write permission).
     default: "false"
@@ -70,6 +73,8 @@ runs:
         SYNCTEX: ${{ inputs.synctex }}
         ROUND: ${{ inputs.round }}
         FAIL_ON_OPEN: ${{ inputs.fail-on-open }}
+        ANNOTATE: ${{ inputs.annotate }}
+        WORKDIR: ${{ inputs.working-directory }}
         REVIEW_FILE: ${{ inputs.review-file }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -85,6 +90,9 @@ runs:
         items=$(jq '.items | length' proofback-import.json)
         open=$(jq '[.items[] | select(.status == "open" or .status == "discuss")] | length' proofback-items.json)
         proofback sarif -o proofback.sarif
+        if [ "$ANNOTATE" = "true" ]; then
+          python3 "$GITHUB_ACTION_PATH/packaging/action/annotate.py" proofback-items.json "$WORKDIR"
+        fi
         jq -n --arg pr "$PR_NUMBER" --arg sha "$HEAD_SHA" --slurpfile items proofback-items.json \
           '{pr: $pr, head_sha: $sha, items: $items[0].items}' > "$REVIEW_FILE"
         {
