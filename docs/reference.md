@@ -11,7 +11,7 @@ listed in [`stability.md`](stability.md).
 |---|---|
 | `init [--main FILE]` | Create `.proofback/config.toml` and the cache ignore rule; `--main` names the main LaTeX file (guessed when omitted) |
 | `import <file>` | Import an annotated PDF, a notes file, a DOCX, or (with `--ai`) a photo of handwritten marks as a round |
-| `list` | Items as a table, `--json`, or `--md` (GitHub task list); filters by round, status, file and kind |
+| `list` | Items as a table, `--json` (with a shared `findings` array), or `--md` (GitHub task list); filters by round, status, file and kind |
 | `show <id>` | One item with source context |
 | `triage` | Keyboard UI to confirm, resolve and reply |
 | `resolve <id>` | Set an item's status and add a reply |

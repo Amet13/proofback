@@ -422,8 +422,9 @@ fn cmd_import(p: &Project, a: &ImportArgs, quiet: bool, style: &Style) -> Result
 
     if a.json {
         let rows: Vec<_> = rf.items.iter().map(row).collect();
+        let findings = findings_of(rf.items.iter(), &crate::mandatory::load(p)?);
         crate::output::print_json(
-            &serde_json::json!({ "round": round_name, "items": rows, "skipped": skipped_annots }),
+            &serde_json::json!({ "round": round_name, "items": rows, "findings": findings, "skipped": skipped_annots }),
         );
     } else if !quiet {
         let mut by_conf: BTreeMap<Confidence, usize> = BTreeMap::new();
@@ -604,6 +605,63 @@ fn filtered<'a>(rounds: &'a [RoundFile], a: &ListArgs) -> Result<Vec<&'a Item>> 
         .collect())
 }
 
+/// Docs page that explains the finding fields.
+const FINDING_DOCS_URL: &str = "https://github.com/Amet13/proofback/blob/main/docs/interop.md";
+
+/// One item in the shared `paper-pipeline/finding/v1` format (`docs/interop.md`).
+///
+/// The rule is the item kind. An item still waiting for an answer (`open`, `discuss`)
+/// is a `warning`; a `mandatory` one (a meta-review point) is an `error`; a settled
+/// item is `info`. `file`, `line` and `column` follow the location rules: a page-only
+/// item has none. The message is the first line of the reviewer text (untrusted data).
+fn finding(item: &Item, mandatory: bool) -> serde_json::Value {
+    use proofback_model::Status;
+    let mut f = serde_json::Map::new();
+    f.insert("tool".into(), "proofback".into());
+    f.insert("rule".into(), item.kind.as_str().into());
+    let open = matches!(item.status, Status::Open | Status::Discuss);
+    let severity = match (open, mandatory) {
+        (true, true) => "error",
+        (true, false) => "warning",
+        (false, _) => "info",
+    };
+    f.insert("severity".into(), severity.into());
+    let first = item.body.lines().map(str::trim).find(|l| !l.is_empty());
+    let mut msg: String = first.unwrap_or("").chars().take(200).collect();
+    if first.is_some_and(|l| l.chars().count() > 200) {
+        msg.push('\u{2026}');
+    }
+    if msg.is_empty() {
+        msg = format!("Reviewer {} without text", item.kind.as_str());
+    }
+    f.insert("message".into(), msg.into());
+    let loc = proofback_store::views::location(item);
+    if let (Some(file), Some(line)) = (loc.file, loc.line) {
+        f.insert("file".into(), file.into());
+        f.insert("line".into(), line.into());
+        if let Some(column) = loc.column {
+            f.insert("column".into(), column.into());
+        }
+    }
+    if let Some(s) = &item.suggestion
+        && let Some(text) = s.replace_with.as_ref().or(s.insert.as_ref())
+    {
+        f.insert("fix".into(), text.clone().into());
+    }
+    f.insert("docs_url".into(), FINDING_DOCS_URL.into());
+    serde_json::Value::Object(f)
+}
+
+/// The flat `paper-pipeline/finding/v1` list for `items` (`docs/interop.md`), in the same order.
+pub(crate) fn findings_of<'a>(
+    items: impl Iterator<Item = &'a Item>,
+    mandatory: &BTreeSet<String>,
+) -> Vec<serde_json::Value> {
+    items
+        .map(|i| finding(i, mandatory.contains(&i.id.to_string())))
+        .collect()
+}
+
 fn sort_items(items: &mut [&Item], mandatory: &BTreeSet<String>) {
     items.sort_by(|a, b| {
         let ka = a.target.as_ref().map(|t| (t.file.clone(), t.range.start));
@@ -623,7 +681,8 @@ fn cmd_list(p: &Project, a: &ListArgs, style: &Style) -> Result<u8> {
     sort_items(&mut items, &crate::mandatory::load(p)?);
     if a.json {
         let rows: Vec<_> = items.iter().map(|i| row(i)).collect();
-        crate::output::print_json(&serde_json::json!({ "items": rows }));
+        let findings = findings_of(items.iter().copied(), &crate::mandatory::load(p)?);
+        crate::output::print_json(&serde_json::json!({ "items": rows, "findings": findings }));
     } else if a.md {
         print!("{}", markdown_checklist(&items));
     } else if items.is_empty() {

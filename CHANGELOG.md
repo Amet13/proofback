@@ -5,6 +5,10 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Added
+
+- `list --json` and `import --json` carry a top-level `findings` array in the shared `paper-pipeline/finding/v1` format (tool, rule, severity, message, file, line, column, fix, docs_url), one per item, so paperlock, overfull and shipout read proofback with one parser. See `docs/interop.md`.
+
 ### Fixed
 
 - Site: one design system for all four tool sites (`site/pipeline.shared.css`, shared byte for byte): the same pipeline bar on top, header, sections, terminal, table and pipeline cards, one accent colour per tool, one shared theme choice across the four sites. Changing it needs all four repositories updated together; a check records its hash.
