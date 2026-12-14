@@ -4,7 +4,7 @@
   const root = document.documentElement;
   try { const t = localStorage.getItem('pipeline-theme') || localStorage.getItem('pb-theme'); if (t) root.dataset.theme = t; } catch (e) { /* storage unavailable */ }
   document.addEventListener('DOMContentLoaded', () => {
-    const btn = document.querySelector('.theme');
+    const btn = document.querySelector('.pl-theme');
     const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     const sync = () => btn && btn.setAttribute('aria-pressed', String(isDark()));
     sync();

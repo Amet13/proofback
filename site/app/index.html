@@ -20,8 +20,8 @@
 </head>
 <body class="app">
 <div class="pl-bar"><nav aria-label="The paper pipeline"><span>The paper pipeline</span><ol><li><a data-t="paperlock" href="https://amet13.github.io/paperlock/">paperlock</a></li><li><a data-t="overfull" href="https://amet13.github.io/overfull/">overfull</a></li><li><a data-t="proofback" href="https://amet13.github.io/proofback/" aria-current="page">proofback</a></li><li><a data-t="shipout" href="https://amet13.github.io/shipout/">shipout</a></li></ol></nav></div>
-  <header class="top">
-    <a class="brand" href="../">proofback</a>
+  <header class="pl-head">
+    <a class="pl-brand" href="../">proofback</a>
     <nav aria-label="Primary">
       <a href="../#how">How it works</a>
       <a href="../#agents">Agents</a>
@@ -29,9 +29,7 @@
       <a href="../#install">Install</a>
       <a href="./" aria-current="page">App</a>
       <a href="https://github.com/Amet13/proofback">GitHub</a>
-      <button class="theme" type="button" aria-label="Dark theme" aria-pressed="false" title="Toggle dark theme">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14Z" fill="currentColor"/></svg>
-      </button>
+      <button class="pl-theme" type="button" aria-label="Dark theme" aria-pressed="false" title="Toggle dark theme"></button>
     </nav>
   </header>
 
@@ -113,8 +111,8 @@
       </div>
     </section>
   </main>
-  <footer class="foot">
-    <div>
+  <footer class="pl-foot"><h2>The paper pipeline</h2><p class="pl-note">Four tools cover a paper from experiment to camera-ready. Each does one job with fixed rules and prints findings in the same format.</p><nav class="pl-cards" aria-label="The four pipeline tools"><a class="pl-card" data-t="paperlock" href="https://amet13.github.io/paperlock/"><b>paperlock</b><span>experiment results</span></a><a class="pl-card" data-t="overfull" href="https://amet13.github.io/overfull/"><b>overfull</b><span>layout and checks</span></a><a class="pl-card" data-t="proofback" href="https://amet13.github.io/proofback/" aria-current="page"><b>proofback</b><span>reviewer comments</span></a><a class="pl-card" data-t="shipout" href="https://amet13.github.io/shipout/"><b>shipout</b><span>camera-ready</span></a></nav>
+<div class="pl-foot-cols"><div>
       <h2>proofback</h2>
       <p>Every reviewer mark on your PDF, mapped to the line of LaTeX it is about. Free and open source, MIT or Apache-2.0.</p>
     </div>
@@ -133,9 +131,8 @@
         <li><a href="https://amet13.github.io/overfull/docs/paper-workflow/">From draft to camera-ready</a></li>
         <li><a href="https://github.com/Amet13/proofback/blob/main/CHANGELOG.md">Changelog</a></li>
       </ul>
-    </div>
-    <nav class="pl-cards" aria-label="The four pipeline tools"><a class="pl-card" data-t="paperlock" href="https://amet13.github.io/paperlock/"><b>paperlock</b><span>experiment results</span></a><a class="pl-card" data-t="overfull" href="https://amet13.github.io/overfull/"><b>overfull</b><span>layout and checks</span></a><a class="pl-card" data-t="proofback" href="https://amet13.github.io/proofback/" aria-current="page"><b>proofback</b><span>reviewer comments</span></a><a class="pl-card" data-t="shipout" href="https://amet13.github.io/shipout/"><b>shipout</b><span>camera-ready</span></a></nav>
-  </footer>
+    </div></div>
+<p class="pl-note">proofback is MIT or Apache-2.0 licensed. No cookies, no analytics, no third-party requests.</p></footer>
 
   <script src="app.js" defer></script>
 </body>

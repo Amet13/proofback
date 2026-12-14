@@ -1,6 +1,6 @@
 /* proofback app. Uses only the tokens defined in ../styles.css. */
 
-.app .top { max-width: 1400px; }
+.app .pl-head, .app .pl-bar nav, .app .pl-main, .app .pl-foot { max-width: 1400px; }
 .app .panes, .app .toolbar, .app .status-line, .app .check, .app .pick, .app .hint, .app .opt, .app .steps-form label, .app .detail, .app .item-list { font-family: var(--ui); }
 .app main { max-width: 1400px; margin: 0 auto; padding: 0 24px 48px; }
 .setup .lead { font-size: var(--fs-l); }
@@ -76,4 +76,4 @@ input[type=file]::file-selector-button:hover { background: var(--yellow-hover); 
   .app main { padding: 0 16px 32px; }
 }
 .notice { max-width: 1400px; margin: 0 auto 16px; padding: 10px 14px; border-left: 3px solid var(--yellow-edge); background: var(--paper); color: var(--ink); font-size: var(--fs-s); }
-.app .foot { max-width: 1400px; margin-top: 0; }
+
