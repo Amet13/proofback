@@ -77,3 +77,14 @@ a PR that is still conflicted gets fixed first, new work waits.
 - Keep one open PR per role, and claim the issue first; do not start a slice that another
   open `claude/*` PR already touches.
 - Close a PR that `main` has superseded, with a one-line comment saying which PR replaced it.
+
+## Before every push
+
+Run the same lint, format and type checks CI runs, locally, and push only when they all pass. A push that goes red costs free CI minutes and holds up the merge queue. Never push a fix you did not run.
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked
+```
+
+CI uses the newest stable clippy, which can be newer than yours (`rustup update stable`). Prefer `assert_eq!(x.len(), 0)` over `assert!(x.is_empty())`. After merging main into a branch, run the checks again before pushing the merge.
