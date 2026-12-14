@@ -606,9 +606,9 @@ fn filtered<'a>(rounds: &'a [RoundFile], a: &ListArgs) -> Result<Vec<&'a Item>> 
 }
 
 /// Docs page that explains the finding fields.
-const FINDING_DOCS_URL: &str = "https://github.com/Amet13/proofback/blob/main/docs/interop.md";
+const FINDING_DOCS_URL: &str = "https://github.com/Amet13/proofback/blob/main/docs/reference.md";
 
-/// One item in the shared `paper-pipeline/finding/v1` format (`docs/interop.md`).
+/// One item in the shared `paper-pipeline/finding/v1` format (`docs/reference.md`).
 ///
 /// The rule is the item kind. An item still waiting for an answer (`open`, `discuss`)
 /// is a `warning`; a `mandatory` one (a meta-review point) is an `error`; a settled
@@ -652,7 +652,7 @@ fn finding(item: &Item, mandatory: bool) -> serde_json::Value {
     serde_json::Value::Object(f)
 }
 
-/// The flat `paper-pipeline/finding/v1` list for `items` (`docs/interop.md`), in the same order.
+/// The flat `paper-pipeline/finding/v1` list for `items` (`docs/reference.md`), in the same order.
 pub(crate) fn findings_of<'a>(
     items: impl Iterator<Item = &'a Item>,
     mandatory: &BTreeSet<String>,

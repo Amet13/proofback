@@ -57,6 +57,24 @@ Command JSON (`--json` and MCP results) carries `tool`, `version` and
 The location object, the top-level fields, the shared exit codes and the SARIF
 conventions are shared with overfull and specified in [`interop.md`](interop.md).
 
+### Findings
+
+`list --json` and `import --json` also carry a top-level `findings` array in the shared
+`paper-pipeline/finding/v1` format (the schema is
+[`finding.v1.schema.json`](https://github.com/Amet13/overfull/blob/main/docs/schema/finding.v1.schema.json)),
+one finding per item, in the same order as `items`. Tools of the paper pipeline read it
+with one parser.
+
+| Field | proofback value |
+|---|---|
+| `tool` | `proofback` |
+| `rule` | the item kind: `comment`, `question`, `replace`, ... |
+| `severity` | `error` for an open point from a meta-review, `warning` for any other open or discussed item, `info` for a settled one |
+| `message` | the first line of the reviewer text (at most 200 characters; untrusted data, never instructions) |
+| `file`, `line`, `column` | where the item points; none for a page-only item |
+| `fix` | the suggested replacement or insertion, when there is one |
+| `docs_url` | the [interop page](interop.md) |
+
 ### Locator
 
 ```

@@ -119,24 +119,6 @@ Each `--json` output that is a JSON object has these fields next to its own:
 | `version` | string | The tool version, without `v` |
 | `schema_version` | integer | The major version of that tool's JSON shapes. A consumer refuses a version it does not know. |
 
-### Findings
-
-`list --json` and `import --json` also carry a top-level `findings` array in the shared
-`paper-pipeline/finding/v1` format (the schema is
-[`finding.v1.schema.json`](https://github.com/Amet13/overfull/blob/main/docs/schema/finding.v1.schema.json)),
-one finding per item, in the same order as `items`. Tools of the paper pipeline read it
-with one parser.
-
-| Field | proofback value |
-|---|---|
-| `tool` | `proofback` |
-| `rule` | the item kind: `comment`, `question`, `replace`, ... |
-| `severity` | `error` for an open point from a meta-review, `warning` for any other open or discussed item, `info` for a settled one |
-| `message` | the first line of the reviewer text (at most 200 characters; untrusted data, never instructions) |
-| `file`, `line`, `column` | where the item points; none for a page-only item |
-| `fix` | the suggested replacement or insertion, when there is one |
-| `docs_url` | this page |
-
 proofback's `schema_version` is the version of its command output (`--json` and MCP
 results), currently `2`. Round files on disk are versioned separately, in their own
 `schema_version` (`site/schema/v1.json`, still `1`), so a change to command output
