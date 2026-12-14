@@ -69,3 +69,7 @@ version and the draft notes, and is closed when the release is published.
 - Never skip a gate or a checklist item. If a gate cannot pass, fix the cause or wait for the next Monday.
 - Never delete or move a published tag. Fix forward with a patch.
 - Keep the CI-cost rules: pull request checks on Linux only, no re-runs or dispatches to force a merge.
+
+## Opening the release pull request
+
+Run `bash .github/scripts/release-pr.sh <patch|minor|major|X.Y.Z>` from a clean checkout of the default branch with a real token (an agent's or a person's `gh` login). The weekly Release proposal only opens a `Release due` issue. The pull request must not be opened by a workflow: a push made with the built-in token starts no pull_request run, and a dispatched run does not satisfy the ruleset's required check, so such a pull request can never merge. automerge.sh merges this one when CI passes and then starts release.yml, which releases the merged version.

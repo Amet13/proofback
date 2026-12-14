@@ -54,39 +54,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
-      - name: Bump the version and open the release pull request
+      - name: Refuse a bump started here
         id: bump
         if: github.event_name == 'workflow_dispatch' && inputs.bump != ''
-        env:
-          BUMP: ${{ inputs.bump }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
-            echo "::error::Releases are made from $DEFAULT_BRANCH; run the workflow on $DEFAULT_BRANCH."
-            exit 1
-          fi
-          cargo xtask bump "$BUMP"
-          v="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # The default branch's ruleset requires the checks to pass before a commit lands,
-          # so the bump goes in through a pull request that the Rust workflow (started by a
-          # dispatch, since a push made with the built-in token starts none) gates and
-          # merges (.github/scripts/automerge.sh); that script then starts this workflow
-          # again on the default branch, which releases the merged version.
-          branch="claude/release-v$v"
-          git checkout -q -b "$branch"
-          git commit -qam "Release $v"
-          git push -q origin "HEAD:refs/heads/$branch"
-          gh label create automerge --repo "$GITHUB_REPOSITORY" --color 0e8a16 \
-            --description "Merged automatically when CI passes" 2>/dev/null || true
-          gh pr create --repo "$GITHUB_REPOSITORY" --base "$DEFAULT_BRANCH" --head "$branch" \
-            --title "Release $v" --label automerge \
-            --body "Version bump for v$v, made by the Release workflow. It merges when the checks pass, and the merge starts the release."
-          gh workflow run rust.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
-          echo "::notice::Opened the Release $v pull request; merging it starts the release run."
-          echo "dispatched=true" >> "$GITHUB_OUTPUT"
+          # A pull request opened with the built-in token starts no pull_request run, and a
+          # run started by a dispatch does not satisfy the ruleset's required check, so such a
+          # release pull request can never merge. The pull request is opened with a real
+          # token instead: bash .github/scripts/release-pr.sh <bump> (RELEASING.md).
+          echo "::error::Open the release pull request with .github/scripts/release-pr.sh; this workflow only releases a merged version."
+          exit 1
       - name: Decide what to do
         id: decide
         if: steps.bump.outputs.dispatched != 'true'
