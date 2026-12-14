@@ -29,6 +29,9 @@ updates:
       # ureq 3.6 defaults rustls to aws-lc-rs, which crashes the e2e tests.
       - dependency-name: "ureq"
         versions: [">=3.6.0"]
+      # pdfium-render 0.9.7 segfaults `cargo xtask sample` on CI (exit 139).
+      - dependency-name: "pdfium-render"
+        versions: [">=0.9.7"]
   - package-ecosystem: "npm"
     directories: ["/tools", "/integrations/vscode"]
     multi-ecosystem-group: "weekly"
