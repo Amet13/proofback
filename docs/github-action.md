@@ -77,6 +77,7 @@ always quoted, never interpreted.
 | `working-directory` | `.` | LaTeX project directory |
 | `version` | `latest` | proofback release to install |
 | `fail-on-open` | `false` | Fail when open items remain |
+| `annotate` | `true` | Show each open item as a warning on its source line (first 50) |
 | `upload-sarif` | `false` | Upload to code scanning (`security-events: write`) |
 | `review-file` | `proofback-review.json` | Hand-over file between the two jobs |
 

@@ -5,6 +5,10 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Added
+
+- GitHub Action: open review items appear as warning annotations on their source lines in the pull request (input `annotate`, on by default, first 50). `fail-on-open` and SARIF upload were already there.
+
 ### Fixed
 
 - Repository: `.gitattributes` pins LF line endings so Windows checkouts hash the shared site CSS the same.
