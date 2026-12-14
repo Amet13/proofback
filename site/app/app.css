@@ -33,7 +33,7 @@ input[type=file]::file-selector-button:hover { background: var(--yellow-hover); 
 .toolbar .muted { font-size: var(--fs-s); margin-left: 8px; }
 .exports { display: flex; gap: 6px; flex-wrap: wrap; }
 
-.panes { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1.1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; height: calc(100vh - 190px); min-height: 520px; }
+.panes { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1.1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; height: calc(100vh - 226px); min-height: 520px; }
 .panes .pane { display: flex; flex-direction: column; min-height: 0; border: 0; border-right: 1px solid var(--line); border-radius: 0; }
 .panes .pane:last-child { border-right: 0; }
 .pane-page { background: var(--well); }
