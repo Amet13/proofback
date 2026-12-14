@@ -7,6 +7,7 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Fixed
 
+- Repository: `.gitattributes` pins LF line endings so Windows checkouts hash the shared site CSS the same.
 - Site: one design system for all four tool sites (`site/pipeline.shared.css`, shared byte for byte): the same pipeline bar on top, header, sections, terminal, table and pipeline cards, one accent colour per tool, one shared theme choice across the four sites. Changing it needs all four repositories updated together; a check records its hash.
 
 
