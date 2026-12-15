@@ -5,6 +5,10 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Changed
+
+- VS Code extension: marketplace listing metadata (icon, gallery banner, keywords, homepage, bug tracker) and a fuller README, ready for publishing to the VS Code Marketplace and Open VSX.
+
 ## 0.3.0 (2026-12-15)
 
 ### Added

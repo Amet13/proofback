@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Compiled to out/test/, so the package root is two levels up.
@@ -30,4 +30,11 @@ test('menus only reference contributed commands', () => {
 test('commands are namespaced and the entry point is built to out/', () => {
   for (const c of contributed) assert.match(c, /^proofback\./);
   assert.strictEqual(pkg.main, './out/src/extension.js');
+});
+
+test('marketplace listing metadata is complete', () => {
+  for (const key of ['icon', 'homepage', 'repository', 'license', 'publisher', 'description']) assert.ok(pkg[key], `package.json needs ${key}`);
+  assert.ok(pkg.bugs?.url, 'package.json needs bugs.url');
+  assert.ok(existsSync(join(root, pkg.icon)), `icon file ${pkg.icon} is missing`);
+  assert.ok(pkg.keywords.length >= 5 && pkg.keywords.length <= 30);
 });
