@@ -5,6 +5,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+## 0.3.0 (2026-12-15)
+
 ### Added
 
 - `list --json` and `import --json` carry a top-level `findings` array in the shared `paper-pipeline/finding/v1` format (tool, rule, severity, message, file, line, column, fix, docs_url), one per item, so paperlock, overfull and shipout read proofback with one parser. See `docs/reference.md`.
@@ -24,6 +26,7 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Changed
 
+- Version line: proofback, overfull, paperlock and shipout now share one release cycle and version line. This release is 0.3.0 (the earlier 1.x numbers are retired, and the older 0.3.0 build of 2026-12-01 is kept below as "Earlier 0.3.0 build"); nothing changes in behaviour, output or the `schema_version`.
 - Internal: the CLI serializes its JSON output through one shared `pretty_json` helper instead of six
   separate `expect("json")` calls. No change in output.
 
@@ -160,7 +163,7 @@ the JSON schema is versioned separately (`schema_version` in round files).
   documented contract (overfull pins the file by URL), and the release workflow checks
   them before publishing (`packaging/check-release-files.py`).
 
-## 0.3.0 (2026-12-01)
+## Earlier 0.3.0 build (2026-12-01)
 
 ### Breaking changes
 
