@@ -40,22 +40,16 @@ cargo xtask schema            # after changing proofback-model
   automatic and need no approval (`RELEASING.md`, `docs/releasing.md`); never tag by hand. When the
   entry checklist is a GO and `main` is green, release; fix failed release jobs yourself.
 
-## CI minutes (free plan: keep them low)
+## CI minutes (free plan)
 
-- Opening, labelling or readying a PR starts automerge by itself (pull_request event), and
-  every finished CI run does too; nothing needs a re-run to "kick" it.
-- A red PR is fixed by pushing a fix (the push runs CI once). Never re-run an unchanged
-  commit. If a PR head has no push/`pull_request` CI run
-  (for example the head is a `web-flow`/bot merge commit from "Update branch" or automerge),
-  never dispatch `rust.yml` (a dispatched run does not satisfy the required checks) and never use
-  "Update branch". Push a real commit with your own credentials instead: rebase the `claude/*`
-  branch onto main and `git push --force-with-lease`, or add a small genuine commit (a CHANGELOG
-  line); never an empty commit.
-- If a PR passed CI but is not merged, read the "cannot be merged yet" issue or the
-  automerge run log and fix the cause (conflict: merge main into the branch).
-- Re-run only a job that failed for a runner or network reason, once, and only that job
-  (`rerun-failed-jobs`).
-- Don't push several commits in a row; batch them, each push starts a full run.
+- Fix a red PR by pushing a fix; never re-run an unchanged commit, never dispatch `rust.yml`
+  (a dispatched run does not satisfy the required checks) and never use "Update branch".
+  If a PR head has no push-triggered run (bot merge commit), push a small genuine commit
+  (a CHANGELOG line), never an empty one.
+- Batch commits: every push starts a full run. Re-run only a job that failed for a runner
+  or network reason, once (`rerun-failed-jobs`).
+- Opening, labelling or readying a PR starts automerge by itself. If a green PR is not
+  merged, read the "cannot be merged yet" issue or the automerge log and fix the cause.
 
 ## Code scanning alerts
 
@@ -65,26 +59,22 @@ routines read that issue each run and fix every alert listed in code, never by d
 
 ## Keeping PRs conflict-free
 
-Many scheduled agents work in parallel, so PRs collide on a few shared files. Before
-starting new work, list your open `claude/*` PRs (`gh api repos/Amet13/proofback/pulls`)
-and bring each one up to date with `main` (merge `origin/main`, never rebase or force-push);
-a PR that is still conflicted gets fixed first, new work waits.
+Before new work, bring your open `claude/*` PRs up to date by merging `origin/main`
+(never rebase or force-push), and again right before the final push.
 
-- Never hand-merge generated files (`Cargo.lock`, fixtures' expected output, `CHANGELOG`
-  blocks, built site or npm output). On a conflict, take `main`'s version
-  (`git checkout --theirs <file>`) and regenerate it with its command, then commit.
-- Run that merge right before the final push too, so the PR is current when CI starts.
-- Keep one open PR per role, and claim the issue first; do not start a slice that another
-  open `claude/*` PR already touches.
-- Close a PR that `main` has superseded, with a one-line comment saying which PR replaced it.
+- On a conflict in generated files (`Cargo.lock`, fixtures' expected output, `CHANGELOG`
+  blocks, built site or npm output) take `main`'s version and regenerate it.
+- One open PR per role; claim the issue first; close a PR `main` has superseded with a
+  one-line comment.
 
-## Before every push
+## Before you push
 
-Run the same lint, format and type checks CI runs, locally, and push only when they all pass. A push that goes red costs free CI minutes and holds up the merge queue. Never push a fix you did not run.
+Run what CI runs and push only when it passes; a red push costs free CI minutes.
 
 ```sh
 cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
-CI uses the newest stable clippy, which can be newer than yours (`rustup update stable`). Prefer `assert_eq!(x.len(), 0)` over `assert!(x.is_empty())`. After merging main into a branch, run the checks again before pushing the merge.
+CI uses the newest stable clippy (`rustup update stable`); prefer `assert_eq!(x.len(), 0)`
+over `assert!(x.is_empty())`. Run the checks again after merging main.
