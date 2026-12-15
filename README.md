@@ -274,10 +274,9 @@ proofback is one of three tools that cover a paper from experiment to camera-rea
 [paperlock](https://github.com/Amet13/paperlock) checks that the numbers in the paper match
 your results, [overfull](https://github.com/Amet13/overfull) checks the build and the venue's rules before you submit
 (and packs the final source for the venue and arXiv), and
-proofback handles the reviews. The shared contract and files live in the
-[paper-pipeline](https://github.com/Amet13/paper-pipeline) hub.
+proofback handles the reviews.
 Each works alone and they share one contract (exit codes, `file:line  rule-id  message`, `--json`).
-See [the pipeline](https://github.com/Amet13/paper-pipeline/blob/main/docs/pipeline.md).
+See [the pipeline](https://github.com/Amet13/paperlock/blob/main/docs/pipeline.md).
 
 ## License
 
