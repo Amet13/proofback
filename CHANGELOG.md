@@ -5,11 +5,7 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
-### Changed
-
-- VS Code extension: marketplace listing metadata (icon, gallery banner, keywords, homepage, bug tracker) and a fuller README, ready for publishing to the VS Code Marketplace and Open VSX.
-
-## 0.3.0 (2026-12-15)
+## 0.3.1 (2026-12-15)
 
 ### Added
 
@@ -17,10 +13,6 @@ the JSON schema is versioned separately (`schema_version` in round files).
 - GitHub Action: open review items appear as warning annotations on their source lines in the pull request (input `annotate`, on by default, first 50). `fail-on-open` and SARIF upload were already there.
 
 ### Fixed
-
-- Repository: `.gitattributes` pins LF line endings so Windows checkouts hash the shared site CSS the same.
-- Site: one design system for all four tool sites (`site/pipeline.shared.css`, shared byte for byte): the same pipeline bar on top, header, sections, terminal, table and pipeline cards, one accent colour per tool, one shared theme choice across the four sites. Changing it needs all four repositories updated together; a check records its hash.
-
 
 - `letter --rebuttal --venue neurips` now uses the NeurIPS 2026 per-review limit of 10,000 characters
   (it was 6,000, so valid rebuttals were flagged as over the limit). Source: the NeurIPS 2026 Main
@@ -30,9 +22,11 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Changed
 
-- Version line: proofback, overfull, paperlock and shipout now share one release cycle and version line. This release is 0.3.0 (the earlier 1.x numbers are retired, and the older 0.3.0 build of 2026-12-01 is kept below as "Earlier 0.3.0 build"); nothing changes in behaviour, output or the `schema_version`.
+- VS Code extension: marketplace listing metadata (icon, gallery banner, keywords, homepage, bug tracker) and a fuller README, ready for publishing to the VS Code Marketplace and Open VSX.
+- Version line: proofback, overfull, paperlock and shipout now share one release cycle and version line. This release is 0.3.1: the version line is 0.3.x, the earlier 1.x numbers are retired, and the git tag `v0.3.0` of the older build of 2026-12-01 is taken (tags are never moved), so proofback skips to 0.3.1 while the other tools ship 0.3.0 (that older build is kept below as "Earlier 0.3.0 build"); nothing changes in behaviour, output or the `schema_version`.
 - Internal: the CLI serializes its JSON output through one shared `pretty_json` helper instead of six
   separate `expect("json")` calls. No change in output.
+- Site: one design system for all four tool sites (`site/pipeline.shared.css`, shared byte for byte): the same pipeline bar on top, header, sections, terminal, table and pipeline cards, one accent colour per tool, one shared theme choice across the four sites. Changing it needs all four repositories updated together; a check records its hash.
 
 ## 1.1.0 (2026-12-11)
 
