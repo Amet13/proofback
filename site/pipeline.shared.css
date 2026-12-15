@@ -1,9 +1,9 @@
-/* paper pipeline design system v4
-   One design system for the four tool sites: paperlock, overfull, proofback, shipout.
+/* paper pipeline design system v5
+   One design system for the four tool sites: paperlock, overfull, proofback, and the paper-pipeline hub.
    Shared byte for byte (site/pipeline.shared.css in each repository; in overfull
    site/src/styles/pipeline.shared.css). Change it only together with the version in the
    first line, in all four repositories; the check in each repository records its hash.
-   Set <html data-tool="paperlock|overfull|proofback|shipout"> to take that tool's accent.
+   Set <html data-tool="paperlock|overfull|proofback|hub"> to take that tool's accent.
    Pairs with tokens.shared.css (status colours, focus ring, fonts). */
 
 :root {
@@ -19,11 +19,11 @@
   --pl-c-paperlock: #1d4ed8;
   --pl-c-overfull: #0b0f19;
   --pl-c-proofback: #ffd400;
-  --pl-c-shipout: #0f766e;
+  --pl-c-hub: #0f766e;
   --pl-t-paperlock: #1d4ed8;
   --pl-t-overfull: #0b0f19;
   --pl-t-proofback: #7a5f00;
-  --pl-t-shipout: #0f766e;
+  --pl-t-hub: #0f766e;
   --pl-accent: var(--pl-c-paperlock);
   --pl-accent-text: var(--pl-t-paperlock);
   --pl-on-accent: #ffffff;
@@ -36,24 +36,24 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --pl-bg: #17160f; --pl-paper: #1f1d15; --pl-ink: #ebe8dd; --pl-muted: #aca695; --pl-line: #3b372c;
-    --pl-c-paperlock: #8cb4ff; --pl-c-overfull: #e9efe8; --pl-c-shipout: #6ee7d8;
-    --pl-t-paperlock: #8cb4ff; --pl-t-overfull: #e9efe8; --pl-t-proofback: #ffd400; --pl-t-shipout: #6ee7d8;
+    --pl-c-paperlock: #8cb4ff; --pl-c-overfull: #e9efe8; --pl-c-hub: #6ee7d8;
+    --pl-t-paperlock: #8cb4ff; --pl-t-overfull: #e9efe8; --pl-t-proofback: #ffd400; --pl-t-hub: #6ee7d8;
   }
 }
 :root[data-theme="dark"] {
   --pl-bg: #17160f; --pl-paper: #1f1d15; --pl-ink: #ebe8dd; --pl-muted: #aca695; --pl-line: #3b372c;
-  --pl-c-paperlock: #8cb4ff; --pl-c-overfull: #e9efe8; --pl-c-shipout: #6ee7d8;
-  --pl-t-paperlock: #8cb4ff; --pl-t-overfull: #e9efe8; --pl-t-proofback: #ffd400; --pl-t-shipout: #6ee7d8;
+  --pl-c-paperlock: #8cb4ff; --pl-c-overfull: #e9efe8; --pl-c-hub: #6ee7d8;
+  --pl-t-paperlock: #8cb4ff; --pl-t-overfull: #e9efe8; --pl-t-proofback: #ffd400; --pl-t-hub: #6ee7d8;
 }
 :root[data-tool="paperlock"] { --pl-accent: var(--pl-c-paperlock); --pl-accent-text: var(--pl-t-paperlock); }
 :root[data-tool="overfull"]  { --pl-accent: var(--pl-c-overfull);  --pl-accent-text: var(--pl-t-overfull); --pl-on-accent: var(--pl-bg); }
 :root[data-tool="proofback"] { --pl-accent: var(--pl-c-proofback); --pl-accent-text: var(--pl-t-proofback); --pl-on-accent: #15171a; }
-:root[data-tool="shipout"]   { --pl-accent: var(--pl-c-shipout);   --pl-accent-text: var(--pl-t-shipout); }
+:root[data-tool="hub"]   { --pl-accent: var(--pl-c-hub);   --pl-accent-text: var(--pl-t-hub); }
 :root[data-tool="paperlock"][data-theme="dark"] { --pl-on-accent: #0b1a3a; }
-:root[data-tool="shipout"][data-theme="dark"] { --pl-on-accent: #04201d; }
+:root[data-tool="hub"][data-theme="dark"] { --pl-on-accent: #04201d; }
 @media (prefers-color-scheme: dark) {
   :root[data-tool="paperlock"]:not([data-theme="light"]) { --pl-on-accent: #0b1a3a; }
-  :root[data-tool="shipout"]:not([data-theme="light"]) { --pl-on-accent: #04201d; }
+  :root[data-tool="hub"]:not([data-theme="light"]) { --pl-on-accent: #04201d; }
 }
 
 /* ---- the pipeline bar: the same strip on top of every site, current tool marked ---- */
@@ -70,7 +70,7 @@
 [data-t="paperlock"] { --pl-dot: var(--pl-c-paperlock); }
 [data-t="overfull"] { --pl-dot: var(--pl-c-overfull); }
 [data-t="proofback"] { --pl-dot: var(--pl-c-proofback); }
-[data-t="shipout"] { --pl-dot: var(--pl-c-shipout); }
+[data-t="hub"] { --pl-dot: var(--pl-c-hub); }
 .pl-bar [data-t="overfull"]::before, .pl-card[data-t="overfull"] b::before { outline: 1px solid var(--pl-line); }
 
 /* ---- header: wordmark with the tool's accent square, nav, theme toggle ---- */
