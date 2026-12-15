@@ -270,13 +270,14 @@ proofback never runs overfull. When the project has `overfull.yml`, `apply` and
 
 ## The paper pipeline
 
-proofback is one of four tools that cover a paper from experiment to camera-ready:
+proofback is one of three tools that cover a paper from experiment to camera-ready:
 [paperlock](https://github.com/Amet13/paperlock) checks that the numbers in the paper match
-your results, [overfull](https://github.com/Amet13/overfull) checks the build and the venue's rules before you submit,
-proofback handles the reviews, and
-[shipout](https://github.com/Amet13/shipout) packs the final source for the venue and arXiv.
+your results, [overfull](https://github.com/Amet13/overfull) checks the build and the venue's rules before you submit
+(and packs the final source for the venue and arXiv), and
+proofback handles the reviews. The shared contract and files live in the
+[paper-pipeline](https://github.com/Amet13/paper-pipeline) hub.
 Each works alone and they share one contract (exit codes, `file:line  rule-id  message`, `--json`).
-See [the pipeline](https://github.com/Amet13/shipout/blob/main/docs/pipeline.md).
+See [the pipeline](https://github.com/Amet13/paper-pipeline/blob/main/docs/pipeline.md).
 
 ## License
 

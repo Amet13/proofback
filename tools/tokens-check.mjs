@@ -1,9 +1,9 @@
 // Checks for the design tokens shared with overfull (site/tokens.shared.css):
 // 1. the file matches the recorded SHA-256 unless the version in its first comment
 //    changed (then update RECORD here and the copy in overfull together);
-// 1b. pipeline.shared.css (the design system shared by all four tool sites) matches its
+// 1b. pipeline.shared.css (the design system shared by the three tool sites and the hub site) matches its
 //     recorded hash unless its version changed (then update RECORD_PIPELINE and the
-//     copies in overfull, paperlock and shipout together);
+//     copies in overfull, paperlock and paper-pipeline together);
 // 2. WCAG 2.2 AA contrast (4.5:1) of every status colour on the proofback surfaces
 //    where status text appears, in both themes;
 // 3. the self-hosted font payload stays under 150 KB.
@@ -38,7 +38,7 @@ const pipeline = await readFile(site + 'pipeline.shared.css', 'utf8');
 const pVersion = /^\/\* paper pipeline design system (v\d+)\b/.exec(pipeline)?.[1];
 const pSha = createHash('sha256').update(pipeline).digest('hex');
 if (!pVersion) failures.push('pipeline.shared.css must start with "/* paper pipeline design system vN"');
-else if (pVersion !== RECORD_PIPELINE.version) failures.push(`pipeline.shared.css is ${pVersion}, the record says ${RECORD_PIPELINE.version}: update RECORD_PIPELINE here and the copies in overfull, paperlock and shipout`);
+else if (pVersion !== RECORD_PIPELINE.version) failures.push(`pipeline.shared.css is ${pVersion}, the record says ${RECORD_PIPELINE.version}: update RECORD_PIPELINE here and the copies in overfull, paperlock and paper-pipeline`);
 else if (pSha !== RECORD_PIPELINE.sha256) failures.push(`pipeline.shared.css changed without a version change (sha256 ${pSha}); bump the version and change all four repositories together`);
 for (const page of ['index.html', '404.html', 'app/index.html']) {
   const html = await readFile(site + page, 'utf8');

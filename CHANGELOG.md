@@ -5,6 +5,10 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Changed
+
+- Docs and site: the pipeline is three tools (paperlock, overfull, proofback) plus the paper-pipeline hub (formerly shipout). Links and the site header strip point at the hub; `docs/repo-standards.md` is re-synced from it.
+
 ## 0.3.1 (2026-12-15)
 
 ### Added
