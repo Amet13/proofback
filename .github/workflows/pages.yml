@@ -5,6 +5,11 @@ on:
   push:
     branches: [main, 'claude/**', 'dependabot/**']
     paths: ["site/**", "tools/**", "crates/**", "xtask/**", "npm/**", "fixtures/**", "Cargo.toml", "Cargo.lock", ".github/workflows/pages.yml"]
+  # A merge made with GITHUB_TOKEN starts no push workflow, so also deploy when CI finishes on main.
+  workflow_run:
+    workflows: [Rust]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +21,7 @@ concurrency:
 
 jobs:
   check:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -40,6 +46,7 @@ jobs:
   # browser app and the npm package give the same result as the native CLI, and
   # hands the engine to the deploy job.
   engine:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
