@@ -17,7 +17,7 @@ and the paper-pipeline hub. This page is the baseline; a repository may add to i
 
 - `main`: pull request required, status check **CI passed** required (proofback also lists its job checks),
   linear history, no force push, no deletion, no bypass.
-- `release tags`: `v*.*.*` cannot be updated or deleted, creation allowed, no bypass.
+- `release tags`: `v*.*.*` cannot be updated or deleted, creation allowed, no bypass (tools only: the hub, paper-pipeline, has no releases, tags or tag ruleset).
 - Environments `release` and `github-pages` are limited to `main` and `v*` tags.
 
 ## Labels
@@ -29,7 +29,7 @@ and the paper-pipeline hub. This page is the baseline; a repository may add to i
 ## Files every repository has
 
 `README.md`, `LICENSE`, `CHANGELOG.md` (with `## Unreleased`), `SECURITY.md`, `CONTRIBUTING.md`,
-`CODE_OF_CONDUCT.md`, `AGENTS.md`, `RELEASING.md`, `.github/CODEOWNERS`, `.github/dependabot.yml`
+`CODE_OF_CONDUCT.md`, `AGENTS.md`, `RELEASING.md` (tools only), `.github/CODEOWNERS`, `.github/dependabot.yml`
 (one weekly pull request for all ecosystems, 7-day cooldown), `.github/PULL_REQUEST_TEMPLATE.md`,
 issue templates (bug report, feature request, `config.yml` with the private security link),
 `deny.toml` for Rust.
@@ -56,6 +56,6 @@ issue templates (bug report, feature request, `config.yml` with the private secu
 
 ## Releases
 
-Automated, with no approval: see [RELEASING.md](../RELEASING.md). Patch and minor releases start
+The three tools release automatically, with no approval: see each tool's `RELEASING.md`. The hub has no release cycle. Patch and minor releases start
 from `release-proposal.yml` on Mondays; hotfix and major releases start from the release-readiness
 agent. Every release has checksums and signed provenance; tags are protected and immutable.
