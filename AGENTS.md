@@ -46,6 +46,11 @@ cargo xtask schema            # after changing proofback-model
   (a dispatched run does not satisfy the required checks) and never use "Update branch".
   If a PR head has no push-triggered run (bot merge commit), push a small genuine commit
   (a CHANGELOG line), never an empty one.
+- Never bring a green PR up to date with main (no "Update branch", no update-branch API, no
+  workflow step using `GITHUB_TOKEN` that merges main): such commits start no CI, so the
+  required check never reports. main is not a required-up-to-date branch; a green PR that is
+  behind merges as it is (squash). On a real conflict only, merge main locally and push with
+  your own git credentials.
 - Batch commits: every push starts a full run. Re-run only a job that failed for a runner
   or network reason, once (`rerun-failed-jobs`).
 - Opening, labelling or readying a PR starts automerge by itself. If a green PR is not
