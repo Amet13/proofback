@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
 # Merges the open same-repository pull request for <branch> labelled `automerge` when its
-# head is <sha>, every check run on <sha> passed and the branch is not behind main, then
+# head is <sha>, every check run on <sha> passed (a branch behind main is merged as it is), then
 # starts the Rust workflow on main (a merge made with GITHUB_TOKEN starts no workflows by
 # itself). Release is not started: it runs on a version change, which these pull
 # requests never make.
 #
-# A branch behind main was tested without main's newest commits, so it is not merged: main
-# is merged into it and the Rust workflow is dispatched on it (a branch updated with
-# GITHUB_TOKEN gets only pull_request runs that wait for a person's approval; the
-# dispatched run does not). That run's `automerge` job calls this script again and merges.
-# When the update fails, an issue asks a person to press "Update branch"; it closes when
-# the pull request merges.
+# This script never updates a branch: a commit made with GITHUB_TOKEN starts no push or
+# pull_request run, so the required "CI passed" check would never report on it.
 #
 # Only pull requests opened by the repository owner, the repository's own workflows or
 # Dependabot are merged; anyone else's is left for a person, even with the label.
@@ -100,24 +96,10 @@ if [ -n "$checks" ]; then
 fi
 
 behind_title="Automation pull request #$pr is behind main"
-behind="$(gh api "repos/$GH_REPO/compare/main...$sha" --jq .behind_by)"
-if [ "$behind" -gt 0 ]; then
-  if gh api -X PUT "repos/$GH_REPO/pulls/$pr/update-branch" -f expected_head_sha="$sha" > /dev/null; then
-    gh workflow run rust.yml --ref "$branch"
-    echo "#$pr is $behind commit(s) behind main: merged main into $branch and started rust on it; that run merges it."
-    exit 0
-  fi
-  body="$(mktemp)"
-  {
-    echo "Pull request #$pr passed CI but is $behind commit(s) behind main. Press \"Update"
-    echo "branch\" on the pull request (CI then runs again and the pull request merges"
-    echo "itself), or close it."
-    echo
-    echo "This issue closes itself when the pull request is merged."
-  } > "$body"
-  bash "$here/issue.sh" "$behind_title" "$body"
-  exit 0
-fi
+# A branch behind main is merged as it is: main is not a required-up-to-date branch (strict
+# policy off) and the squash merge is checked by CI on main. Never update a branch here: a
+# commit made with GITHUB_TOKEN starts no push/pull_request run, so it would never get the
+# required "CI passed" check and the merge would stall for good.
 
 gh pr merge "$pr" --squash --delete-branch
 empty="$(mktemp)"
