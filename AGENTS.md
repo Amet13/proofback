@@ -27,7 +27,7 @@ cargo xtask schema            # after changing proofback-model
 ## Rules
 
 - Shared repository rules (settings, rulesets, labels, CI conventions, automation) are in
-  [docs/repo-standards.md](docs/repo-standards.md), the same page in all four pipeline repositories. Stay inside them.
+  [docs/repo-standards.md](docs/repo-standards.md), the same page in all four pipeline repositories (three tools and the paper-pipeline hub). Stay inside them.
 
 - Accuracy gates live in `crates/proofback-corpus/tests/accuracy.rs`: wrong anchors
   under 1%, exact recall at least 90% with SyncTeX. Never relax them to make a change pass.

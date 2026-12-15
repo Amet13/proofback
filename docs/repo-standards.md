@@ -1,7 +1,7 @@
 # Repository standards
 
 One set of rules for every repository in the paper pipeline: overfull, proofback, paperlock
-and shipout. This page is the baseline; a repository may add to it, never loosen it.
+and the paper-pipeline hub. This page is the baseline; a repository may add to it, never loosen it.
 
 ## Repository settings
 
