@@ -1,14 +1,18 @@
-<h1 align="center">proofback</h1>
+<div align="center">
 
-<p align="center"><strong>Every margin note, back in your source.</strong></p>
+# proofback ▮
 
-<p align="center">
-  <a href="https://amet13.github.io/proofback/">Website</a> ·
-  <a href="https://amet13.github.io/proofback/app/">Browser app</a> ·
-  <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="docs/reference.md">Reference</a> ·
-  <a href="docs/agents.md">For agents</a>
-</p>
+**Every margin note, back in your source.**
+
+Part of the paper pipeline: [paperlock](https://github.com/Amet13/paperlock) → [overfull](https://github.com/Amet13/overfull) → proofback
+
+[Website](https://amet13.github.io/proofback/) ·
+[Browser app](https://amet13.github.io/proofback/app/) ·
+[Changelog](CHANGELOG.md) ·
+[Reference](docs/reference.md) ·
+[For agents](docs/agents.md)
+
+</div>
 
 Your supervisor sent the PDF back with forty-seven marks on chapter 3. proofback
 reads them and tells you, for each one, the file, line and characters in your LaTeX
@@ -270,12 +274,11 @@ proofback never runs overfull. When the project has `overfull.yml`, `apply` and
 
 ## The paper pipeline
 
-proofback is one of three tools that cover a paper from experiment to camera-ready:
-[paperlock](https://github.com/Amet13/paperlock) checks that the numbers in the paper match
-your results, [overfull](https://github.com/Amet13/overfull) checks the build and the venue's rules before you submit
-(and packs the final source for the venue and arXiv), and
-proofback handles the reviews.
-Each works alone and they share one contract (exit codes, `file:line  rule-id  message`, `--json`).
+proofback is one of three tools that cover a paper from experiment to camera-ready: paperlock
+checks that the numbers in the paper match your results, overfull checks the build and the
+venue's rules before you submit (and packs the final source for the venue and arXiv with
+`overfull pack`), proofback handles the reviews. Each works alone and they share one contract
+(exit codes, `file:line  rule-id  message`, `--json`).
 See [the pipeline](https://github.com/Amet13/paperlock/blob/main/docs/pipeline.md).
 
 ## License
