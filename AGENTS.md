@@ -78,3 +78,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 
 CI uses the newest stable clippy (`rustup update stable`); prefer `assert_eq!(x.len(), 0)`
 over `assert!(x.is_empty())`. Run the checks again after merging main.
+
+## Shared files
+
+These files are copies from the hub, [paper-pipeline](https://github.com/Amet13/paper-pipeline) (`shared/MANIFEST` lists them): `CODE_OF_CONDUCT.md`, `docs/repo-standards.md`, `.github/scripts/issue.sh`, `.github/scripts/label-dependabot.sh` and the site CSS `pipeline.shared.css`. Change them there and run `scripts/sync-shared.sh`, never here. The shared Rust code is the `pipeline-core` crate in the hub.
