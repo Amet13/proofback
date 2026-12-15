@@ -140,7 +140,7 @@ jobs:
           targets: ${{ matrix.target }}
       - name: Install zig and cargo-zigbuild (Linux)
         if: matrix.glibc
-        run: python3 -m pip install --user --break-system-packages ziglang==0.15.2 || python3 -m pip install --user ziglang==0.15.2
+        run: python3 -m pip install --user --require-hashes --break-system-packages -r .github/requirements-release.txt || python3 -m pip install --user --require-hashes -r .github/requirements-release.txt
       - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         if: matrix.glibc
         with:
