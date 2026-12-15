@@ -5,6 +5,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+## 0.4.0 (2026-12-15)
+
 ### Changed
 
 - Docs and site: the pipeline is three tools (paperlock, overfull, proofback). The header strip, cards, footer and README no longer mention the shared hub repository or shipout.
