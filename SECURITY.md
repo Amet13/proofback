@@ -41,6 +41,5 @@ to. There is no telemetry anywhere in the project.
 
 | Version | Security fixes |
 |---|---|
-| Latest 1.x release | Yes |
-| Older 1.x releases | No: update to the latest 1.x, which keeps every interface in [`docs/stability.md`](docs/stability.md) |
-| 0.x | No |
+| Latest release | Yes |
+| Older releases, including the retired 1.x numbers | No: update to the latest release (see [`docs/stability.md`](docs/stability.md)) |
