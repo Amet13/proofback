@@ -33,8 +33,7 @@ why), and writes your replies back into the reviewer's own PDF or a response let
 
 **Start in your browser.** Writing on Overleaf? Download the source zip and the
 reviewer's PDF and open the [browser app](https://amet13.github.io/proofback/app/):
-nothing to install. The whole loop, from the check before you submit to the reply after
-the reviews, is in [From draft to camera-ready](https://amet13.github.io/overfull/docs/paper-workflow/).
+nothing to install.
 
 ## Contents
 
