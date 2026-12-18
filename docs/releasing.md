@@ -55,7 +55,7 @@ upload.
 
 | File | Who depends on it | Contract |
 |---|---|---|
-| `proofback-node.tgz` | [overfull](https://github.com/Amet13/overfull) pins `https://github.com/Amet13/proofback/releases/download/vX.Y.Z/proofback-node.tgz` as an optional dependency (overfull 3.3.0 pins `v0.3.0`) | Published with every release under exactly this name. Its Node API, `load()` and `locate(pdf, { synctex, sources, queries })` with the query and result shapes of `site/schema/locate-v1.json`, changes only with a major version. |
+| `proofback-node.tgz` | Users install `https://github.com/Amet13/proofback/releases/download/vX.Y.Z/proofback-node.tgz` | Published with every release under exactly this name. Its Node API, `load()` and `locate(pdf, { synctex, sources, queries })` with the query and result shapes of `site/schema/locate-v1.json`, changes only with a major version. |
 | `proofback-vscode.vsix` | Users, through the stable "latest" link | Published with every release under exactly this name. |
 
 The check fails when either file is missing, when the Node package's name or version
