@@ -280,6 +280,32 @@ fn meta_review_required_changes_are_mandatory_and_gate() {
 }
 
 #[test]
+fn first_import_needs_no_init() {
+    let Some((dir, _review)) = setup() else {
+        return;
+    };
+    let d = dir.path();
+    let (code, out, err) = run(d, &["import", "review-ch3.pdf"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(err.contains("main file: main.tex"), "{err}");
+    assert!(out.contains("Imported 24 item(s)"), "{out}");
+    assert!(d.join(".proofback/config.toml").is_file());
+}
+
+#[test]
+fn import_sets_nothing_up_away_from_a_paper() {
+    let dir = tempfile::tempdir().unwrap();
+    let state = dir.path().join(".proofback");
+    std::fs::write(dir.path().join("review.txt"), "p. 1: unclear").unwrap();
+    let (code, _, err) = run(dir.path(), &["import", "review.txt"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("proofback init"), "{err}");
+    std::fs::write(dir.path().join("main.tex"), "\\documentclass{article}").unwrap();
+    assert_eq!(run(dir.path(), &["import", "typo.pdf"]).0, 2);
+    assert!(!state.exists());
+}
+
+#[test]
 fn usage_errors_have_exit_code_two() {
     let dir = tempfile::tempdir().unwrap();
     let (code, _, err) = run(dir.path(), &["list"]);

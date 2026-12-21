@@ -113,6 +113,15 @@ impl Project {
         Self::open(&root)
     }
 
+    /// Set up the paper in `root` itself, when there is one: a `.tex` file with
+    /// `\documentclass`. The first `import` needs no separate `init`.
+    pub fn init_paper(root: &Path) -> Result<Option<Self>> {
+        match find_main(root) {
+            Some(main) => Self::init(root, Some(&main)).map(Some),
+            None => Ok(None),
+        }
+    }
+
     pub fn state_dir(&self) -> PathBuf {
         self.root.join(STATE_DIR)
     }
@@ -252,10 +261,13 @@ pub fn slug(s: &str) -> String {
 }
 
 fn guess_main(root: &Path) -> String {
-    let Ok(entries) = std::fs::read_dir(root) else {
-        return "main.tex".into();
-    };
-    let mut candidates: Vec<String> = entries
+    find_main(root).unwrap_or_else(|| "main.tex".into())
+}
+
+/// The document in `root`: `main.tex`, else the first `.tex` file with `\documentclass`.
+fn find_main(root: &Path) -> Option<String> {
+    let mut candidates: Vec<String> = std::fs::read_dir(root)
+        .ok()?
         .filter_map(std::result::Result::ok)
         .filter(|e| e.path().extension().is_some_and(|x| x == "tex"))
         .filter(|e| std::fs::read_to_string(e.path()).is_ok_and(|t| t.contains("\\documentclass")))
@@ -263,12 +275,9 @@ fn guess_main(root: &Path) -> String {
         .collect();
     candidates.sort();
     if candidates.iter().any(|c| c == "main.tex") {
-        return "main.tex".into();
+        return Some("main.tex".into());
     }
-    candidates
-        .into_iter()
-        .next()
-        .unwrap_or_else(|| "main.tex".into())
+    candidates.into_iter().next()
 }
 
 fn collect(

@@ -314,7 +314,9 @@ fn anchor_marked(
     // For point notes: (focus offset, window length) in PDF characters.
     let point_focus = is_point.then(|| (m.start.saturating_sub(m.end), m.text.chars().count()));
     let found = if cands.is_empty() {
-        align_text_only(input, &m)
+        // With SyncTeX, no candidate means text from outside the project (a bibliography).
+        let near = || Near::find(input, &m).and_then(|near| near.align(input, &m));
+        align_text_only(input, &m).or_else(|| input.synctex.is_none().then(near).flatten())
     } else {
         align_in_windows(input, &m, &cands)
     };
@@ -758,6 +760,106 @@ pub fn is_long_match(marked_chars: usize, agreeing_context: usize) -> bool {
     marked_chars + agreeing_context >= LONG_MATCH_CHARS
 }
 
+/// Length of the pieces of PDF text that [`Near`] looks up in the sources.
+const PIECE: usize = LONG_MATCH_CHARS;
+/// Pieces of one passage may lie this many source characters apart (commands, citations).
+const PASSAGE: usize = 600;
+
+/// Where the text around a mark is in the sources, without SyncTeX: for a mark that is too
+/// short or repeated to find by itself, or that a citation or macro splits.
+struct Near {
+    file: String,
+    /// The line of the piece closest to the mark.
+    line: u32,
+    /// The passage, as a folded range that also covers the mark.
+    window: Range<usize>,
+}
+
+impl Near {
+    /// Looks up pieces of the marked text and its PDF context that occur exactly once in the
+    /// project. They must all lie in one passage of one file; otherwise there is no answer.
+    fn find(input: &Input<'_>, m: &MarkedText) -> Option<Self> {
+        let parts =
+            [&m.prefix, &m.text, &m.suffix].map(|t| trim_spaces(&fold_str(t.chars()).chars));
+        let (start, end) = (parts[0].len(), parts[0].len() + parts[1].len() + 2);
+        let text: Vec<char> = parts.join(&' ');
+        let mut closest: Option<(usize, String, usize)> = None;
+        let mut hull: Option<Range<usize>> = None;
+        for at in (0..(text.len() + 1).saturating_sub(PIECE)).step_by(4) {
+            let piece: String = text[at..at + PIECE].iter().collect();
+            let Some((file, hit)) = only_hit(input, piece.trim()) else {
+                continue;
+            };
+            let distance = start.saturating_sub(at + PIECE) + at.saturating_sub(end);
+            let h = hull.get_or_insert_with(|| hit.clone());
+            *h = h.start.min(hit.start)..h.end.max(hit.end);
+            if h.len() > PASSAGE || closest.as_ref().is_some_and(|c| c.1 != file) {
+                return None;
+            }
+            if closest.as_ref().is_none_or(|c| distance < c.0) {
+                closest = Some((distance, file, hit.start));
+            }
+        }
+        let ((_, file, at), hull) = (closest?, hull?);
+        let src = input.sources.get(&file)?;
+        let margin = CONTEXT + parts[1].len();
+        let line = src.source_range_for_folded(at..at + 1)?.start;
+        Some(Self {
+            line: src.line_col(line).0,
+            window: hull.start.saturating_sub(margin)
+                ..(hull.end + margin).min(src.folded.chars.len()),
+            file,
+        })
+    }
+
+    /// Finds the marked text inside the passage. Exact only when the match is long, counting
+    /// the PDF context that agrees with the source right next to it.
+    fn align(&self, input: &Input<'_>, m: &MarkedText) -> Option<Found> {
+        let [pre, query, suf] =
+            [&m.prefix, &m.text, &m.suffix].map(|t| trim_spaces(&fold_str(t.chars()).chars));
+        if query.is_empty() {
+            return None;
+        }
+        let src = input.sources.get(&self.file)?;
+        let text = &src.folded.chars[self.window.clone()];
+        let al = align::align(&query, text, max_cost_for(query.len()));
+        let cost = al.best.first()?.cost;
+        let hits: Vec<_> = al
+            .best
+            .into_iter()
+            .map(|h| {
+                let r = self.window.start + h.start..self.window.start + h.end;
+                (self.file.clone(), r, h.cost)
+            })
+            .collect();
+        let agree = hits
+            .iter()
+            .map(|(_, r, _)| context_agreement(src, r, &pre, &suf))
+            .max()?;
+        let top = Some((self.file.clone(), self.line));
+        let mut found = choose(input, hits, cost, al.second_cost, &pre, &suf, top)?;
+        if found.2 == Confidence::Exact && !is_long_match(query.len(), agree) {
+            found.2 = Confidence::Line;
+        }
+        found.3 = match found.2 {
+            Confidence::Exact => "match in the passage around it (without SyncTeX)".into(),
+            _ => "short or repeated text in the passage around it (without SyncTeX)".into(),
+        };
+        Some(found)
+    }
+}
+
+/// The one place `needle` occurs in the project, if there is exactly one.
+fn only_hit(input: &Input<'_>, needle: &str) -> Option<(String, Range<usize>)> {
+    let mut hits = input.sources.files().flat_map(|(f, src)| {
+        src.find_folded(needle)
+            .into_iter()
+            .map(move |r| (f.to_owned(), r))
+    });
+    let first = hits.next()?;
+    hits.next().is_none().then_some(first)
+}
+
 fn align_text_only(input: &Input<'_>, m: &MarkedText) -> Option<Found> {
     let query: String = trim_spaces(&fold_str(m.text.chars()).chars)
         .into_iter()
@@ -947,6 +1049,61 @@ mod tests {
             start: 0,
             end: 0,
         }
+    }
+
+    #[test]
+    fn the_passage_around_a_mark_finds_short_and_split_marks() {
+        let body = "It is robust to noise in every sensor we tried \\citep{lee} and to drift.\n\
+                    Other parts are robust to noise as well.\n";
+        let sources = Sources::new(vec![
+            ("a.tex".into(), body.into()),
+            (
+                "b.tex".into(),
+                "A copied sentence about gradient clipping.\n".into(),
+            ),
+            (
+                "c.tex".into(),
+                "A copied sentence about gradient clipping.\n".into(),
+            ),
+        ]);
+        let texts = HashMap::new();
+        let inp = input(&sources, &texts);
+        let find = |m: MarkedText| Near::find(&inp, &m).and_then(|near| near.align(&inp, &m));
+
+        // Two characters, all over the project: the context places it.
+        let (file, range, confidence, _) =
+            find(marked("robust to noise ", "in", " every sensor we tried")).unwrap();
+        assert_eq!((file.as_str(), &body[range.clone()]), ("a.tex", "in"));
+        assert_eq!(range.start, body.find("in every").unwrap());
+        assert_eq!(confidence, Confidence::Exact);
+        // The passage occurs twice, or nowhere: no answer.
+        assert!(find(marked("A copied sentence ", "about", " gradient clipping")).is_none());
+        assert!(
+            find(marked(
+                "In Proceedings of the ",
+                "2019",
+                " conference on vision"
+            ))
+            .is_none()
+        );
+        // Pieces of the context from different files: no answer.
+        let sources = Sources::new(vec![
+            (
+                "a.tex".into(),
+                "the first unique passage of the paper\n".into(),
+            ),
+            (
+                "b.tex".into(),
+                "another unique passage in the appendix\n".into(),
+            ),
+        ]);
+        let inp = input(&sources, &texts);
+        let m = marked(
+            "the first unique passage of ",
+            "it",
+            " unique passage in the appendix",
+        );
+        assert!(Near::find(&inp, &m).is_none());
     }
 
     #[test]

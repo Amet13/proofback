@@ -168,6 +168,11 @@ either side that agrees with the source right next to the match. A caret is plac
 after the longest unique text before it, or before the longest unique text after it,
 each at least 20 characters long; when both are found they must meet.
 
+A mark that is too short, repeats elsewhere or contains a citation or macro is looked for
+in the passage around it: 20-character pieces of the PDF text near the mark that occur
+exactly once in the sources, and all in one passage. When there is no such passage, the
+result is `page`.
+
 ### Older drafts
 
 Each round records the git commit (when there is one) and hashes of the PDF and

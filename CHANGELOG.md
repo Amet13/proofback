@@ -7,6 +7,8 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Fixed
 
+- Without SyncTeX (the usual case for an Overleaf source download), marks that are short, repeated, or split by a citation or macro are now found through the text around them. On 221 random marks in 5 arXiv papers, exact locations went from 64% to 79%.
+- The first `import` in a paper's folder sets up `.proofback/` itself; the README's first command failed with "run `proofback init` first".
 - A LuaLaTeX `.synctex.gz` no longer fails with "malformed SyncTeX record": LuaTeX writes negative line numbers for nodes it creates, which are now read as "no source line".
 
 - Review import groups near-identical points raised by several reviewers into one item (reviewer `Reviewer 1, Reviewer 2`), so one reply answers all of them. A reviewer's own points are never merged.
