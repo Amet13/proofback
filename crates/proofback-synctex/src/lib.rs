@@ -620,7 +620,11 @@ fn parse_node(s: &[u8]) -> Option<NodeFields> {
     let size = parts.next();
     let mut l = link.split(|&b| b == b',');
     let tag = parse_u32(l.next()?)?;
-    let line = parse_u32(l.next()?)?;
+    // LuaTeX writes a negative line for nodes it made itself (`k0,-709752:...`): no source line.
+    let line = l.next()?;
+    let line = line
+        .strip_prefix(b"-")
+        .map_or_else(|| parse_u32(line), |d| parse_u32(d).map(|_| 0))?;
     let column = l.next().and_then(parse_u32);
     let comma = pos.iter().position(|&b| b == b',')?;
     let x = parse_i64(&pos[..comma])?;
@@ -730,7 +734,10 @@ mod tests {
         let size = parts.next();
         let mut l = link.split(',');
         let tag = l.next()?.parse().ok()?;
-        let line = l.next()?.parse().ok()?;
+        let line = l.next()?;
+        let line = line
+            .strip_prefix('-')
+            .map_or_else(|| line.parse().ok(), |d| d.parse::<u32>().ok().map(|_| 0))?;
         let column = l.next().and_then(|c| c.parse().ok());
         let (x, y) = pos.split_once(',')?;
         let (x, y) = (x.parse().ok()?, y.parse().ok()?);
@@ -742,6 +749,12 @@ mod tests {
             d = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
         }
         Some((tag, line, column, x, y, w, h, d))
+    }
+
+    #[test]
+    fn negative_line_from_luatex_is_line_zero() {
+        let f = parse_node(b"0,-709752:14245511,25725983:-29489").unwrap();
+        assert_eq!((f.tag, f.line), (0, 0));
     }
 
     #[test]
