@@ -109,4 +109,6 @@ gh workflow run rust.yml --ref main
 # A release pull request (opened by release.yml): the merge starts no workflow, so start the
 # run that releases the merged version (no bump: it releases the unreleased version).
 case "$branch" in claude/release-v*) gh workflow run release.yml --ref main ;; esac
+# The website deploys on a push to main, which this merge is not: start it when its inputs changed.
+if grep -qE '^(site|tools|crates|xtask|npm|fixtures)/|^Cargo\.(toml|lock)$' <<< "$pr_files"; then gh workflow run pages.yml --ref main; fi
 echo "Merged #$pr and started rust on main."
