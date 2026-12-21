@@ -141,7 +141,7 @@ jobs:
       - name: Install zig and cargo-zigbuild (Linux)
         if: matrix.glibc
         run: python3 -m pip install --user --require-hashes --break-system-packages -r .github/requirements-release.txt || python3 -m pip install --user --require-hashes -r .github/requirements-release.txt
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         if: matrix.glibc
         with:
           tool: cargo-zigbuild@0.24.1
@@ -232,7 +232,7 @@ jobs:
         with:
           toolchain: stable
           targets: wasm32-unknown-unknown
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: wasm-bindgen@0.2.130
       - name: Install wasm-opt (binaryen 133, checksum pinned)
@@ -283,7 +283,7 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: python3 packaging/check-release-files.py dist "$VERSION"
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: |
             dist/*
