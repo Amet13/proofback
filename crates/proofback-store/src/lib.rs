@@ -12,6 +12,7 @@ pub mod views;
 use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 
+use pipeline_core::tex::strip_comments;
 use proofback_anchor::Sources;
 use proofback_model::{Item, ItemId, RoundFile, resolve_prefix};
 
@@ -270,7 +271,10 @@ fn find_main(root: &Path) -> Option<String> {
         .ok()?
         .filter_map(std::result::Result::ok)
         .filter(|e| e.path().extension().is_some_and(|x| x == "tex"))
-        .filter(|e| std::fs::read_to_string(e.path()).is_ok_and(|t| t.contains("\\documentclass")))
+        .filter(|e| {
+            std::fs::read_to_string(e.path())
+                .is_ok_and(|t| strip_comments(&t).contains("\\documentclass"))
+        })
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
     candidates.sort();
@@ -373,6 +377,14 @@ pub fn merge_reimport(existing: Option<&RoundFile>, mut fresh: Vec<Item>) -> Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_commented_out_documentclass_is_not_the_paper() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("notes.tex"), "% \\documentclass{article}\n").unwrap();
+        std::fs::write(dir.path().join("paper.tex"), "\\documentclass{article}\n").unwrap();
+        assert_eq!(find_main(dir.path()).as_deref(), Some("paper.tex"));
+    }
 
     #[test]
     fn round_names() {
