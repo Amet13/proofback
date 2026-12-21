@@ -2645,6 +2645,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
+name = "pipeline-core"
+version = "0.3.0"
+source = "git+https://github.com/Amet13/paper-pipeline?rev=ee81b55d3bf3e71a467e660a14d611b8cbba3d54#ee81b55d3bf3e71a467e660a14d611b8cbba3d54"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "piston-float"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2892,6 +2900,7 @@ dependencies = [
 name = "proofback-store"
 version = "0.4.0"
 dependencies = [
+ "pipeline-core",
  "proofback-anchor",
  "proofback-model",
  "proptest",
