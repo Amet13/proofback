@@ -51,7 +51,20 @@ pub fn run(cli: &Cli) -> Result<u8> {
             }
             Ok(0)
         }
-        Command::Import(a) => cmd_import(&project()?, a, cli.quiet, &style),
+        Command::Import(a) => {
+            let p = match project() {
+                Ok(p) => p,
+                Err(e) if a.file.is_file() => {
+                    let p = Project::init_paper(&start)?.ok_or(e)?;
+                    if !cli.quiet {
+                        eprintln!("Set up .proofback/ (main file: {}).", p.config.main);
+                    }
+                    p
+                }
+                Err(e) => return Err(e),
+            };
+            cmd_import(&p, a, cli.quiet, &style)
+        }
         Command::List(a) => cmd_list(&project()?, a, &style),
         Command::Show { id, json, context } => cmd_show(&project()?, id, *json, *context, &style),
         Command::Docx { cmd } => crate::docx_cmd::run(&project()?, cmd, cli.quiet),

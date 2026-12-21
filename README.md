@@ -97,6 +97,7 @@ back to the text stored in the annotations.
 ## Usage
 
 ```bash
+cd my-paper                       # the folder with your main .tex file
 proofback import review-ch3.pdf --round supervisor-2026-11
 proofback list
 # id          where                          kind      note                       anchor
@@ -205,9 +206,10 @@ The real-world set collects PDFs annotated in real applications; see
 
 A 322-page thesis with 500 notes imports in about 0.3 s.
 
-The test annotations sit on phrases that occur once in the project. In a real review,
-a marked phrase that repeats elsewhere in your sources falls back to the right line
-without SyncTeX; with SyncTeX it is usually still exact.
+The test annotations sit on phrases that occur once in the project, so real papers do worse.
+On 221 random marks in 5 arXiv papers (checked by hand on 2026-12-21, not part of CI), about
+80% were exact with or without SyncTeX. Most of the rest sit in the bibliography, which is not
+in the sources, and are reported as page only.
 
 ### Without SyncTeX and on Overleaf
 
