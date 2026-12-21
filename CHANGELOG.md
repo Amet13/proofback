@@ -5,6 +5,10 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Added
+
+- Review import groups near-identical points raised by several reviewers into one item (reviewer `Reviewer 1, Reviewer 2`), so one reply answers all of them. A reviewer's own points are never merged.
+
 ## 0.4.0 (2026-12-15)
 
 ### Changed

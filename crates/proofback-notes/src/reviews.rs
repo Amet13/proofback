@@ -503,11 +503,53 @@ fn looks_like_html(text: &str) -> bool {
 /// Pick the format: JSON when the text starts with `{` or `[`, a saved web page when it
 /// looks like HTML, otherwise pasted text.
 pub fn parse_auto(text: &str) -> Result<Vec<Note>, String> {
-    if text.trim_start().starts_with(['{', '[']) {
-        parse_openreview(text)
+    let notes = if text.trim_start().starts_with(['{', '[']) {
+        parse_openreview(text)?
     } else if looks_like_html(text) {
-        Ok(parse_text(&html_to_text(text)))
+        parse_text(&html_to_text(text))
     } else {
-        Ok(parse_text(text))
+        parse_text(text)
+    };
+    Ok(group_duplicates(notes))
+}
+
+fn word_set(s: &str) -> std::collections::BTreeSet<String> {
+    s.split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_lowercase)
+        .collect()
+}
+
+/// Near-identical points raised by different reviewers become one note whose reviewer
+/// is `Reviewer 1, Reviewer 2`, so one reply answers all of them. Points count as the
+/// same when their word sets overlap by at least 80% (Jaccard) and have 5+ words; a
+/// reviewer's own points are never merged with each other.
+fn group_duplicates(notes: Vec<Note>) -> Vec<Note> {
+    let mut out: Vec<(Note, std::collections::BTreeSet<String>)> = Vec::new();
+    for n in notes {
+        let words = word_set(&n.text);
+        let rev = n.reviewer.clone().unwrap_or_default();
+        let hit = (words.len() >= 5).then(|| {
+            out.iter().position(|(o, ow)| {
+                let orev = o.reviewer.as_deref().unwrap_or_default();
+                if orev.split(", ").any(|r| r == rev) {
+                    return false;
+                }
+                let inter = words.intersection(ow).count();
+                let union = words.len() + ow.len() - inter;
+                inter * 5 >= union * 4
+            })
+        });
+        if let Some(Some(i)) = hit {
+            let (o, _) = &mut out[i];
+            o.reviewer = Some(format!(
+                "{}, {rev}",
+                o.reviewer.as_deref().unwrap_or_default()
+            ));
+            o.mandatory |= n.mandatory;
+        } else {
+            out.push((n, words));
+        }
     }
+    out.into_iter().map(|(n, _)| n).collect()
 }
