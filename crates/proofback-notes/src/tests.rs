@@ -282,3 +282,13 @@ fn placeholder_answers_are_not_points() {
         ["Missing ablation.", "Why \u{3bb}=0.1? \u{6570}\u{636e}"]
     );
 }
+
+#[test]
+fn groups_same_point_from_two_reviewers() {
+    let text = "Reviewer 1\nWeaknesses:\n- No baseline comparison against the strongest prior method.\n- Notation is unclear.\n\nReviewer 2\nWeaknesses:\n- No baseline comparison against the strongest prior method!\n- Too long.\n";
+    let notes = parse_reviews(text).expect("parse");
+    assert_eq!(notes.len(), 3);
+    assert_eq!(notes[0].reviewer.as_deref(), Some("Reviewer 1, Reviewer 2"));
+    assert_eq!(notes[1].reviewer.as_deref(), Some("Reviewer 1"));
+    assert_eq!(notes[2].reviewer.as_deref(), Some("Reviewer 2"));
+}
