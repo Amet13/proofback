@@ -5,6 +5,10 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Changed
+
+- New website design: the home page shows your source, what the tool says about it and the fix, in white and dark green.
+
 ### Fixed
 
 - Without SyncTeX (the usual case for an Overleaf source download), marks that are short, repeated, or split by a citation or macro are now found through the text around them. On 221 random marks in 5 arXiv papers, exact locations went from 64% to 79%.

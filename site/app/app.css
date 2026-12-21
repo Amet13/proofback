@@ -1,7 +1,7 @@
 /* proofback app. Uses only the tokens defined in ../styles.css. */
 
 .app .pl-head, .app .pl-bar nav, .app .pl-main, .app .pl-foot { max-width: 1400px; }
-.app .panes, .app .toolbar, .app .status-line, .app .check, .app .pick, .app .hint, .app .opt, .app .steps-form label, .app .detail, .app .item-list { font-family: var(--ui); }
+.app .panes, .app .toolbar, .app .status-line, .app .check, .app .pick, .app .hint, .app .opt, .app .steps-form label, .app .detail, .app .item-list { font-family: var(--sans); }
 .app main { max-width: 1400px; margin: 0 auto; padding: 0 24px 48px; }
 .setup .lead { font-size: var(--fs-l); }
 
@@ -17,9 +17,9 @@
 .hint { margin: 2px 0 10px; color: var(--muted); font-size: var(--fs-s); }
 .pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: var(--fs-s); color: var(--muted); }
 /* Native file inputs are drop targets already; dress them as one. */
-input[type=file] { font: inherit; font-family: var(--ui); font-size: var(--fs-s); color: var(--muted); max-width: 100%; min-width: min(100%, 300px); padding: 10px; border: 1.5px dashed var(--muted); border-radius: var(--radius); background: var(--control); cursor: pointer; transition: border-color .12s, background-color .12s; }
+input[type=file] { font: inherit; font-family: var(--sans); font-size: var(--fs-s); color: var(--muted); max-width: 100%; min-width: min(100%, 300px); padding: 10px; border: 1.5px dashed var(--muted); border-radius: var(--radius); background: var(--control); cursor: pointer; transition: border-color .12s, background-color .12s; }
 input[type=file]:hover, input[type=file]:focus-visible { border-color: var(--ink); background: var(--yellow-soft); color: var(--on-yellow); }
-input[type=file]::file-selector-button { font: inherit; font-family: var(--ui); font-weight: var(--w-strong); color: var(--on-yellow); background: var(--yellow); border: 1px solid var(--yellow-edge); border-radius: 3px; padding: 5px 12px; margin-right: 12px; cursor: pointer; }
+input[type=file]::file-selector-button { font: inherit; font-family: var(--sans); font-weight: var(--w-strong); color: var(--on-yellow); background: var(--yellow); border: 1px solid var(--yellow-edge); border-radius: 3px; padding: 5px 12px; margin-right: 12px; cursor: pointer; }
 input[type=file]::file-selector-button:hover { background: var(--yellow-hover); }
 @media (prefers-reduced-motion: reduce) { input[type=file] { transition: none; } }
 .setup-actions { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
@@ -41,7 +41,7 @@ input[type=file]::file-selector-button:hover { background: var(--yellow-hover); 
 .page-stage { position: relative; margin: 0 auto; width: max-content; box-shadow: var(--shadow); background: #fff; }
 .page-stage canvas { display: block; }
 .mark { position: absolute; border: 2px solid transparent; border-radius: 2px; padding: 0; background: transparent; }
-.mark span { position: absolute; top: -9px; left: -9px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--blue); color: #fff; font: var(--w-strong) var(--fs-xs)/18px var(--ui); text-align: center; }
+.mark span { position: absolute; top: -9px; left: -9px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--blue); color: #fff; font: var(--w-strong) var(--fs-xs)/18px var(--sans); text-align: center; }
 .mark.on { border-color: var(--blue); background: var(--blue-soft); }
 
 .pane-list { background: var(--bg); }
@@ -58,14 +58,14 @@ input[type=file]::file-selector-button:hover { background: var(--yellow-hover); 
 
 .pane-src .detail { padding: 12px 16px; border-bottom: 1px solid var(--ed-line); font-size: var(--fs-s); }
 .detail .who { color: var(--ed-amber); font-weight: var(--w-strong); }
-.detail .body { font: var(--w-strong) var(--fs-m)/1.45 var(--ui); white-space: pre-wrap; margin: 4px 0; }
+.detail .body { font: var(--w-strong) var(--fs-m)/1.45 var(--sans); white-space: pre-wrap; margin: 4px 0; }
 .detail .meta { color: var(--ed-muted); font-family: var(--mono); font-size: var(--fs-xs); }
 .pane-src .code { overflow: auto; flex: 1; }
 .decide { border-top: 1px solid var(--ed-line); padding: 10px 12px; display: grid; gap: 8px; }
 .decide-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
 .decide .ctl { background: var(--ed-bar); color: var(--ed-ink); border-color: var(--ed-line); }
 .decide .ctl:hover { border-color: var(--ed-blue); }
-.decide textarea { font: var(--fs-s) var(--ui); width: 100%; border-radius: var(--radius); border: 1px solid var(--ed-line); background: var(--ed-field); color: var(--ed-ink); padding: 6px 8px; resize: vertical; }
+.decide textarea { font: var(--fs-s) var(--sans); width: 100%; border-radius: var(--radius); border: 1px solid var(--ed-line); background: var(--ed-field); color: var(--ed-ink); padding: 6px 8px; resize: vertical; }
 .decide .status-line { color: var(--ed-muted); }
 
 @media (max-width: 980px) {

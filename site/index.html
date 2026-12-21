@@ -8,8 +8,8 @@
   <meta name="color-scheme" content="light dark">
   <title>proofback</title>
   <meta name="description" content="proofback maps every highlight, strike-out and note on a reviewed PDF to the exact line of your LaTeX source, tracks what you did about it, and sends the answers back.">
-  <meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#17160f" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111a15" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="proofback">
   <meta property="og:description" content="Reviewer marks on a PDF, mapped to the exact line of your LaTeX source.">
   <meta property="og:type" content="website">
@@ -20,7 +20,7 @@
   <link rel="canonical" href="https://amet13.github.io/proofback/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
-  <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/source-sans-3-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.shared.css">
   <link rel="stylesheet" href="pipeline.shared.css">
   <link rel="stylesheet" href="styles.css">
@@ -44,20 +44,18 @@
   </header>
 
   <main id="main">
-    <section class="pl-hero" aria-labelledby="title">
-      <h1 id="title">Every <mark>margin note</mark>, back in your source<span class="caret" aria-hidden="true"></span></h1>
-      <div class="pl-hero-copy intro-side">
-        <p>Your supervisor sent back the PDF with forty-seven marks on chapter 3. proofback tells you which file, line and words in your LaTeX each mark is about, keeps track of what you did with it, and puts your replies back into their PDF.</p>
-        <p class="pl-actions">
-          <a class="pl-btn" href="app/">Open the app</a>
-          <a class="pl-btn alt" href="#install">Install the CLI</a>
-        </p>
-        <dl class="facts"><div><dt>Reads</dt><dd>Annotated PDFs, email, Word comments, Typst</dd></div><div><dt>Finds</dt><dd>The exact words in 97.8% of marks, the right line in 99.6%</dd></div><div><dt>Keeps</dt><dd>Every reply in <code>.proofback/</code>, in your repository</dd></div></dl>
-        <p class="note">Free and open source. The app runs in your browser and uploads nothing.</p>
+    <div class="pl-main">
+      <div class="pl-top">
+        <div>
+          <h1 id="title">Every margin note, back in your source</h1>
+          <p>proofback tells you which file, line and words in your LaTeX each mark on a reviewed PDF is about, keeps track of what you did with it, and puts your replies back into the PDF.</p>
+          <p class="pl-actions"><a class="pl-btn" href="app/">Open the app</a><a class="pl-btn alt" href="#install">Install the CLI</a></p>
+        </div>
+        <div class="pl-install"><b>Install</b>curl -fsSL https://github.com/Amet13/proofback/<wbr>releases/latest/download/<wbr>install.sh | sh</div>
       </div>
-    </section>
+    </div>
 
-    <p class="viewer-hint" id="demo-hint">Click a mark on the page.</p>
+    <p class="viewer-hint" id="demo-hint">Click a mark on the page. The app runs in your browser and uploads nothing.</p>
     <section class="viewer" id="desk" aria-label="Interactive demo" aria-describedby="demo-hint">
       <div class="pane pane-pdf">
         <div class="bar"><span>review-ch3.pdf</span><span class="bar-dim">page 14 of 212</span></div>
