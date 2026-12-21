@@ -13,12 +13,12 @@ import { fileURLToPath } from 'node:url';
 
 const site = fileURLToPath(new URL('../site/', import.meta.url));
 const RECORD = {
-  version: 'v1',
-  sha256: '5d53bfa844c790a91ae9e112ee9b5c98f6effbad0acb236db14d707ca036bea5',
+  version: 'v2',
+  sha256: '9da470c53bbb752b8b9a1a124394c4f734ebda7e031b049946751f3559b3d756',
 };
 const RECORD_PIPELINE = {
-  version: 'v5',
-  sha256: '6cb33dd179a69ca912c56daa0cda4d6b4a01c5f3760878881b85ea13efd07dae',
+  version: 'v6',
+  sha256: '79cc925d5ee0217c55cf260a30bb77b00a1a2c2e8b937667a7ad352558359cdb',
 };
 const failures = [];
 
