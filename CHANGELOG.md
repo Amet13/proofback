@@ -5,7 +5,9 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
-### Added
+### Fixed
+
+- A LuaLaTeX `.synctex.gz` no longer fails with "malformed SyncTeX record": LuaTeX writes negative line numbers for nodes it creates, which are now read as "no source line".
 
 - Review import groups near-identical points raised by several reviewers into one item (reviewer `Reviewer 1, Reviewer 2`), so one reply answers all of them. A reviewer's own points are never merged.
 
