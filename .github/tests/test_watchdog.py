@@ -38,20 +38,20 @@ def run(*args, open_issue=""):
 
 class Watchdog(unittest.TestCase):
     def test_failure_on_main_opens_an_issue(self):
-        log = run("Rust", "failure", "main", "push", "https://x/run/1")
-        self.assertIn("issue create --title Automation failed: Rust", log)
+        log = run("CI", "failure", "main", "push", "https://x/run/1")
+        self.assertIn("issue create --title Automation failed: CI", log)
 
     def test_failed_schedule_updates_the_open_issue(self):
         log = run("Fuzz", "failure", "main", "schedule", "https://x/run/2", open_issue="7")
         self.assertIn("issue edit 7", log)
 
     def test_success_closes_the_open_issue(self):
-        log = run("Rust", "success", "main", "push", "https://x/run/3", open_issue="7")
+        log = run("CI", "success", "main", "push", "https://x/run/3", open_issue="7")
         self.assertIn("issue close 7", log)
 
     def test_pull_request_and_feature_branch_runs_are_ignored(self):
-        self.assertEqual(run("Rust", "failure", "feat", "pull_request", "u"), "")
-        self.assertEqual(run("Rust", "failure", "feat", "push", "u"), "")
+        self.assertEqual(run("CI", "failure", "feat", "pull_request", "u"), "")
+        self.assertEqual(run("CI", "failure", "feat", "push", "u"), "")
 
 
 if __name__ == "__main__":

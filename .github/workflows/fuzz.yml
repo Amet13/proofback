@@ -1,7 +1,7 @@
 name: Fuzz
 
 # Weekly exploratory fuzzing with random seeds. Pull requests run a short,
-# deterministic pass in rust.yml instead. A crash here uploads the input as an
+# deterministic pass in ci.yml instead. A crash here uploads the input as an
 # artifact; add it as a regression test with the fix.
 
 on:

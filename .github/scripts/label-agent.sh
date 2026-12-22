@@ -2,7 +2,7 @@
 # Labels a pull request `automerge` when the repository owner's agents opened it: a
 # same-repository `claude/*` branch, by the owner, not a draft, changing nothing under .github/
 # (a change to what runs with write access stays for a person). Called by automerge.yml
-# after ci and codeql passed, so the label never starts a merge that CI has not cleared;
+# after CI passed, so the label never starts a merge that CI has not cleared;
 # automerge.sh then re-checks every check run and merges.
 #
 #   .github/scripts/label-agent.sh <branch> <sha>

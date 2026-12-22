@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Merges the open same-repository pull request for <branch> labelled `automerge` when its
 # head is <sha>, every check run on <sha> passed (a branch behind main is merged as it is), then
-# starts the Rust workflow on main (a merge made with GITHUB_TOKEN starts no workflows by
+# starts the CI workflow on main (a merge made with GITHUB_TOKEN starts no workflows by
 # itself). Release is not started: it runs on a version change, which these pull
 # requests never make.
 #
@@ -49,6 +49,8 @@ if [ -z "$pr_files" ] || [ "$(wc -l <<< "$pr_files")" -ge 2900 ]; then
 fi
 # shellcheck source=protected-files.sh
 . "$here/protected-files.sh"
+# shellcheck source=/dev/null
+. "$here/repo.sh"
 dependabot=false
 case "$author" in app/dependabot | dependabot\[bot\]) only_dependabot_commits "$pr" && dependabot=true ;; esac
 case "$dependabot" in
@@ -64,12 +66,12 @@ case "$dependabot" in
 esac
 
 # A push made with GITHUB_TOKEN (an agent's, update-branch) starts no workflow, so a head
-# commit can have no rust.yml run at all and would wait forever. Dispatch one (a dispatch
+# commit can have no ci.yml run at all and would wait forever. Dispatch one (a dispatch
 # made with GITHUB_TOKEN is allowed); the run's own automerge step merges when it passes.
-runs="$(gh run list --workflow rust.yml --commit "$sha" --limit 1 --json databaseId --jq length)"
+runs="$(gh run list --workflow ci.yml --commit "$sha" --limit 1 --json databaseId --jq length)"
 if [ "$runs" = "0" ]; then
-  gh workflow run rust.yml --ref "$branch"
-  echo "#$pr has no rust.yml run at $sha (pushed with a token that starts no workflows): started one."
+  gh workflow run ci.yml --ref "$branch"
+  echo "#$pr has no ci.yml run at $sha (pushed with a token that starts no workflows): started one."
   exit 0
 fi
 
@@ -105,10 +107,10 @@ gh pr merge "$pr" --squash --delete-branch
 empty="$(mktemp)"
 : > "$empty"
 bash "$here/issue.sh" "$behind_title" "$empty" > /dev/null || true
-gh workflow run rust.yml --ref main
+gh workflow run ci.yml --ref main
 # A release pull request (opened by release.yml): the merge starts no workflow, so start the
 # run that releases the merged version (no bump: it releases the unreleased version).
 case "$branch" in claude/release-v*) gh workflow run release.yml --ref main ;; esac
 # The website deploys on a push to main, which this merge is not: start it when its inputs changed.
-if grep -qE '^(site|tools|crates|xtask|npm|fixtures)/|^Cargo\.(toml|lock)$' <<< "$pr_files"; then gh workflow run pages.yml --ref main; fi
-echo "Merged #$pr and started rust on main."
+if grep -qE "$PAGES_PATHS" <<< "$pr_files"; then gh workflow run pages.yml --ref main; fi
+echo "Merged #$pr and started CI on main."
