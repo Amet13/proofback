@@ -1,0 +1,6 @@
+app = "PyMuPDF"
+app_version = "2.3"
+os = "Linux"
+project = "paper-mixtral"
+commit = "0000000"
+license = "CC-BY-4.0"

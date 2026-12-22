@@ -59,11 +59,25 @@ impl Fixture {
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default(),
             root: root.to_path_buf(),
-            sources: Sources::new(files),
+            sources: {
+                let (bibliography, files): (Vec<_>, Vec<_>) = files
+                    .into_iter()
+                    .partition(|(name, _)| is(name, "bib") || is(name, "bbl"));
+                let bbl_only = !bibliography.iter().any(|(name, _)| is(name, "bib"));
+                Sources::new(files).with_bibliography(
+                    bibliography
+                        .into_iter()
+                        .filter(|(name, _)| bbl_only || is(name, "bib")),
+                )
+            },
             synctex,
             pdf: std::fs::read(root.join("main.pdf"))?,
         })
     }
+}
+
+fn is(name: &str, extension: &str) -> bool {
+    Path::new(name).extension().is_some_and(|x| x == extension)
 }
 
 fn collect_tex(root: &Path, dir: &Path, out: &mut Vec<(String, String)>) -> std::io::Result<()> {
@@ -73,7 +87,10 @@ fn collect_tex(root: &Path, dir: &Path, out: &mut Vec<(String, String)>) -> std:
         let p = e.path();
         if p.is_dir() {
             collect_tex(root, &p, out)?;
-        } else if p.extension().is_some_and(|x| x == "tex") {
+        } else if p
+            .extension()
+            .is_some_and(|x| x == "tex" || x == "bib" || x == "bbl")
+        {
             let rel = p
                 .strip_prefix(root)
                 .unwrap_or(&p)

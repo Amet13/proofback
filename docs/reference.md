@@ -173,6 +173,10 @@ in the passage around it: 20-character pieces of the PDF text near the mark that
 exactly once in the sources, and all in one passage. When there is no such passage, the
 result is `page`.
 
+A mark on the reference list is matched against the `.bib` entries (the `.bbl` when there
+is no `.bib`) by the words they share, one of them an author's name, and points at the
+entry at `line` confidence.
+
 ### Older drafts
 
 Each round records the git commit (when there is one) and hashes of the PDF and
@@ -277,8 +281,15 @@ content hash in `.proofback/cache/`.
 Measured by the tests in `crates/proofback-corpus`, run in CI on every pull request.
 The gates never get looser.
 
+The first two rows are real arXiv papers (`fixtures/paper-mistral`, `-dpo`, `-mixtral`,
+CC BY 4.0; see `fixtures/papers/ATTRIBUTION.md`). `fixtures/annotate_papers.py` marks 1 to 9
+words at random places and reads the true source position from the compiled file, so the marks
+include macros, citations, formulas and repeated phrases.
+
 | Corpus | Items | Exact | Wrong | Gate |
 |---|---|---|---|---|
+| Real arXiv papers, with SyncTeX | 261 | 97.7% (line 100%) | 0% | exact at least 97%, wrong under 0.5% |
+| Real arXiv papers, text only | 261 | 95.8% (line 95.8%, page 3.4%) | 0.8% | exact at least 95%, wrong under 1% |
 | LaTeX PDF annotations, with SyncTeX | 256 | 97.8% (line 99.6%) | 0.4% | exact at least 90%, wrong under 1% |
 | LaTeX PDF annotations, text only | 256 | 98.7% (line 98.0%, page 2.0%) | 0% | exact at least 95.7%, wrong under 1% |
 | Notes in an email | 150 | 100 exact, 50 region | 0 | wrong under 1% |

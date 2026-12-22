@@ -209,7 +209,7 @@ pub fn table(items: &[&Item], style: &Style) -> String {
 /// advice (`site/app/index.html`, `#synctex-notice`); the numbers are the text-only
 /// row of the accuracy table in `docs/reference.md`.
 pub const SYNCTEX_ADVICE: &str = "no SyncTeX file found, so import runs in text-only mode \
-(on the test corpus: exact words 98.7%, right line 98.0%; worse when the marked phrase repeats in your project). \
+(on marks placed at random in real papers: exact words 95.8%; a phrase the paper repeats can fall back to the page). \
 Build with `latexmk -pdf -synctex=1 main.tex`, or on Overleaf download output.synctex.gz from \
 Logs and output files > Other logs and files. \
 See https://github.com/Amet13/proofback#without-synctex-and-on-overleaf";

@@ -189,7 +189,15 @@ Many queries go as JSON Lines on `--stdin`; the Node package has the same `locat
 
 ## Accuracy
 
-Measured in CI on every pull request on generated test annotations; no real-world PDFs have been donated yet (details in [`docs/reference.md`](docs/reference.md#accuracy)):
+On real papers: 261 marks placed at random in three arXiv papers (words, numbers, formulas,
+citations, repeated phrases). Measured in CI on every pull request:
+
+| Real papers, annotated PDF | Exact range | Correct line | Wrong anchor |
+|---|---|---|---|
+| With SyncTeX | 97.7% | 100% | 0% |
+| Text only | 95.8% | 95.8% | 0.8% |
+
+On the generated test corpus (256 annotations on 3 pdfLaTeX projects and 1 Typst project):
 
 | Input | Exact range | Wrong anchor |
 |---|---|---|
@@ -198,18 +206,12 @@ Measured in CI on every pull request on generated test annotations; no real-worl
 | Word round trip | 100% | 0% |
 | Typst | 100% | 0% |
 | Handwritten marks (ink) | never exact by design; right line 89.4% | 0% |
-| Real-world PDFs (0 items) | no data yet | no data yet |
 
-The synthetic corpus has 256 annotations on 3 pdfLaTeX projects and 1 Typst project.
-The real-world set collects PDFs annotated in real applications; see
-[`fixtures/real/`](fixtures/real/README.md) to donate one.
+The marks on the real papers are made by a script, not by reviewers. PDFs annotated by hand
+in real applications are still wanted: see [`fixtures/real/`](fixtures/real/README.md) to
+donate one, and [`docs/reference.md`](docs/reference.md#accuracy) for the details.
 
 A 322-page thesis with 500 notes imports in about 0.3 s.
-
-The test annotations sit on phrases that occur once in the project, so real papers do worse.
-On 221 random marks in 5 arXiv papers (checked by hand on 2026-12-21, not part of CI), about
-80% were exact with or without SyncTeX. Most of the rest sit in the bibliography, which is not
-in the sources, and are reported as page only.
 
 ### Without SyncTeX and on Overleaf
 

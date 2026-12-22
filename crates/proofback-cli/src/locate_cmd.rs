@@ -8,7 +8,6 @@ use std::path::Path;
 use proofback_anchor::{Input, locate};
 use proofback_model::locate::{Location, MAX_QUERY_BYTES, Query, parse_queries};
 use proofback_store::{Config, Error, Project, Result};
-use proofback_synctex::SyncTex;
 
 use crate::LocateArgs;
 
@@ -68,13 +67,7 @@ pub fn run(start: &Path, a: &LocateArgs, quiet: bool) -> Result<u8> {
     }
     let extracted = crate::extract::extract_pages_isolated(&a.pdf, limits, &pages)?;
     let synctex = match &a.synctex {
-        Some(path) => {
-            let bytes = crate::commands::read_limited(path, limits.max_synctex_mb)?;
-            Some(
-                SyncTex::parse(bytes.as_slice(), proofback_synctex::Limits::default())
-                    .map_err(|e| Error::Input(format!("{}: {e}", path.display())))?,
-            )
-        }
+        Some(path) => crate::commands::read_synctex(path, limits.max_synctex_mb)?.map(|(st, _)| st),
         None => None,
     };
     let texts: HashMap<u32, proofback_pdf::PageText> =

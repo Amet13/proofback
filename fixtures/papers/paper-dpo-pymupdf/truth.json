@@ -1,0 +1,950 @@
+{
+ "items": [
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-92-1"
+   },
+   "file": "main.tex",
+   "line": 77,
+   "column": 168,
+   "end_line": 77,
+   "end_column": 242,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-93-2"
+   },
+   "file": "main.tex",
+   "line": 78,
+   "column": 1,
+   "end_line": 78,
+   "end_column": 37,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-94-3"
+   },
+   "file": "main.tex",
+   "line": 78,
+   "column": 259,
+   "end_line": 78,
+   "end_column": 276,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-95-4"
+   },
+   "file": "main.tex",
+   "line": 81,
+   "column": 49,
+   "end_line": 81,
+   "end_column": 83,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-96-5"
+   },
+   "file": "main.tex",
+   "line": 88,
+   "column": 300,
+   "end_line": 88,
+   "end_column": 318,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-97-6"
+   },
+   "file": "main.tex",
+   "line": 99,
+   "column": 11,
+   "end_line": 99,
+   "end_column": 69,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-98-7"
+   },
+   "file": "main.tex",
+   "line": 99,
+   "column": 109,
+   "end_line": 99,
+   "end_column": 162,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-99-8"
+   },
+   "file": "main.tex",
+   "line": 99,
+   "column": 245,
+   "end_line": 99,
+   "end_column": 258,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-100-9"
+   },
+   "file": "main.tex",
+   "line": 99,
+   "column": 331,
+   "end_line": 99,
+   "end_column": 364,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-101-10"
+   },
+   "file": "main.tex",
+   "line": 99,
+   "column": 414,
+   "end_line": 99,
+   "end_column": 468,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-102-11"
+   },
+   "file": "main.tex",
+   "line": 99,
+   "column": 655,
+   "end_line": 99,
+   "end_column": 685,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-103-12"
+   },
+   "file": "main.tex",
+   "line": 103,
+   "column": 107,
+   "end_line": 103,
+   "end_column": 130,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-104-13"
+   },
+   "file": "main.tex",
+   "line": 103,
+   "column": 1046,
+   "end_line": 103,
+   "end_column": 1095,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-105-14"
+   },
+   "file": "main.tex",
+   "line": 115,
+   "column": 128,
+   "end_line": 115,
+   "end_column": 232,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-106-15"
+   },
+   "file": "main.tex",
+   "line": 116,
+   "column": 876,
+   "end_line": 116,
+   "end_column": 891,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-107-16"
+   },
+   "file": "main.tex",
+   "line": 116,
+   "column": 1130,
+   "end_line": 116,
+   "end_column": 1139,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-108-17"
+   },
+   "file": "main.tex",
+   "line": 116,
+   "column": 1581,
+   "end_line": 116,
+   "end_column": 1679,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-109-18"
+   },
+   "file": "main.tex",
+   "line": 119,
+   "column": 1408,
+   "end_line": 119,
+   "end_column": 1464,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-110-19"
+   },
+   "file": "main.tex",
+   "line": 129,
+   "column": 160,
+   "end_line": 129,
+   "end_column": 187,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-111-20"
+   },
+   "file": "main.tex",
+   "line": 129,
+   "column": 474,
+   "end_line": 129,
+   "end_column": 488,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-112-21"
+   },
+   "file": "main.tex",
+   "line": 143,
+   "column": 20,
+   "end_line": 143,
+   "end_column": 79,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-113-22"
+   },
+   "file": "main.tex",
+   "line": 144,
+   "column": 278,
+   "end_line": 144,
+   "end_column": 316,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-114-23"
+   },
+   "file": "main.tex",
+   "line": 148,
+   "column": 176,
+   "end_line": 148,
+   "end_column": 234,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-115-24"
+   },
+   "file": "main.tex",
+   "line": 148,
+   "column": 430,
+   "end_line": 148,
+   "end_column": 449,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-116-25"
+   },
+   "file": "main.tex",
+   "line": 150,
+   "column": 159,
+   "end_line": 150,
+   "end_column": 175,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-117-26"
+   },
+   "file": "main.tex",
+   "line": 157,
+   "column": 439,
+   "end_line": 157,
+   "end_column": 506,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-118-27"
+   },
+   "file": "main.tex",
+   "line": 157,
+   "column": 516,
+   "end_line": 157,
+   "end_column": 518,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-119-28"
+   },
+   "file": "main.tex",
+   "line": 157,
+   "column": 689,
+   "end_line": 157,
+   "end_column": 729,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-120-29"
+   },
+   "file": "main.tex",
+   "line": 168,
+   "column": 17,
+   "end_line": 168,
+   "end_column": 19,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-121-30"
+   },
+   "file": "main.tex",
+   "line": 172,
+   "column": 290,
+   "end_line": 172,
+   "end_column": 359,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-122-31"
+   },
+   "file": "main.tex",
+   "line": 172,
+   "column": 480,
+   "end_line": 172,
+   "end_column": 580,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-123-32"
+   },
+   "file": "main.tex",
+   "line": 174,
+   "column": 57,
+   "end_line": 174,
+   "end_column": 73,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-124-33"
+   },
+   "file": "main.tex",
+   "line": 174,
+   "column": 128,
+   "end_line": 174,
+   "end_column": 206,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-125-34"
+   },
+   "file": "main.tex",
+   "line": 178,
+   "column": 614,
+   "end_line": 178,
+   "end_column": 654,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-126-35"
+   },
+   "file": "main.tex",
+   "line": 178,
+   "column": 773,
+   "end_line": 178,
+   "end_column": 809,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-127-36"
+   },
+   "file": "main.tex",
+   "line": 182,
+   "column": 123,
+   "end_line": 182,
+   "end_column": 171,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-128-37"
+   },
+   "file": "main.tex",
+   "line": 187,
+   "column": 18,
+   "end_line": 187,
+   "end_column": 25,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-129-38"
+   },
+   "file": "main.tex",
+   "line": 191,
+   "column": 695,
+   "end_line": 191,
+   "end_column": 718,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-130-39"
+   },
+   "file": "main.tex",
+   "line": 196,
+   "column": 89,
+   "end_line": 196,
+   "end_column": 113,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-131-40"
+   },
+   "file": "main.tex",
+   "line": 198,
+   "column": 131,
+   "end_line": 198,
+   "end_column": 167,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-132-41"
+   },
+   "file": "main.tex",
+   "line": 204,
+   "column": 293,
+   "end_line": 204,
+   "end_column": 304,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-133-42"
+   },
+   "file": "main.tex",
+   "line": 204,
+   "column": 316,
+   "end_line": 204,
+   "end_column": 337,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-134-43"
+   },
+   "file": "main.tex",
+   "line": 213,
+   "column": 156,
+   "end_line": 213,
+   "end_column": 169,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-135-44"
+   },
+   "file": "main.tex",
+   "line": 213,
+   "column": 215,
+   "end_line": 213,
+   "end_column": 260,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-136-45"
+   },
+   "file": "main.tex",
+   "line": 215,
+   "column": 132,
+   "end_line": 215,
+   "end_column": 172,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-137-46"
+   },
+   "file": "main.tex",
+   "line": 229,
+   "column": 192,
+   "end_line": 229,
+   "end_column": 249,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-138-47"
+   },
+   "file": "main.tex",
+   "line": 229,
+   "column": 401,
+   "end_line": 229,
+   "end_column": 421,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-139-48"
+   },
+   "file": "main.tex",
+   "line": 233,
+   "column": 358,
+   "end_line": 233,
+   "end_column": 372,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-140-49"
+   },
+   "file": "main.tex",
+   "line": 233,
+   "column": 727,
+   "end_line": 233,
+   "end_column": 774,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-141-50"
+   },
+   "file": "main.tex",
+   "line": 236,
+   "column": 21,
+   "end_line": 236,
+   "end_column": 32,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-142-51"
+   },
+   "file": "main.tex",
+   "line": 236,
+   "column": 296,
+   "end_line": 236,
+   "end_column": 318,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-143-52"
+   },
+   "file": "main.tex",
+   "line": 236,
+   "column": 591,
+   "end_line": 236,
+   "end_column": 691,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-144-53"
+   },
+   "file": "main.tex",
+   "line": 236,
+   "column": 1081,
+   "end_line": 236,
+   "end_column": 1125,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-145-54"
+   },
+   "file": "main.tex",
+   "line": 237,
+   "column": 540,
+   "end_line": 237,
+   "end_column": 578,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-146-55"
+   },
+   "file": "main.tex",
+   "line": 237,
+   "column": 589,
+   "end_line": 237,
+   "end_column": 601,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-147-56"
+   },
+   "file": "main.tex",
+   "line": 243,
+   "column": 304,
+   "end_line": 243,
+   "end_column": 311,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-148-57"
+   },
+   "file": "main.tex",
+   "line": 249,
+   "column": 476,
+   "end_line": 249,
+   "end_column": 487,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-149-58"
+   },
+   "file": "main.tex",
+   "line": 249,
+   "column": 495,
+   "end_line": 249,
+   "end_column": 530,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-150-59"
+   },
+   "file": "main.tex",
+   "line": 249,
+   "column": 1264,
+   "end_line": 249,
+   "end_column": 1318,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-151-60"
+   },
+   "file": "main.tex",
+   "line": 253,
+   "column": 155,
+   "end_line": 253,
+   "end_column": 237,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-152-61"
+   },
+   "file": "main.tex",
+   "line": 253,
+   "column": 895,
+   "end_line": 253,
+   "end_column": 915,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-153-62"
+   },
+   "file": "main.tex",
+   "line": 253,
+   "column": 1308,
+   "end_line": 253,
+   "end_column": 1329,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-154-63"
+   },
+   "file": "main.tex",
+   "line": 253,
+   "column": 1444,
+   "end_line": 253,
+   "end_column": 1469,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-155-64"
+   },
+   "file": "main.tex",
+   "line": 266,
+   "column": 517,
+   "end_line": 266,
+   "end_column": 539,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-156-65"
+   },
+   "file": "main.tex",
+   "line": 266,
+   "column": 843,
+   "end_line": 266,
+   "end_column": 891,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-157-66"
+   },
+   "file": "main.tex",
+   "line": 266,
+   "column": 1286,
+   "end_line": 266,
+   "end_column": 1331,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-158-67"
+   },
+   "file": "main.tex",
+   "line": 272,
+   "column": 592,
+   "end_line": 272,
+   "end_column": 622,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-159-68"
+   },
+   "file": "main.tex",
+   "line": 272,
+   "column": 880,
+   "end_line": 272,
+   "end_column": 891,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-160-69"
+   },
+   "file": "main.tex",
+   "line": 272,
+   "column": 1026,
+   "end_line": 272,
+   "end_column": 1062,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-161-70"
+   },
+   "file": "main.tex",
+   "line": 274,
+   "column": 112,
+   "end_line": 274,
+   "end_column": 160,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-162-71"
+   },
+   "file": "main.tex",
+   "line": 274,
+   "column": 278,
+   "end_line": 274,
+   "end_column": 316,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-163-72"
+   },
+   "file": "main.tex",
+   "line": 274,
+   "column": 462,
+   "end_line": 274,
+   "end_column": 478,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-164-73"
+   },
+   "file": "main.tex",
+   "line": 274,
+   "column": 496,
+   "end_line": 274,
+   "end_column": 548,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-165-74"
+   },
+   "file": "main.tex",
+   "line": 274,
+   "column": 757,
+   "end_line": 274,
+   "end_column": 804,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-166-75"
+   },
+   "file": "main.tex",
+   "line": 274,
+   "column": 837,
+   "end_line": 274,
+   "end_column": 843,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-167-76"
+   },
+   "file": "main.tex",
+   "line": 274,
+   "column": 1141,
+   "end_line": 274,
+   "end_column": 1144,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-168-77"
+   },
+   "file": "main.tex",
+   "line": 296,
+   "column": 137,
+   "end_line": 296,
+   "end_column": 166,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-169-78"
+   },
+   "file": "main.tex",
+   "line": 320,
+   "column": 34,
+   "end_line": 320,
+   "end_column": 53,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-170-79"
+   },
+   "file": "main.tex",
+   "line": 323,
+   "column": 308,
+   "end_line": 323,
+   "end_column": 312,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-171-80"
+   },
+   "file": "main.tex",
+   "line": 323,
+   "column": 626,
+   "end_line": 323,
+   "end_column": 701,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-172-81"
+   },
+   "file": "main.tex",
+   "line": 338,
+   "column": 132,
+   "end_line": 338,
+   "end_column": 171,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-173-82"
+   },
+   "file": "main.tex",
+   "line": 338,
+   "column": 595,
+   "end_line": 338,
+   "end_column": 629,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-174-83"
+   },
+   "file": "main.tex",
+   "line": 340,
+   "column": 440,
+   "end_line": 340,
+   "end_column": 442,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-175-84"
+   },
+   "file": "main.tex",
+   "line": 343,
+   "column": 100,
+   "end_line": 343,
+   "end_column": 147,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-176-85"
+   },
+   "file": "main.tex",
+   "line": 343,
+   "column": 157,
+   "end_line": 343,
+   "end_column": 172,
+   "kind": "highlight"
+  },
+  {
+   "annotation": {
+    "nm": "fitz-A-FOEj9eZ-XsL-177-86"
+   },
+   "file": "main.tex",
+   "line": 343,
+   "column": 354,
+   "end_line": 343,
+   "end_column": 399,
+   "kind": "highlight"
+  }
+ ]
+}

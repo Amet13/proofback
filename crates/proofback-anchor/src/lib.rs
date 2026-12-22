@@ -12,6 +12,7 @@
 //! otherwise the item drops to `line`, `region` or `page`.
 
 pub mod align;
+mod bibliography;
 mod classify;
 pub mod ink;
 mod locate;
@@ -208,7 +209,7 @@ fn candidates(input: &Input<'_>, page: u32, points: &[(f32, f32)]) -> Vec<(Strin
                     let p = st.input(c.tag)?;
                     let rel = resolve_input(input.project_root, p)?;
                     let rel = rel.to_string_lossy().replace('\\', "/");
-                    input.sources.get(&rel).map(|_| rel)
+                    input.sources.is_text(&rel).then_some(rel)
                 })
                 .clone();
             if let Some(file) = file {
@@ -342,12 +343,26 @@ fn anchor_marked(
                 marked: marked_str,
             }
         }
-        None => fallback(
-            input,
-            &cands,
-            marked_str,
-            "marked text not found in the source",
-        ),
+        None => cands
+            .is_empty()
+            .then(|| bibliography::find(input.sources, &m))
+            .flatten()
+            .map_or_else(
+                || {
+                    fallback(
+                        input,
+                        &cands,
+                        marked_str.clone(),
+                        "marked text not found in the source",
+                    )
+                },
+                |(target, key)| Anchored {
+                    target: Some(target),
+                    confidence: Confidence::Line,
+                    reason: format!("bibliography entry `{key}`"),
+                    marked: marked_str.clone(),
+                },
+            ),
     }
 }
 

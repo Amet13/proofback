@@ -113,7 +113,9 @@ fn fixtures(root: &Path) -> Result<()> {
     for entry in std::fs::read_dir(&dir)? {
         let project: PathBuf = entry?.path();
         let main = project.join("main.tex");
-        if !main.is_file() {
+        // A real paper is committed as built: it needs more of TeX Live than CI has, and
+        // its marks are tied to that PDF (`fixtures/annotate_papers.py`).
+        if !main.is_file() || project.join("PREBUILT").exists() {
             continue;
         }
         let engine = std::fs::read_to_string(project.join("ENGINE"))
