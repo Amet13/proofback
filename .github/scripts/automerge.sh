@@ -103,7 +103,8 @@ behind_title="Automation pull request #$pr is behind main"
 # commit made with GITHUB_TOKEN starts no push/pull_request run, so it would never get the
 # required "CI passed" check and the merge would stall for good.
 
-gh pr merge "$pr" --squash --delete-branch
+# Only the commit that was checked above: a push since then makes the merge fail.
+gh pr merge "$pr" --squash --delete-branch --match-head-commit "$sha"
 empty="$(mktemp)"
 : > "$empty"
 bash "$here/issue.sh" "$behind_title" "$empty" > /dev/null || true
