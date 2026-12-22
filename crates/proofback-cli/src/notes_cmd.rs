@@ -8,7 +8,7 @@ use proofback_store::views::{detail, row};
 use proofback_store::{Error, Project, Result, merge_reimport, sha256_hex, slug, write_atomic};
 use proofback_synctex::SyncTex;
 
-use crate::commands::{find_synctex, now, read_limited};
+use crate::commands::{find_synctex, now, read_limited, read_synctex};
 use crate::output::{Style, table};
 use crate::{ImportArgs, git};
 
@@ -26,10 +26,8 @@ pub fn load_synctex(p: &Project, a: &ImportArgs) -> Result<Option<(PathBuf, Sync
     let Some(path) = find_synctex(p, &main_pdf, a.synctex.as_deref()) else {
         return Ok(None);
     };
-    let bytes = read_limited(&path, p.config.limits.max_synctex_mb)?;
-    let st = SyncTex::parse(bytes.as_slice(), proofback_synctex::Limits::default())
-        .map_err(|e| Error::Input(format!("{}: {e}", path.display())))?;
-    Ok(Some((path, st, sha256_hex(&bytes))))
+    let parsed = read_synctex(&path, p.config.limits.max_synctex_mb)?;
+    Ok(parsed.map(|(st, sha)| (path, st, sha)))
 }
 
 type Preview<'a> = dyn Fn(&proofback_ai::Settings) -> std::result::Result<proofback_ai::Request, proofback_ai::Error>

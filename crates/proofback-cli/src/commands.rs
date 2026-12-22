@@ -287,6 +287,22 @@ pub(crate) fn read_limited(path: &Path, max_mb: u64) -> Result<Vec<u8>> {
     Ok(data)
 }
 
+/// Parses a SyncTeX file, with the SHA-256 of its bytes. A file that cannot be parsed (a
+/// truncated build, an engine's quirk) only costs precision: warn and go on as without one.
+pub(crate) fn read_synctex(path: &Path, max_mb: u64) -> Result<Option<(SyncTex, String)>> {
+    let bytes = read_limited(path, max_mb)?;
+    match SyncTex::parse(bytes.as_slice(), proofback_synctex::Limits::default()) {
+        Ok(st) => Ok(Some((st, sha256_hex(&bytes)))),
+        Err(e) => {
+            eprintln!(
+                "warning: ignoring {}: {e}; matching by text only (rebuild with -synctex=1)",
+                path.display()
+            );
+            Ok(None)
+        }
+    }
+}
+
 /// Find the SyncTeX file for a PDF.
 pub(crate) fn find_synctex(p: &Project, pdf: &Path, explicit: Option<&Path>) -> Option<PathBuf> {
     if let Some(e) = explicit {
@@ -327,19 +343,17 @@ fn cmd_import(p: &Project, a: &ImportArgs, quiet: bool, style: &Style) -> Result
     let pdf_bytes = read_limited(&a.file, p.config.limits.max_pdf_mb)?;
     let extracted = crate::extract::extract_isolated(&a.file, &p.config.limits)?;
 
-    let synctex_path = if a.no_synctex {
+    let found = if a.no_synctex {
         None
     } else {
         find_synctex(p, &a.file, a.synctex.as_deref())
     };
-    let (synctex, synctex_sha) = match &synctex_path {
-        Some(path) => {
-            let bytes = read_limited(path, p.config.limits.max_synctex_mb)?;
-            let st = SyncTex::parse(bytes.as_slice(), proofback_synctex::Limits::default())
-                .map_err(|e| Error::Input(format!("{}: {e}", path.display())))?;
-            (Some(st), Some(sha256_hex(&bytes)))
-        }
-        None => (None, None),
+    let (synctex_path, synctex, synctex_sha) = match found {
+        Some(path) => match read_synctex(&path, p.config.limits.max_synctex_mb)? {
+            Some((st, sha)) => (Some(path), Some(st), Some(sha)),
+            None => (None, None, None),
+        },
+        None => (None, None, None),
     };
 
     let (sources, skipped) = match &a.at {
@@ -1296,6 +1310,16 @@ fn cmd_doctor(start: &Path, json: bool, review: Option<&Path>, style: &Style) ->
                     .unwrap_or_default(),
             );
             match find_synctex(p, &pdf, None) {
+                Some(st)
+                    if read_synctex(&st, p.config.limits.max_synctex_mb)
+                        .is_ok_and(|parsed| parsed.is_none()) =>
+                {
+                    checks.push((
+                        "warn",
+                        "SyncTeX",
+                        format!("{} cannot be read; rebuild with -synctex=1", st.display()),
+                    ));
+                }
                 Some(st) => {
                     let stale = std::fs::metadata(&st)
                         .and_then(|m| m.modified())

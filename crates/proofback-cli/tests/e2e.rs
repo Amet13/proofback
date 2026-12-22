@@ -1243,3 +1243,32 @@ fn status_lists_open_points_whose_text_was_edited() {
     let (_, text, _) = run(d, &["status"]);
     assert!(text.contains("edited source text but no reply"), "{text}");
 }
+
+/// A SyncTeX file that cannot be parsed costs precision, not the command.
+#[test]
+fn a_bad_synctex_file_falls_back_to_text() {
+    let Some((dir, _review)) = setup() else {
+        return;
+    };
+    let d = dir.path();
+    assert_eq!(run(d, &["init"]).0, 0);
+    std::fs::write(
+        d.join("broken.synctex"),
+        "SyncTeX Version:1\n{1\nh-nonsense\n",
+    )
+    .unwrap();
+    let (code, out, err) = run(
+        d,
+        &[
+            "import",
+            "review-ch3.pdf",
+            "--synctex",
+            "broken.synctex",
+            "--round",
+            "r1",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    assert!(err.contains("ignoring"), "{err}");
+    assert!(out.contains("text only"), "{out}");
+}

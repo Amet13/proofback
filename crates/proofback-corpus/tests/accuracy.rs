@@ -7,6 +7,7 @@
 
 use std::path::Path;
 
+use proofback_corpus::real::{evaluate_real, load_all, table};
 use proofback_corpus::{Fixture, Metrics, evaluate, generate};
 
 /// Exact-range recall without SyncTeX: 3 percentage points below the 98.7% measured
@@ -99,4 +100,24 @@ fn accuracy_gates() {
         "exact recall with SyncTeX {:.3}",
         with.exact_recall()
     );
+}
+
+/// Real arXiv papers (`fixtures/papers/`), marked at random by `PyMuPDF` with the truth read
+/// from TeX: the numbers the README leads with. Gates sit just below what was measured.
+#[test]
+fn real_papers() {
+    let Some(pdfium) = proofback_corpus::test_pdfium() else {
+        return;
+    };
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
+    let set = load_all(&fixtures.join("papers")).unwrap();
+    assert!(set.len() >= 3, "the papers are missing");
+    // Measured when the set was added: 97.7% and 95.8% exact, 0.0% and 0.8% wrong
+    // (a phrase the paper repeats word for word can point at the other copy).
+    for (use_synctex, exact_gate, wrong_gate) in [(true, 0.97, 0.005), (false, 0.95, 0.01)] {
+        let report = evaluate_real(&set, &fixtures, &pdfium, use_synctex).unwrap();
+        eprintln!("real papers, synctex {use_synctex}:\n{}", table(&report));
+        assert!(report.all.exact_recall() >= exact_gate, "{:?}", report.all);
+        assert!(report.all.wrong_rate() < wrong_gate, "{:?}", report.all);
+    }
 }

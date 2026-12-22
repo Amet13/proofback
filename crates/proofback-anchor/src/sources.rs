@@ -109,6 +109,8 @@ impl SourceFile {
 #[derive(Debug, Clone, Default)]
 pub struct Sources {
     files: BTreeMap<String, SourceFile>,
+    /// `.bib` or `.bbl` files: targets for marks in the bibliography, never matched as text.
+    bibliography: BTreeMap<String, SourceFile>,
     opts: Options,
 }
 
@@ -125,11 +127,35 @@ impl Sources {
             .into_iter()
             .map(|(k, v)| (k, SourceFile::new(v, &opts)))
             .collect();
-        Self { files, opts }
+        Self {
+            files,
+            bibliography: BTreeMap::new(),
+            opts,
+        }
     }
 
+    /// Add the project's bibliography files.
+    #[must_use]
+    pub fn with_bibliography(mut self, files: impl IntoIterator<Item = (String, String)>) -> Self {
+        self.bibliography = files
+            .into_iter()
+            .map(|(k, v)| (k, SourceFile::new(v, &self.opts)))
+            .collect();
+        self
+    }
+
+    /// Any loaded file, a bibliography file included.
     pub fn get(&self, rel: &str) -> Option<&SourceFile> {
-        self.files.get(rel)
+        self.files.get(rel).or_else(|| self.bibliography.get(rel))
+    }
+
+    /// True for a `.tex` (or Typst) source that text is matched in.
+    pub fn is_text(&self, rel: &str) -> bool {
+        self.files.contains_key(rel)
+    }
+
+    pub fn bibliography(&self) -> impl Iterator<Item = (&str, &SourceFile)> {
+        self.bibliography.iter().map(|(k, v)| (k.as_str(), v))
     }
 
     pub fn files(&self) -> impl Iterator<Item = (&str, &SourceFile)> {

@@ -153,17 +153,14 @@
 
     <section id="accuracy" aria-labelledby="acc-title">
       <h2 id="acc-title">Accuracy</h2>
-      <p class="lead">Measured on every pull request against 256 generated annotations on 3 LaTeX projects and 1 Typst project. A change that pushes wrong matches above 1% does not merge.</p>
+      <p class="lead">Measured on every pull request against 261 marks placed at random by a script in three real arXiv papers. A change that pushes wrong matches to 1% or more does not merge.</p>
       <table class="tbl">
         <thead><tr><th scope="col">Result</th><th scope="col" class="num">With SyncTeX</th><th scope="col" class="num">PDF only</th></tr></thead>
         <tbody>
-          <tr><td>Exact words</td><td class="num" data-label="With SyncTeX">97.8%</td><td class="num" data-label="PDF only">98.7%</td></tr>
-          <tr><td>Right line</td><td class="num" data-label="With SyncTeX">99.6%</td><td class="num" data-label="PDF only">98.0%</td></tr>
-          <tr><td>Wrong place</td><td class="num" data-label="With SyncTeX">0.4%</td><td class="num" data-label="PDF only">0%</td></tr>
-          <tr><td>Left to you (page only)</td><td class="num" data-label="With SyncTeX">0%</td><td class="num" data-label="PDF only">2.0%</td></tr>
-        </tbody>
-        <tbody>
-          <tr><td>Real-world PDFs (0 items)</td><td class="num" data-label="With SyncTeX">no data yet</td><td class="num" data-label="PDF only">no data yet</td></tr>
+          <tr><td>Exact words</td><td class="num" data-label="With SyncTeX">97.7%</td><td class="num" data-label="PDF only">95.8%</td></tr>
+          <tr><td>Right line</td><td class="num" data-label="With SyncTeX">100%</td><td class="num" data-label="PDF only">95.8%</td></tr>
+          <tr><td>Wrong place</td><td class="num" data-label="With SyncTeX">0%</td><td class="num" data-label="PDF only">0.8%</td></tr>
+          <tr><td>Left to you (page only)</td><td class="num" data-label="With SyncTeX">0%</td><td class="num" data-label="PDF only">3.4%</td></tr>
         </tbody>
       </table>
       <p class="small">Word and Typst round trips: 100% exact. A 322-page thesis with 500 notes imports in about 0.3 seconds.</p>

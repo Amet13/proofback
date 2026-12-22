@@ -147,7 +147,16 @@ impl Project {
         let mut skipped = Vec::new();
         let max = self.config.limits.max_source_mb * 1024 * 1024;
         collect(&self.root, &self.root, &mut files, &mut skipped, max)?;
-        Ok((Sources::new(files), skipped))
+        // Marks in the bibliography point to `.bib` entries, or to the `.bbl` when the
+        // project ships no `.bib`.
+        let is = |name: &str, ext: &str| Path::new(name).extension().is_some_and(|x| x == ext);
+        let (mut bibliography, files): (Vec<_>, Vec<_>) = files
+            .into_iter()
+            .partition(|(name, _)| is(name, "bib") || is(name, "bbl"));
+        if bibliography.iter().any(|(name, _)| is(name, "bib")) {
+            bibliography.retain(|(name, _)| is(name, "bib"));
+        }
+        Ok((Sources::new(files).with_bibliography(bibliography), skipped))
     }
 
     /// Load all rounds, sorted by name.
@@ -305,7 +314,7 @@ fn collect(
             collect(root, &path, out, skipped, max)?;
         } else if path
             .extension()
-            .is_some_and(|x| x == "tex" || x == "ltx" || x == "typ")
+            .is_some_and(|x| ["tex", "ltx", "typ", "bib", "bbl"].iter().any(|e| x == *e))
         {
             let rel = path
                 .strip_prefix(root)
