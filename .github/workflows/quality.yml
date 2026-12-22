@@ -1,0 +1,72 @@
+# Coverage and mutation testing, weekly and on demand: reports to read, never a pull request
+# check. Shared by paperlock, proofback and overfull (paper-pipeline/shared/quality.yml).
+name: Quality
+
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+      - run: cargo install cargo-llvm-cov --version 0.9.4 --locked
+      # proofback's tests read PDFs with a pinned PDFium.
+      - run: |
+          if [ -d xtask ]; then cargo xtask pdfium; fi
+      - run: |
+          cargo llvm-cov --workspace --locked --summary-only | tee coverage.txt
+          { echo '```'; cat coverage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  mutants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - run: cargo install cargo-mutants --version 27.1.0 --locked
+      - run: |
+          if [ -d xtask ]; then cargo xtask pdfium; fi
+      # A whole workspace takes hours, so only the Rust code changed in the last 8 days.
+      - run: |
+          base="$(git rev-list -1 --before='8 days ago' HEAD)"
+          base="${base:-$(git hash-object -t tree /dev/null)}"
+          git diff "$base" HEAD -- '*.rs' > "$RUNNER_TEMP/week.diff"
+          if [ ! -s "$RUNNER_TEMP/week.diff" ]; then
+            echo "No Rust code changed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          status=0
+          cargo mutants --in-diff "$RUNNER_TEMP/week.diff" --workspace || status=$?
+          {
+            echo 'Changes no test noticed:'
+            echo '```'
+            cat mutants.out/missed.txt mutants.out/timeout.txt 2>/dev/null
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # 2 (missed) and 3 (timeout) are findings, listed above; anything else failed.
+          case "$status" in 0 | 2 | 3) ;; *) exit "$status" ;; esac

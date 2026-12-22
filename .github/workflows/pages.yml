@@ -1,13 +1,13 @@
 name: Website
 
 on:
-  # Branch pushes, not pull_request: see rust.yml.
+  # Branch pushes, not pull_request: see ci.yml.
   push:
     branches: [main, 'claude/**', 'dependabot/**']
     paths: ["site/**", "tools/**", "crates/**", "xtask/**", "npm/**", "fixtures/**", "Cargo.toml", "Cargo.lock", ".github/workflows/pages.yml"]
   # A merge made with GITHUB_TOKEN starts no push workflow, so also deploy when CI finishes on main.
   workflow_run:
-    workflows: [Rust]
+    workflows: [CI]
     types: [completed]
     branches: [main]
   workflow_dispatch:

@@ -52,7 +52,7 @@ class CiChanges(unittest.TestCase):
         self.assertEqual(selected(["integrations/vscode/package.json"]), {"vscode"})
 
     def test_workflow_or_script_runs_everything(self):
-        self.assertEqual(selected([".github/workflows/rust.yml"]), set(JOBS))
+        self.assertEqual(selected([".github/workflows/ci.yml"]), set(JOBS))
         self.assertEqual(selected([".github/scripts/ci-changes.sh"]), set(JOBS))
 
     def test_unknown_base_runs_everything(self):

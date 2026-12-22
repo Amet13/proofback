@@ -27,7 +27,7 @@ version and the draft notes, and is closed when the release is published.
 
 ## Entry checklist (before the release starts)
 
-- [ ] `main` is green: Rust (lint, test on Linux, Windows and macOS, msrv, wasm, deny, fixtures, vscode), Website, CodeQL, fuzz.
+- [ ] `main` is green: CI (lint, test on Linux, Windows and macOS, msrv, wasm, deny, fixtures, vscode), Website, CodeQL, fuzz.
 - [ ] `## Unreleased` covers every user-visible change since the last tag, in one `Added`, `Changed` and `Fixed` section each.
 - [ ] `docs/reference.md`, `docs/stability.md` and `site/schema` match the behaviour; `docs/interop.md` matches overfull's copy.
 - [ ] The level follows semver: additions only for patch and minor; `schema_version` unchanged.
@@ -39,8 +39,8 @@ version and the draft notes, and is closed when the release is published.
 
 ## Gates (all required, none skippable)
 
-1. Pull request Rust checks passed (Linux).
-2. The full Rust run on `main` passed on the release commit, macOS and Windows included.
+1. Pull request CI checks passed (Linux).
+2. The full CI run on `main` passed on the release commit, macOS and Windows included.
 3. CodeQL has no new alert on `main`.
 4. Accuracy and performance tests in `proofback-corpus` pass.
 5. The Release workflow's `prepare` job: every version field, `Cargo.lock` and `CHANGELOG.md` agree.

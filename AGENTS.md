@@ -42,7 +42,7 @@ cargo xtask schema            # after changing proofback-model
 
 ## CI minutes (free plan)
 
-- Fix a red PR by pushing a fix; never re-run an unchanged commit, never dispatch `rust.yml`
+- Fix a red PR by pushing a fix; never re-run an unchanged commit, never dispatch `ci.yml`
   (a dispatched run does not satisfy the required checks) and never use "Update branch".
   If a PR head has no push-triggered run (bot merge commit), push a small genuine commit
   (a CHANGELOG line), never an empty one.
@@ -86,4 +86,4 @@ over `assert!(x.is_empty())`. Run the checks again after merging main.
 
 ## Shared files
 
-These files are copies from the hub, [paper-pipeline](https://github.com/Amet13/paper-pipeline) (`shared/MANIFEST` lists them): `CODE_OF_CONDUCT.md`, `docs/repo-standards.md`, `.github/scripts/issue.sh`, `.github/scripts/label-dependabot.sh` and the site CSS `pipeline.shared.css`. Change them there and run `scripts/sync-shared.sh`, never here. The shared Rust code is the `pipeline-core` crate in the hub.
+These files are copies from the hub, [paper-pipeline](https://github.com/Amet13/paper-pipeline) (`shared/MANIFEST` lists them): `CODE_OF_CONDUCT.md`, `docs/repo-standards.md`, `.github/scripts/issue.sh`, `.github/scripts/label-dependabot.sh`, the site files, and the automation workflows and scripts (merge, release proposal, watchdog, quality). Change them there and run `scripts/sync-shared.sh`, never here. The shared Rust code is the `pipeline-core` crate in the hub.

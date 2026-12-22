@@ -1,10 +1,10 @@
 # Merges a pull request labelled `automerge` (Dependabot patch and minor updates) once
-# every check on its head commit has passed. It runs after Rust or Website finishes
+# every check on its head commit has passed. It runs after CI or Website finishes
 # (whichever is last sees every check done), never checks out
 # the pull request's code, and skips pull requests from forks. Without it, every passing
 # weekly update waits for a person.
 #
-# A merge made with GITHUB_TOKEN starts no workflows, so after merging it starts Rust on
+# A merge made with GITHUB_TOKEN starts no workflows, so after merging it starts CI on
 # main itself (.github/scripts/automerge.sh).
 name: Automerge
 
@@ -20,7 +20,7 @@ on:
   pull_request:
     types: [opened, reopened, ready_for_review, labeled]
   workflow_run:
-    workflows: [Rust, Website]
+    workflows: [CI, Website]
     types: [completed]
 
 permissions:
@@ -68,7 +68,7 @@ jobs:
         run: bash .github/scripts/label-agent.sh "$BRANCH" "$SHA"
       - name: Label Dependabot's patch and minor updates
         if: github.event_name == 'workflow_run'
-        # Runs here, after Rust passed, instead of in a pull_request_target workflow
+        # Runs here, after CI passed, instead of in a pull_request_target workflow
         # (which never started: startup_failure on every run).
         env:
           GH_TOKEN: ${{ github.token }}

@@ -19,7 +19,7 @@ if [[ -z "$base" || "$base" =~ ^0+$ ]] || ! files=$(git diff --name-only "$base"
 fi
 
 # This script and the workflow change what runs, so they select everything.
-if grep -qE '^(\.github/workflows/rust\.yml|\.github/scripts/ci-changes\.sh)$' <<<"$files"; then
+if grep -qE '^(\.github/workflows/ci\.yml|\.github/scripts/ci-changes\.sh)$' <<<"$files"; then
   all
   exit 0
 fi

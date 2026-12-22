@@ -69,7 +69,7 @@ python3 packaging/check-release-files.py <folder> <version>
 
 ## Continuous integration
 
-`.github/workflows/rust.yml` runs only the jobs a commit needs. Its first job,
+`.github/workflows/ci.yml` runs only the jobs a commit needs. Its first job,
 `changes`, runs `.github/scripts/ci-changes.sh` on the commit's changed files:
 
 | Job | Runs when these change |
@@ -128,11 +128,11 @@ Workflows keep routine work off a person's list:
 - **Automerge** first labels Dependabot's weekly pull request `automerge` when its
   description lists no major update (major updates, and descriptions it cannot read, wait
   for a person), then merges a labelled pull request (opened by the owner, a workflow or
-  Dependabot) once every check on its head commit has passed, then starts Rust on `main`.
+  Dependabot) once every check on its head commit has passed, then starts CI on `main`.
   A pull request behind `main` is not merged: an issue asks for "Update branch".
-- **Watchdog** opens "Automation failed: <workflow>" when Rust, Release, Fuzz or Website
+- **Watchdog** opens "Automation failed: <workflow>" when CI, Release, Fuzz or Website
   fails on `main`, on a schedule or on a tag, and closes it when the next run succeeds.
 - **Release proposal** runs every Monday and, when `## Unreleased` has entries and shipped
   files changed, starts the Release workflow itself: a patch at least 7 days and a minor
-  (it has an `### Added` section) at least 14 days after the last release, only when Rust
+  (it has an `### Added` section) at least 14 days after the last release, only when CI
   passed on `main`, never a major one.

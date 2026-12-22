@@ -4,7 +4,7 @@
 #   - patch at least 7 days after the last release; minor (an `### Added` section) at least
 #     14 days after it; never major (a major release is started by the release-readiness
 #     agent after the checklist in RELEASING.md);
-#   - only when Rust (the full CI) passed on the head of the default branch.
+#   - only when CI passed on the head of the default branch.
 # it opens a `Release due` issue; release-pr.sh (run with a real token) opens the version-bump
 # pull request, which merges itself and then builds, tags and publishes. A run started by
 # hand skips the wait but not the other checks.
@@ -40,8 +40,8 @@ jobs:
             echo "Nothing to release."
             exit 0
           fi
-          tag="$(git describe --tags --abbrev=0)"
-          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+          tag="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$tag" ]; then
             age=$(( ( $(date +%s) - $(git log -1 --format=%ct "$tag") ) / 86400 ))
             need=7; [ "$level" = minor ] && need=14
             if [ "$age" -lt "$need" ]; then
@@ -49,10 +49,10 @@ jobs:
               exit 0
             fi
           fi
-          ok="$(gh api "repos/$GH_REPO/actions/workflows/rust.yml/runs?head_sha=$GITHUB_SHA&per_page=50" \
+          ok="$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=50" \
             --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')"
           if [ "$ok" -eq 0 ]; then
-            echo "Rust has not passed on $GITHUB_SHA; the next run tries again."
+            echo "CI has not passed on $GITHUB_SHA; the next run tries again."
             exit 0
           fi
           running="$(gh run list --workflow release.yml --json status --jq '[.[] | select(.status != "completed")] | length')"

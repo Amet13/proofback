@@ -1,4 +1,4 @@
-name: Rust
+name: CI
 
 on:
   # Branches of agents and Dependabot are pushed, not `pull_request` runs: GitHub holds the
