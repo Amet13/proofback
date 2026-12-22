@@ -5,6 +5,12 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+## 0.6.0 (2026-12-22)
+
+### Added
+
+- Review import groups near-identical points raised by several reviewers into one item (reviewer `Reviewer 1, Reviewer 2`), so one reply answers all of them. A reviewer's own points are never merged.
+
 ### Changed
 
 - New website design: the home page shows your source, what the tool says about it and the fix, in white and dark green.
@@ -18,8 +24,6 @@ the JSON schema is versioned separately (`schema_version` in round files).
 - The first `import` in a paper's folder sets up `.proofback/` itself; the README's first command failed with "run `proofback init` first".
 - Finding the main file skips a commented-out `\documentclass`, so a notes file no longer wins over the paper.
 - A LuaLaTeX `.synctex.gz` no longer fails with "malformed SyncTeX record": LuaTeX writes negative line numbers for nodes it creates, which are now read as "no source line".
-
-- Review import groups near-identical points raised by several reviewers into one item (reviewer `Reviewer 1, Reviewer 2`), so one reply answers all of them. A reviewer's own points are never merged.
 
 ## 0.4.0 (2026-12-15)
 

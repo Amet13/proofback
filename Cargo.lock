@@ -2761,7 +2761,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-ai"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "base64 0.23.1",
  "proptest",
@@ -2773,7 +2773,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-anchor"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "proofback-model",
  "proofback-pdf",
@@ -2784,7 +2784,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-cli"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "clap",
  "lopdf",
@@ -2809,7 +2809,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-corpus"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "lopdf",
  "pdfium-render",
@@ -2828,7 +2828,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-docx"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "proofback-anchor",
  "proofback-model",
@@ -2841,7 +2841,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-emit"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "proofback-model",
  "proofback-pdf",
@@ -2850,7 +2850,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-mcp"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "proofback-anchor",
  "proofback-emit",
@@ -2862,7 +2862,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-model"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "proptest",
  "schemars",
@@ -2874,7 +2874,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-notes"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "proofback-anchor",
  "proofback-model",
@@ -2888,7 +2888,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-pdf"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "lopdf",
  "pdfium-render",
@@ -2898,7 +2898,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-store"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "pipeline-core",
  "proofback-anchor",
@@ -2914,7 +2914,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-synctex"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "flate2",
  "memchr",
@@ -2924,7 +2924,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-tex"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "proptest",
  "unicode-normalization",
@@ -2932,7 +2932,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-typst"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "proofback-anchor",
  "proofback-model",
@@ -2946,7 +2946,7 @@ dependencies = [
 
 [[package]]
 name = "proofback-wasm"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "pdfium-render",
  "proofback-anchor",
@@ -5423,7 +5423,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "proofback-anchor",
