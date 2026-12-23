@@ -319,7 +319,7 @@ fn anchor_marked(
         let near = || Near::find(input, &m).and_then(|near| near.align(input, &m));
         align_text_only(input, &m).or_else(|| input.synctex.is_none().then(near).flatten())
     } else {
-        align_in_windows(input, &m, &cands)
+        align_in_windows(input, &m, &cands).or_else(|| align_before(input, &m, &cands))
     };
     match found {
         Some((file, range, mut confidence, reason)) => {
@@ -626,6 +626,25 @@ fn windows_for(input: &Input<'_>, cands: &[(String, u32, f32)]) -> Vec<(String, 
 }
 
 type Found = (String, Range<usize>, Confidence, String);
+
+/// How far above the SyncTeX line a mark may be found: the length of a long caption.
+const ARGUMENT_LINES: u32 = 40;
+
+/// SyncTeX names the line that closes a long argument (a caption, a footnote), which can be
+/// far below the marked text. Looks there for text that the windows do not hold.
+fn align_before(input: &Input<'_>, m: &MarkedText, cands: &[(String, u32, f32)]) -> Option<Found> {
+    let (file, line, _) = cands.first()?;
+    let above = |found: &Found| {
+        &found.0 == file
+            && input.sources.get(file).is_some_and(|src| {
+                let at = src.line_col(found.1.start).0;
+                (line.saturating_sub(ARGUMENT_LINES)..=*line).contains(&at)
+            })
+    };
+    align_text_only(input, m)
+        .filter(above)
+        .or_else(|| Near::find(input, m)?.align(input, m).filter(above))
+}
 
 fn max_cost_for(len: usize) -> usize {
     if len < 6 { 0 } else { (len * 12 / 100).max(1) }
@@ -1213,5 +1232,23 @@ mod tests {
             )
             .is_none()
         );
+    }
+
+    #[test]
+    fn a_mark_far_above_its_synctex_line_is_found() {
+        let body = "\\caption{Curves for our method with synthetic feedback.\n\nMore.\n\n\n\n\n\n\nThe end.}\n";
+        let sources = Sources::new(vec![("a.tex".into(), body.into())]);
+        let texts = HashMap::new();
+        let inp = input(&sources, &texts);
+        let m = marked("Curves for ", "our method with synthetic feedback", ".");
+        let at = |line| {
+            let cands = [("a.tex".to_owned(), line, 1.0)];
+            align_in_windows(&inp, &m, &cands).or_else(|| align_before(&inp, &m, &cands))
+        };
+        let (_, range, _, _) = at(10).unwrap();
+        assert_eq!(&body[range], "our method with synthetic feedback");
+        // Text below the SyncTeX line is not inside an argument that closes there.
+        let cands = [("a.tex".to_owned(), 0, 1.0)];
+        assert!(align_before(&inp, &m, &cands).is_none());
     }
 }

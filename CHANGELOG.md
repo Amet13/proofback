@@ -5,6 +5,10 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ## Unreleased
 
+### Fixed
+
+- A mark in a long caption or footnote now lands on the marked text instead of the line that closes the argument.
+
 ## 0.6.0 (2026-12-22)
 
 ### Added
