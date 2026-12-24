@@ -1251,4 +1251,23 @@ mod tests {
         let cands = [("a.tex".to_owned(), 0, 1.0)];
         assert!(align_before(&inp, &m, &cands).is_none());
     }
+
+    #[test]
+    fn anchoring_looks_above_the_synctex_line_of_a_long_argument() {
+        let body = "\\caption{Curves for our method with synthetic feedback.\n\nMore.\n\n\n\n\n\n\nThe end.}\n";
+        let sources = Sources::new(vec![("a.tex".into(), body.into())]);
+        let texts = HashMap::new();
+        // One box at (72bp, 72bp), recorded for line 10: the line that closes the caption.
+        let data = "SyncTeX Version:1\nInput:1:./a.tex\nUnit:1\nContent:\n{1\n\
+                    (1,10:4736286,4736286:6578176,657818,0\n)\n}1\nPostamble:\n";
+        let st = SyncTex::parse(data.as_bytes(), proofback_synctex::Limits::default()).unwrap();
+        let mut inp = input(&sources, &texts);
+        inp.synctex = Some(&st);
+        let points = [(80.0, 68.0)];
+        assert_eq!(candidates(&inp, 1, &points)[0].1, 10);
+        let m = marked("Curves for ", "our method with synthetic feedback", ".");
+        let found = anchor_marked(&inp, 1, Some(m), &points, false, Kind::Highlight);
+        assert!(found.target.is_some());
+        assert_eq!(found.confidence, Confidence::Exact);
+    }
 }
