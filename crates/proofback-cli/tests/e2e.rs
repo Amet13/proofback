@@ -280,6 +280,26 @@ fn meta_review_required_changes_are_mandatory_and_gate() {
 }
 
 #[test]
+fn letter_keeps_the_order_of_the_review() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = tmp.path();
+    std::fs::write(
+        d.join("main.tex"),
+        "\\documentclass{article}\n\\begin{document}\nText.\n\\end{document}\n",
+    )
+    .unwrap();
+    let points: Vec<String> = (1..=8).map(|n| format!("Point number {n}?")).collect();
+    let review = format!("Reviewer 1\nQuestions:\n- {}\n", points.join("\n- "));
+    std::fs::write(d.join("rev.txt"), review).unwrap();
+    let (code, _, err) = run(d, &["import", "rev.txt", "--reviews"]);
+    assert_eq!(code, 0, "{err}");
+    let (code, letter, err) = run(d, &["letter"]);
+    assert_eq!(code, 0, "{err}");
+    let at: Vec<usize> = points.iter().map(|p| letter.find(p).unwrap()).collect();
+    assert!(at.is_sorted(), "{letter}");
+}
+
+#[test]
 fn first_import_needs_no_init() {
     let Some((dir, _review)) = setup() else {
         return;

@@ -334,7 +334,10 @@ impl Server {
 
     fn export(&self, a: &Value) -> Result<Value, Error> {
         let rounds = self.rounds()?;
-        let items: Vec<&Item> = rounds.iter().flat_map(|r| r.items.iter()).collect();
+        let items: Vec<&Item> = rounds
+            .iter()
+            .flat_map(RoundFile::items_in_reading_order)
+            .collect();
         let format = a
             .get("format")
             .and_then(Value::as_str)
