@@ -43,6 +43,29 @@ impl RoundFile {
         }
     }
 
+    /// The items in the order the reviewer wrote them: by line of the notes, or by page and
+    /// from the top down in a PDF. The file itself is sorted by id.
+    pub fn items_in_reading_order(&self) -> Vec<&Item> {
+        let mut items: Vec<&Item> = self.items.iter().collect();
+        items.sort_by(|a, b| match (&a.origin, &b.origin) {
+            (Origin::Notes { line: a, .. }, Origin::Notes { line: b, .. }) => a.cmp(b),
+            (
+                Origin::Pdf {
+                    page: pa, rect: ra, ..
+                },
+                Origin::Pdf {
+                    page: pb, rect: rb, ..
+                },
+            ) => pa
+                .cmp(pb)
+                .then(rb[3].total_cmp(&ra[3]))
+                .then(ra[0].total_cmp(&rb[0])),
+            // A round has one kind of origin.
+            _ => std::cmp::Ordering::Equal,
+        });
+        items
+    }
+
     /// Deterministic JSON: items sorted by id, two-space indent, trailing newline.
     pub fn to_json(&self) -> String {
         let mut copy = self.clone();

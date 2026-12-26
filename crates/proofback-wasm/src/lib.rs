@@ -229,7 +229,7 @@ pub fn patch(round_json: &str, sources_json: &str, ids_json: &str) -> Result<Str
 #[wasm_bindgen]
 pub fn export_round(round_json: &str, format: &str) -> Result<String, JsError> {
     let rf = round_from(round_json)?;
-    let items: Vec<&Item> = rf.items.iter().collect();
+    let items = rf.items_in_reading_order();
     Ok(match format {
         "markdown" => markdown_checklist(&items),
         "letter_markdown" => letter(&items, "Response to the review", LetterFormat::Markdown),

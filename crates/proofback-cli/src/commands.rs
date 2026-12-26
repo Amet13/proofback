@@ -619,7 +619,7 @@ fn filtered<'a>(rounds: &'a [RoundFile], a: &ListArgs) -> Result<Vec<&'a Item>> 
     Ok(rounds
         .iter()
         .filter(|r| a.round.as_ref().is_none_or(|n| &r.round.name == n))
-        .flat_map(|r| r.items.iter())
+        .flat_map(RoundFile::items_in_reading_order)
         .filter(|i| statuses.is_empty() || statuses.contains(&i.status))
         .filter(|i| a.kind.is_empty() || a.kind.iter().any(|k| k == i.kind.as_str()))
         .filter(|i| {
@@ -698,7 +698,6 @@ fn sort_items(items: &mut [&Item], mandatory: &BTreeSet<String>) {
             .cmp(&mandatory.contains(&a.id.to_string()))
             .then(ka.is_none().cmp(&kb.is_none()))
             .then(ka.cmp(&kb))
-            .then(a.id.cmp(&b.id))
     });
 }
 
@@ -984,7 +983,7 @@ fn select_round_items<'a>(rounds: &'a [RoundFile], round: Option<&str>) -> Vec<&
     rounds
         .iter()
         .filter(|r| round.is_none_or(|n| r.round.name == n))
-        .flat_map(|r| r.items.iter())
+        .flat_map(RoundFile::items_in_reading_order)
         .collect()
 }
 
