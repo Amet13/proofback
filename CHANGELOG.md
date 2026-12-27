@@ -8,7 +8,7 @@ the JSON schema is versioned separately (`schema_version` in round files).
 ### Fixed
 
 - A mark in a long caption or footnote now lands on the marked text instead of the line that closes the argument.
-- The response letter lists review points in the order the reviewer wrote them (PDF marks by page, top down), not in the order of their internal ids.
+- The response letter lists review points in reading order (notes by line, PDF marks by page and column, DOCX comments and changes by their place in the sources), not in the order of their internal ids.
 
 ## 0.6.0 (2026-12-22)
 
