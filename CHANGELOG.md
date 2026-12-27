@@ -7,6 +7,7 @@ the JSON schema is versioned separately (`schema_version` in round files).
 
 ### Fixed
 
+- `letter --rebuttal` puts a point that several reviewers raised in each reviewer's section and counts it toward each limit, not in a separate `Reviewer 1, Reviewer 2` section.
 - A mark in a long caption or footnote now lands on the marked text instead of the line that closes the argument.
 - The response letter lists review points in reading order (notes by line, PDF marks by page and column, DOCX comments and changes by their place in the sources), not in the order of their internal ids.
 

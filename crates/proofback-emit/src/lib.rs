@@ -195,10 +195,20 @@ impl Rebuttal {
 pub fn rebuttal(items: &[&Item], title: &str, limit: Option<RebuttalLimit>) -> Rebuttal {
     let mut groups: Vec<(String, Vec<&Item>)> = Vec::new();
     for it in items {
-        let who = it.author.clone().unwrap_or_else(|| "Reviewer".into());
-        match groups.iter_mut().find(|(n, _)| *n == who) {
-            Some((_, v)) => v.push(it),
-            None => groups.push((who, vec![it])),
+        let who = it.author.as_deref().unwrap_or("Reviewer");
+        // A point several reviewers raised (`Reviewer 1, Reviewer 2`) goes to each of
+        // them: the reply is posted under every review and counts toward its limit.
+        // Other names with a comma ("Doe, Jane") are one person.
+        let names: Vec<&str> = if who.split(", ").all(|n| n.starts_with("Reviewer ")) {
+            who.split(", ").collect()
+        } else {
+            vec![who]
+        };
+        for name in names {
+            match groups.iter_mut().find(|(n, _)| n == name) {
+                Some((_, v)) => v.push(it),
+                None => groups.push((name.to_owned(), vec![it])),
+            }
         }
     }
     let mut md = format!("# {}\n\n", md_escape(title));
@@ -598,6 +608,18 @@ mod tests {
             tex_escape("\\input{/etc/passwd}"),
             "\\textbackslash{}input\\{/etc/passwd\\}"
         );
+    }
+
+    #[test]
+    fn rebuttal_gives_a_shared_point_to_each_reviewer() {
+        let mut a = item();
+        a.author = Some("Reviewer 1, Reviewer 2".into());
+        let mut b = item();
+        b.author = Some("Doe, Jane".into());
+        let r = rebuttal(&[&a, &b], "R", None);
+        let names: Vec<&str> = r.reviewers.iter().map(|r| r.name.as_str()).collect();
+        assert_eq!(names, ["Reviewer 1", "Reviewer 2", "Doe, Jane"]);
+        assert_eq!(r.reviewers[1].points, 1);
     }
 
     #[test]
