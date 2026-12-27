@@ -43,26 +43,45 @@ impl RoundFile {
         }
     }
 
-    /// The items in the order the reviewer wrote them: by line of the notes, or by page and
-    /// from the top down in a PDF. The file itself is sorted by id.
+    /// The items in reading order: by line of the notes, by page of a PDF, or by place in
+    /// the sources. The file itself is sorted by id.
     pub fn items_in_reading_order(&self) -> Vec<&Item> {
+        fn in_review(i: &Item) -> (u32, f32, f32) {
+            match &i.origin {
+                Origin::Notes { line, .. } => (*line, 0.0, 0.0),
+                Origin::Pdf { page, rect, .. } => (*page, -rect[3], rect[0]),
+                Origin::Docx { .. } => (0, 0.0, 0.0),
+            }
+        }
+        // Items with no place in the sources go last.
+        fn in_sources(i: &Item) -> (bool, &str, usize) {
+            i.target
+                .as_ref()
+                .map_or((true, "", 0), |t| (false, t.file.as_str(), t.range.start))
+        }
         let mut items: Vec<&Item> = self.items.iter().collect();
-        items.sort_by(|a, b| match (&a.origin, &b.origin) {
-            (Origin::Notes { line: a, .. }, Origin::Notes { line: b, .. }) => a.cmp(b),
-            (
-                Origin::Pdf {
-                    page: pa, rect: ra, ..
-                },
-                Origin::Pdf {
-                    page: pb, rect: rb, ..
-                },
-            ) => pa
-                .cmp(pb)
-                .then(rb[3].total_cmp(&ra[3]))
-                .then(ra[0].total_cmp(&rb[0])),
-            // A round has one kind of origin.
-            _ => std::cmp::Ordering::Equal,
+        items.sort_by(|a, b| {
+            let (x, y) = (in_review(a), in_review(b));
+            x.0.cmp(&y.0)
+                .then(x.1.total_cmp(&y.1))
+                .then(x.2.total_cmp(&y.2))
+                .then_with(|| in_sources(a).cmp(&in_sources(b)))
         });
+        // Top down is wrong on a two-column page. The order of the source is right there,
+        // as long as every mark on the page is in one file.
+        for page in items.chunk_by_mut(|a, b| {
+            matches!((&a.origin, &b.origin),
+                (Origin::Pdf { page: x, .. }, Origin::Pdf { page: y, .. }) if x == y)
+        }) {
+            let file = page[0].target.as_ref().map(|t| &t.file);
+            if file.is_some()
+                && page
+                    .iter()
+                    .all(|i| i.target.as_ref().map(|t| &t.file) == file)
+            {
+                page.sort_by_key(|i| in_sources(i));
+            }
+        }
         items
     }
 
@@ -533,6 +552,54 @@ mod tests {
         assert_eq!(back.to_json(), a);
         assert!(a.ends_with("}\n"));
         assert!(a.find("pb_00000000").unwrap() < a.find("pb_zzzzzzzz").unwrap());
+    }
+
+    /// `name` is the mark's place in the reader's order, `start` its place in the source.
+    fn ordered(marks: &[(&str, usize, Origin)]) -> Vec<String> {
+        let mut file = sample_file();
+        file.items = marks
+            .iter()
+            .map(|(name, start, origin)| {
+                let mut item = sample_item(name);
+                item.target.as_mut().unwrap().range.start = *start;
+                item.origin = origin.clone();
+                item
+            })
+            .collect();
+        file.items_in_reading_order()
+            .iter()
+            .map(|i| i.id.to_string())
+            .collect()
+    }
+
+    #[test]
+    fn two_column_and_docx_reading_order() {
+        let pdf = |rect| Origin::Pdf {
+            page: 1,
+            subtype: "Highlight".into(),
+            nm: None,
+            quads: vec![],
+            rect,
+            marked_text: String::new(),
+            color: None,
+        };
+        // The right column starts higher on the page than the end of the left one.
+        let got = ordered(&[
+            ("pb_00000002", 900, pdf([320.0, 690.0, 500.0, 700.0])),
+            ("pb_00000001", 100, pdf([60.0, 90.0, 240.0, 100.0])),
+        ]);
+        assert_eq!(got, ["pb_00000001", "pb_00000002"]);
+
+        let docx = |word_id: &str| Origin::Docx {
+            change: "comment".into(),
+            word_id: word_id.into(),
+            bookmark: None,
+        };
+        let got = ordered(&[
+            ("pb_00000002", 900, docx("0")),
+            ("pb_00000001", 100, docx("1")),
+        ]);
+        assert_eq!(got, ["pb_00000001", "pb_00000002"]);
     }
 
     #[test]
