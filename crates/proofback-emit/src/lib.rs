@@ -196,10 +196,12 @@ pub fn rebuttal(items: &[&Item], title: &str, limit: Option<RebuttalLimit>) -> R
     let mut groups: Vec<(String, Vec<&Item>)> = Vec::new();
     for it in items {
         let who = it.author.as_deref().unwrap_or("Reviewer");
-        // A point several reviewers raised (`Reviewer 1, Reviewer 2`) goes to each of
-        // them: the reply is posted under every review and counts toward its limit.
-        // Other names with a comma ("Doe, Jane") are one person.
-        let names: Vec<&str> = if who.split(", ").all(|n| n.starts_with("Reviewer ")) {
+        // A point several reviewers raised (`Reviewer 1, Reviewer 2`, or a reviewer and
+        // the meta-review) goes to each of them: the reply is posted under every review
+        // and counts toward its limit. Other names with a comma ("Doe, Jane") are one
+        // person.
+        let shared = |n: &str| n.starts_with("Reviewer ") || n == "Meta-review";
+        let names: Vec<&str> = if who.split(", ").all(shared) {
             who.split(", ").collect()
         } else {
             vec![who]
@@ -620,6 +622,11 @@ mod tests {
         let names: Vec<&str> = r.reviewers.iter().map(|r| r.name.as_str()).collect();
         assert_eq!(names, ["Reviewer 1", "Reviewer 2", "Doe, Jane"]);
         assert_eq!(r.reviewers[1].points, 1);
+
+        a.author = Some("Meta-review, Reviewer 1".into());
+        let r = rebuttal(&[&a], "R", None);
+        let names: Vec<&str> = r.reviewers.iter().map(|r| r.name.as_str()).collect();
+        assert_eq!(names, ["Meta-review", "Reviewer 1"]);
     }
 
     #[test]
