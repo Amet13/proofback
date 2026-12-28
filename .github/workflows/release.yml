@@ -141,10 +141,10 @@ jobs:
       - name: Install zig and cargo-zigbuild (Linux)
         if: matrix.glibc
         run: python3 -m pip install --user --require-hashes --break-system-packages -r .github/requirements-release.txt || python3 -m pip install --user --require-hashes -r .github/requirements-release.txt
-      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         if: matrix.glibc
         with:
-          tool: cargo-zigbuild@0.24.1
+          tool: cargo-zigbuild@0.25.1
       - name: Build
         shell: bash
         run: |
