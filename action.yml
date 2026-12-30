@@ -58,10 +58,9 @@ runs:
       shell: bash
       env:
         PROOFBACK_VERSION: ${{ inputs.version }}
-        PROOFBACK_PREFIX: ${{ runner.temp }}/proofback
       run: |
-        sh "$GITHUB_ACTION_PATH/packaging/install.sh"
-        echo "$PROOFBACK_PREFIX/bin" >> "$GITHUB_PATH"
+        PROOFBACK_PREFIX="$RUNNER_TEMP/proofback" sh "$GITHUB_ACTION_PATH/packaging/install.sh"
+        echo "$RUNNER_TEMP/proofback/bin" >> "$GITHUB_PATH"
 
     - name: Import review
       id: import
