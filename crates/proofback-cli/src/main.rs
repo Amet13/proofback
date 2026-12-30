@@ -276,7 +276,7 @@ pub enum LetterFormat {
 #[derive(Debug, Args)]
 #[allow(clippy::struct_excessive_bools)] // independent command-line flags
 pub struct ImportArgs {
-    /// Annotated PDF.
+    /// Annotated PDF or notes file (with --ai, a photo of handwritten marks).
     pub file: PathBuf,
     /// SyncTeX file of the build the reviewer read (default: found next to the PDF or in the build directory).
     #[arg(long)]
