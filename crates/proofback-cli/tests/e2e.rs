@@ -812,11 +812,13 @@ fn overfull_hint_after_apply_and_sync() {
         return;
     };
     let d = dir.path();
+    // Applied bottom-up, one per line: an edit shifts only the text after it, so
+    // the items still to apply stay valid whatever the generator picked.
     let ids: Vec<String> = {
-        let first = imported(d);
+        imported(d);
         let (_, out, _) = run(d, &["list", "--json"]);
         let v: serde_json::Value = serde_json::from_str(&out).unwrap();
-        let mut ids: Vec<String> = v["items"]
+        let by_place: std::collections::BTreeMap<(String, u64), String> = v["items"]
             .as_array()
             .unwrap()
             .iter()
@@ -824,11 +826,16 @@ fn overfull_hint_after_apply_and_sync() {
                 ["replace", "delete", "insert"].contains(&i["kind"].as_str().unwrap())
                     && i["confidence"] == "exact"
             })
-            .map(|i| i["id"].as_str().unwrap().to_owned())
+            .map(|i| {
+                let l = &i["location"];
+                let place = (
+                    l["file"].as_str().unwrap().to_owned(),
+                    l["line"].as_u64().unwrap(),
+                );
+                (place, i["id"].as_str().unwrap().to_owned())
+            })
             .collect();
-        ids.retain(|i| *i != first);
-        ids.insert(0, first);
-        ids
+        by_place.into_values().rev().collect()
     };
     assert!(ids.len() >= 4, "{ids:?}");
 
