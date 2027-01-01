@@ -18,9 +18,9 @@ LaTeX project, see `docs/agents.md`.)
 
 ```bash
 cargo xtask pdfium            # once: pinned PDFium for tests
-cargo fmt --all
-cargo clippy --workspace --all-targets
-PROOFBACK_REQUIRE_PDFIUM=1 cargo test --workspace
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+PROOFBACK_REQUIRE_PDFIUM=1 cargo test --workspace --locked
 cargo xtask schema            # after changing proofback-model
 ```
 
